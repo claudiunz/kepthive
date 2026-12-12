@@ -105,6 +105,7 @@ pnpm db:migrate
 - Suggest categories, approved by admins
 - Publish to and search the kepthive.com hub from any instance (hub keys)
 - Export a project's references (BibTeX, RIS, CSL-JSON)
+- Find more for a project: AI suggestions from Kepthive, academic APIs and the web, based on what you saved
 - Collections you can share or make public
 - Share sheet: PWA share target (Android) and an Apple Shortcut (iOS)
 - Mobile app (Expo) on the same API

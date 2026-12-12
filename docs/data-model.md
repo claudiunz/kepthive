@@ -1,7 +1,8 @@
 # Data model
 
 Status: **implemented** in `src/db/schema.ts`. Not built yet: collections UI,
-daily digest email, mute and block, attachments, reports, and hub keys.
+daily digest email, project suggestions, mute and block, attachments,
+reports, and hub keys.
 
 Kepthive saves anything: posts, reels, pages, tools, videos, recipes, places.
 The model separates three things that are easy to mix up:
@@ -99,6 +100,49 @@ Deleting a project moves its saves back to the general library.
 web sources. That's enough to export a project's references as BibTeX, RIS or
 CSL-JSON (Zotero, Mendeley, EndNote, Word, LaTeX) later, without changing the
 model.
+
+### `suggestion`: more resources for a project (planned)
+
+"Find more" in a project suggests resources you haven't saved, based on what's
+already there. It runs only when you ask, or weekly into your digest, and uses
+your own AI key, so you see what it costs.
+
+**What it uses.** The project's name and description (the research question),
+its items' titles, summaries, authors, tags and DOIs, and your statuses as
+feedback: `kept` shows what's useful, `dropped` what to avoid. Private notes
+are sent to the AI provider only if you opt in.
+
+**Sources, most reliable first:**
+
+1. **Kepthive, no AI needed.** Items in the same subcategories and tags, things
+   your saved posts mention, and "people who kept this also kept" from public
+   picks. Cheap, and every link is real.
+2. **Academic APIs.** With the DOIs you saved, [OpenAlex][openalex],
+   [Semantic Scholar][s2] and [Crossref][crossref] (all free) find papers that
+   cite yours and papers yours cite. The AI only ranks them and explains why,
+   so it can't invent references.
+3. **Web research.** The AI searches with your provider's search tool. Every
+   suggested link must load and match before it's shown.
+
+| Field          | Notes                                                     |
+| -------------- | --------------------------------------------------------- |
+| `project_id`   | The project it's for                                      |
+| `item_id`      | The suggested item, created like any other item           |
+| `reason`       | Why it's relevant, e.g. "cited by 3 papers you saved"     |
+| `source`       | `kepthive`, `openalex`, `semantic_scholar`, `crossref`, `web` |
+| `status`       | `new` → `saved` / `dismissed`                             |
+| `created_at`   |                                                           |
+
+Unique per project and item. Something already saved anywhere in your library
+is never suggested, and a dismissed suggestion never comes back and steers the
+next run. `pgvector` embeddings later add "similar to what's in this project".
+
+Together with the reference export, a project covers the whole loop for a
+paper: research a topic, collect sources, export the references.
+
+[openalex]: https://openalex.org
+[s2]: https://www.semanticscholar.org/product/api
+[crossref]: https://www.crossref.org/documentation/retrieve-metadata/rest-api/
 
 ### `extraction`: details from a source (private by default)
 
