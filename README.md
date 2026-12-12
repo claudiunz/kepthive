@@ -1,0 +1,91 @@
+# Kepthive
+
+**The tools people actually kept.**
+
+Save the AI tools you find in Facebook posts, reels and anywhere else. Kepthive
+works out which tool a post is about, adds it to your library, and lets you
+share an honest review. Public reviews build a searchable directory of tools
+real people tried.
+
+- **Save from anywhere**: a link, a caption, or a screenshot.
+- **One page per tool**: five reels about the same tool become one tool with
+  five reviews, not five bookmarks.
+- **Bring your own AI**: Anthropic, OpenAI, Vercel AI Gateway, or any
+  OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway).
+- **Self-hostable**: one `docker compose up`.
+
+## Stack
+
+Next.js (App Router) · Postgres + Drizzle · Better Auth · AI SDK · Tailwind ·
+Biome
+
+## Getting started
+
+Requirements: Node 24+, pnpm, Docker.
+
+```bash
+pnpm install
+cp .env.example .env    # then set BETTER_AUTH_SECRET and an AI key
+docker compose up -d db
+pnpm db:migrate
+pnpm dev
+```
+
+Open http://localhost:3000.
+
+## Self-hosting
+
+```bash
+cp .env.example .env    # set BETTER_AUTH_SECRET, BETTER_AUTH_URL and an AI key
+docker compose up -d
+```
+
+This starts Postgres, runs the migrations, and serves the app on port 3000.
+
+## API
+
+The web app and the API share the same logic in `src/lib`. Authenticate with
+the session cookie, or with the token from the `set-auth-token` header returned
+by `POST /api/auth/sign-in/email` (`Authorization: Bearer <token>`).
+
+| Method | Path                    | Description                                               |
+| ------ | ----------------------- | --------------------------------------------------------- |
+| `POST` | `/api/saves`            | Save a tool. Multipart form: `url`, `text` and/or `image` |
+| `GET`  | `/api/saves`            | Your library                                              |
+| `GET`  | `/api/tools?q=`         | Search tools with public reviews                          |
+| `*`    | `/api/auth/*`           | Sign up, sign in, sign out ([Better Auth][better-auth])   |
+
+## Project structure
+
+```
+src/
+  app/            pages, server actions and API routes
+  components/     shared UI
+  db/             Drizzle schema and client (auth-schema.ts is generated)
+  lib/
+    ai.ts         provider setup and tool extraction
+    auth.ts       Better Auth config
+    saves.ts      saving and reviewing tools
+    tools.ts      public directory queries
+drizzle/          SQL migrations
+```
+
+## Development
+
+```bash
+pnpm lint          # Biome lint + format check
+pnpm format        # fix formatting and imports
+pnpm typecheck
+pnpm db:generate   # after changing src/db/schema.ts
+pnpm db:migrate
+```
+
+## Roadmap
+
+- Collections you can share or make public
+- Share sheet: PWA share target (Android) and an Apple Shortcut (iOS)
+- Weekly digest email
+- Mobile app (Expo) on the same API
+- Deploy to Cloudflare Workers
+
+[better-auth]: https://www.better-auth.com/docs
