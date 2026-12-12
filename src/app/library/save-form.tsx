@@ -3,7 +3,15 @@
 import { useActionState } from "react";
 import { type FormState, saveAction } from "../actions";
 
-export function SaveForm() {
+type Project = { id: string; name: string };
+
+export function SaveForm({
+  projects,
+  projectId,
+}: {
+  projects: Project[];
+  projectId: string | null;
+}) {
   const [state, action, pending] = useActionState(saveAction, {} as FormState);
 
   return (
@@ -13,7 +21,7 @@ export function SaveForm() {
         type="text"
         inputMode="url"
         defaultValue={state.values?.url}
-        placeholder="Link to a post, page or tool"
+        placeholder="Link to a post, page, paper or tool"
         className="input"
       />
       <textarea
@@ -23,11 +31,29 @@ export function SaveForm() {
         placeholder="Caption or notes (optional)"
         className="input"
       />
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <input name="image" type="file" accept="image/*" className="text-sm" />
-        <button type="submit" disabled={pending} className="button">
-          {pending ? "Saving…" : "Save"}
-        </button>
+        <div className="flex gap-2">
+          {projects.length > 0 && (
+            <select
+              name="project"
+              key={projectId}
+              defaultValue={projectId ?? ""}
+              aria-label="Project"
+              className="input w-auto"
+            >
+              <option value="">General</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <button type="submit" disabled={pending} className="button">
+            {pending ? "Saving…" : "Save"}
+          </button>
+        </div>
       </div>
       {state.message && <p className="text-sm">{state.message}</p>}
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}

@@ -16,3 +16,11 @@ export function parseTags(input: unknown) {
   const tags = input.split(",").map((t) => t.trim().toLowerCase());
   return [...new Set(tags.filter(Boolean))].slice(0, 10);
 }
+
+/** "Thesis & research" -> "thesis-and-research" */
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");

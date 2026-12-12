@@ -49,11 +49,14 @@ category (approved · pending suggestion)
 | -------------- | ------------------------------------------------------------ |
 | `id`           | UUIDv7: sortable by time, safe to sync between instances     |
 | `url`          | Canonical URL, unique. Tracking params (`utm_*`, `fbclid`) removed |
-| `type`         | `tool`, `article`, `video`, `post`, `repo`, `product`, `place`, `recipe`, `course`, `other` |
+| `type`         | `tool`, `article`, `paper`, `book`, `video`, `post`, `repo`, `product`, `place`, `recipe`, `course`, `other` |
 | `title`        |                                                              |
 | `summary`      | Short, neutral description                                   |
 | `image_url`    | Preview image                                                |
-| `author`       | Creator of the content, if known                             |
+| `authors`      | Creators in order, as written. Empty if not stated           |
+| `published`    | ISO date, possibly partial: `2024`, `2024-05`, `2024-05-12`  |
+| `publisher`    | Site, publisher or journal                                   |
+| `doi`          | For papers, lowercase, e.g. `10.1234/abc`                    |
 | `category`     | One curated subcategory slug, e.g. `tech/ai-tools` (see below) |
 | `tags`         | Free tags, lowercase, e.g. `{video-editing, free}`           |
 | `language`     | e.g. `en`                                                    |
@@ -69,11 +72,33 @@ about, and lets five reels lead to one tool page.
 | Field        | Notes                                                       |
 | ------------ | ----------------------------------------------------------- |
 | `user_id`, `item_id` | One save per user per item                          |
+| `project_id` | The project it's in, or empty for the general library        |
 | `status`     | `later` → `done` → `kept` / `dropped`                       |
 | `note`       | Private note, markdown                                      |
 | `tags`       | Your own tags                                               |
 | `source_url` | Where you found it, if different from the item              |
 | `remind_at`  | Optional reminder                                           |
+
+### `project`: a private workspace
+
+Research for a paper, a trip, a renovation. Each save is in **one project or
+none** (the general library), and can be moved later. A thing relevant to two
+projects uses a tag for the overlap. Projects are always private: sharing stays
+in contributions, so research can't leak by accident.
+
+| Field         | Notes                                                 |
+| ------------- | ----------------------------------------------------- |
+| `name`, `slug` | Slug is unique per user, used in URLs and the API    |
+| `description` | Optional                                              |
+| `archived_at` | Hidden from the switcher but kept                     |
+
+Deleting a project moves its saves back to the general library.
+
+**Academic use.** Items keep citation details (`authors`, `published`,
+`publisher`, `doi`, `type`), and a save's `created_at` is the access date for
+web sources. That's enough to export a project's references as BibTeX, RIS or
+CSL-JSON (Zotero, Mendeley, EndNote, Word, LaTeX) later, without changing the
+model.
 
 ### `extraction`: details from a source (private by default)
 

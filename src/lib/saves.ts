@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -6,12 +6,14 @@ import {
   extraction,
   item,
   mention,
+  project,
   SAVE_STATUSES,
   save,
 } from "@/db/schema";
 import { type ExtractedThing, type ExtractInput, extract } from "./ai";
 import { approvedCategories, resolveCategory } from "./categories";
-import { canonicalUrl, domainOf } from "./urls";
+import { projectIdFor } from "./projects";
+import { canonicalUrl, doiOf, domainOf } from "./urls";
 import { fields, parseTags, UserError } from "./utils";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -60,7 +62,12 @@ async function upsertItem(
       type: thing.type,
       title: thing.title.slice(0, 200),
       summary: thing.summary.slice(0, 500),
-      author: thing.author,
+      authors: thing.authors.slice(0, 50),
+      published: /^\d{4}(-\d{2}){0,2}$/.test(thing.published ?? "")
+        ? thing.published
+        : null,
+      publisher: thing.publisher?.slice(0, 200),
+      doi: doiOf(thing.doi ?? "") ?? doiOf(url),
       categoryId: resolveCategory(thing.category, cats),
       tags: parseTags(thing.tags.join(",")).slice(0, 5),
     })
@@ -69,12 +76,26 @@ async function upsertItem(
   return created ?? (await findItem(url));
 }
 
-async function addSave(userId: string, itemId: string, sourceUrl?: string) {
+/**
+ * Adds an item to your library, in a project or the general library. If it's
+ * already saved, it moves to the given project. Returns the save only if new.
+ */
+async function addSave(
+  userId: string,
+  itemId: string,
+  projectId: string | null,
+) {
   const [created] = await db
     .insert(save)
-    .values({ userId, itemId, sourceUrl })
+    .values({ userId, itemId, projectId })
     .onConflictDoNothing()
     .returning();
+  if (!created && projectId) {
+    await db
+      .update(save)
+      .set({ projectId })
+      .where(and(eq(save.userId, userId), eq(save.itemId, itemId)));
+  }
   return created;
 }
 
@@ -82,7 +103,11 @@ async function addSave(userId: string, itemId: string, sourceUrl?: string) {
  * Saves a link, text or screenshot to the user's library. The AI describes it
  * and finds the things it mentions; a link that's already known needs no AI.
  */
-export async function createSave(userId: string, input: ExtractInput) {
+export async function createSave(
+  userId: string,
+  input: ExtractInput,
+  projectId: string | null = null,
+) {
   if (!input.url && !input.text && !input.image) {
     throw new UserError("Add a link, some text or a screenshot.");
   }
@@ -93,7 +118,7 @@ export async function createSave(userId: string, input: ExtractInput) {
   if (url) {
     const known = await findItem(url);
     if (known) {
-      await addSave(userId, known.id);
+      await addSave(userId, known.id, projectId);
       return known;
     }
   }
@@ -126,7 +151,7 @@ export async function createSave(userId: string, input: ExtractInput) {
       .onConflictDoNothing();
   }
 
-  const created = await addSave(userId, main.id);
+  const created = await addSave(userId, main.id, projectId);
   if (created) {
     await db.insert(extraction).values({
       saveId: created.id,
@@ -139,8 +164,12 @@ export async function createSave(userId: string, input: ExtractInput) {
 }
 
 /** Saves a known item, e.g. a tool mentioned in a post you saved. */
-export async function saveItem(userId: string, itemId: string) {
-  await addSave(userId, itemId);
+export async function saveItem(
+  userId: string,
+  itemId: string,
+  projectId: string | null = null,
+) {
+  await addSave(userId, itemId, projectId);
 }
 
 const updateSchema = z.object({
@@ -159,6 +188,10 @@ export async function updateSave(userId: string, id: string, form: FormData) {
       status: parsed.data.status,
       note: parsed.data.note ?? null,
       tags: parseTags(parsed.data.tags),
+      // Empty moves it to the general library.
+      ...(form.has("project") && {
+        projectId: await projectIdFor(userId, form.get("project")),
+      }),
     })
     .where(and(eq(save.id, id), eq(save.userId, userId)));
 }
@@ -167,17 +200,27 @@ export async function deleteSave(userId: string, id: string) {
   await db.delete(save).where(and(eq(save.id, id), eq(save.userId, userId)));
 }
 
-export async function listSaves(userId: string) {
+/**
+ * Your library: everything, the general library (projectId null), or one
+ * project's saves.
+ */
+export async function listSaves(userId: string, projectId?: string | null) {
+  let inProject: SQL | undefined;
+  if (projectId === null) inProject = isNull(save.projectId);
+  else if (projectId) inProject = eq(save.projectId, projectId);
+
   const saves = await db
     .select({
       save,
       item,
       category: { slug: category.slug, name: category.name },
+      project: { name: project.name, slug: project.slug },
     })
     .from(save)
     .innerJoin(item, eq(save.itemId, item.id))
     .innerJoin(category, eq(item.categoryId, category.id))
-    .where(eq(save.userId, userId))
+    .leftJoin(project, eq(save.projectId, project.id))
+    .where(and(eq(save.userId, userId), inProject))
     .orderBy(desc(save.createdAt));
 
   const ids = saves.map((s) => s.item.id);
@@ -188,7 +231,15 @@ export async function listSaves(userId: string) {
         .innerJoin(item, eq(mention.mentionedId, item.id))
         .where(inArray(mention.itemId, ids))
     : [];
-  const savedIds = new Set(ids);
+  // Mentions saved anywhere in your library, not just in this view.
+  const mentionedIds = mentions.map((m) => m.item.id);
+  const saved = mentionedIds.length
+    ? await db
+        .select({ itemId: save.itemId })
+        .from(save)
+        .where(and(eq(save.userId, userId), inArray(save.itemId, mentionedIds)))
+    : [];
+  const savedIds = new Set(saved.map((s) => s.itemId));
 
   return saves.map((s) => ({
     ...s,

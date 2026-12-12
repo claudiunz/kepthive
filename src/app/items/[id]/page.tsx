@@ -46,6 +46,21 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
         </p>
         <h1 className="mt-1 text-2xl font-semibold">{item.title}</h1>
         <p className="my-2">{item.summary}</p>
+        {(item.authors.length > 0 || item.published || item.doi) && (
+          <p className="muted mb-2">
+            {[item.authors.join(", "), item.published, item.publisher]
+              .filter(Boolean)
+              .join(" · ")}
+            {item.doi && (
+              <>
+                {" · "}
+                <a href={`https://doi.org/${item.doi}`} className="underline">
+                  doi:{item.doi}
+                </a>
+              </>
+            )}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <a
             href={item.url}
@@ -59,7 +74,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
             <span className="muted">Kept by {picks.length}</span>
           )}
           {user && !saved && (
-            <form action={saveItemAction.bind(null, item.id)}>
+            <form action={saveItemAction.bind(null, item.id, null)}>
               <button type="submit" className="button-outline">
                 Save
               </button>

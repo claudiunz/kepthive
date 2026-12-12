@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { category } from "@/db/schema";
 import { notify } from "./notifications";
-import { fields, UserError } from "./utils";
+import { fields, slugify, UserError } from "./utils";
 
 export async function approvedCategories() {
   return db
@@ -47,13 +47,6 @@ export function resolveCategory(
 export function inCategory(id: string) {
   return or(eq(category.id, id), eq(category.parentId, id));
 }
-
-const slugify = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 
 const suggestionSchema = z.object({
   name: z.string().trim().min(2).max(40),

@@ -14,6 +14,12 @@ import {
 import { toggleFollow } from "@/lib/follows";
 import { markAllRead } from "@/lib/notifications";
 import {
+  createProject,
+  deleteProject,
+  projectIdFor,
+  setArchived,
+} from "@/lib/projects";
+import {
   createSave,
   deleteSave,
   parseSaveForm,
@@ -60,7 +66,12 @@ export async function saveAction(
 ): Promise<FormState> {
   const user = await requireUser();
   try {
-    const saved = await createSave(user.id, await parseSaveForm(form));
+    const projectId = await projectIdFor(user.id, form.get("project"));
+    const saved = await createSave(
+      user.id,
+      await parseSaveForm(form),
+      projectId,
+    );
     refresh();
     return { message: `Saved ${saved.title}.` };
   } catch (error) {
@@ -68,10 +79,41 @@ export async function saveAction(
   }
 }
 
-export async function saveItemAction(itemId: string) {
+export async function saveItemAction(
+  itemId: string,
+  projectId: string | null = null,
+) {
   const user = await requireUser();
-  await saveItem(user.id, itemId);
+  await saveItem(user.id, itemId, projectId);
   refresh();
+}
+
+export async function createProjectAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  let slug: string;
+  try {
+    slug = (await createProject(user.id, form)).slug;
+  } catch (error) {
+    return failed(error, form);
+  }
+  refresh();
+  redirect(`/library?project=${slug}`);
+}
+
+export async function archiveProjectAction(id: string, archived: boolean) {
+  const user = await requireUser();
+  await setArchived(user.id, id, archived);
+  refresh();
+}
+
+export async function deleteProjectAction(id: string) {
+  const user = await requireUser();
+  await deleteProject(user.id, id);
+  refresh();
+  redirect("/library");
 }
 
 export async function updateSaveAction(id: string, form: FormData) {

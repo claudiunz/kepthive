@@ -53,8 +53,8 @@ by `POST /api/auth/sign-in/email` (`Authorization: Bearer <token>`).
 
 | Method | Path                    | Description                                                      |
 | ------ | ----------------------- | ---------------------------------------------------------------- |
-| `POST` | `/api/saves`            | Save anything. Multipart form: `url`, `text` and/or `image`      |
-| `GET`  | `/api/saves`            | Your library                                                     |
+| `POST` | `/api/saves`            | Save anything. Multipart form: `url`, `text` and/or `image`, optional `project` |
+| `GET`  | `/api/saves?project=`   | Your library: everything, `general`, or a project slug           |
 | `GET`  | `/api/items?q=`         | Search items people shared publicly                              |
 | `GET`  | `/api/feed`             | Your Following feed                                              |
 | `GET`  | `/api/news/{category}`  | Public news for a category, e.g. `/api/news/tech/ai-tools`       |
@@ -99,10 +99,12 @@ pnpm db:migrate
 ## Roadmap
 
 - Save anything, not just tools ([data model](docs/data-model.md))
+- Projects: keep research separate from your general library
 - Follow hives and categories, with a Following feed and category news
 - Daily digest and notifications
 - Suggest categories, approved by admins
 - Publish to and search the kepthive.com hub from any instance (hub keys)
+- Export a project's references (BibTeX, RIS, CSL-JSON)
 - Collections you can share or make public
 - Share sheet: PWA share target (Android) and an Apple Shortcut (iOS)
 - Mobile app (Expo) on the same API

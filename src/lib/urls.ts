@@ -27,3 +27,9 @@ export function canonicalUrl(input: string): string | null {
 export function domainOf(url: string) {
   return new URL(url).hostname;
 }
+
+/** The DOI in a DOI, doi.org link or "doi:" string, normalised to lowercase. */
+export function doiOf(input: string) {
+  const match = input.match(/\b(10\.\d{4,9}\/[^\s"<>]+)/);
+  return match ? match[1].replace(/[.,;]$/, "").toLowerCase() : null;
+}

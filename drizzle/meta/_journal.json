@@ -15,6 +15,20 @@
       "when": 1797116078725,
       "tag": "0001_seed_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797117105558,
+      "tag": "0002_projects",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797117111302,
+      "tag": "0003_drop_item_author",
+      "breakpoints": true
     }
   ]
 }

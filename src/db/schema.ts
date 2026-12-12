@@ -20,6 +20,8 @@ export * from "./auth-schema";
 export const ITEM_TYPES = [
   "tool",
   "article",
+  "paper",
+  "book",
   "video",
   "post",
   "repo",
@@ -111,7 +113,13 @@ export const item = pgTable(
     title: text("title").notNull(),
     summary: text("summary").notNull(),
     imageUrl: text("image_url"),
-    author: text("author"),
+    // Citation details, so a project can export its references.
+    authors: text("authors").array().default([]).notNull(),
+    // ISO date, possibly partial: 2024, 2024-05 or 2024-05-12.
+    published: text("published"),
+    // Site, publisher or journal.
+    publisher: text("publisher"),
+    doi: text("doi"),
     categoryId: uuid("category_id")
       .notNull()
       .references(() => category.id),
@@ -137,6 +145,22 @@ export const mention = pgTable(
   (t) => [primaryKey({ columns: [t.itemId, t.mentionedId] })],
 );
 
+/** A private workspace, e.g. research for a paper. Each save is in one or none. */
+export const project = pgTable(
+  "project",
+  {
+    id: id(),
+    userId: userRef("user_id"),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    description: text("description"),
+    archivedAt: timestamp("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex().on(t.userId, t.slug)],
+);
+
 /** A user's private copy of an item. */
 export const save = pgTable(
   "save",
@@ -146,6 +170,10 @@ export const save = pgTable(
     itemId: uuid("item_id")
       .notNull()
       .references(() => item.id, { onDelete: "cascade" }),
+    // Empty means the general library.
+    projectId: uuid("project_id").references(() => project.id, {
+      onDelete: "set null",
+    }),
     status: saveStatus("status").default("later").notNull(),
     note: text("note"),
     tags: text("tags").array().default([]).notNull(),
@@ -154,7 +182,7 @@ export const save = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [uniqueIndex().on(t.userId, t.itemId)],
+  (t) => [uniqueIndex().on(t.userId, t.itemId), index().on(t.projectId)],
 );
 
 /** Details pulled from a source by the built-in AI or another tool. */
@@ -272,6 +300,7 @@ export const notification = pgTable(
 
 export type Item = typeof item.$inferSelect;
 export type Category = typeof category.$inferSelect;
+export type Project = typeof project.$inferSelect;
 export type ItemType = (typeof ITEM_TYPES)[number];
 export type SaveStatus = (typeof SAVE_STATUSES)[number];
 export type ContributionKind = (typeof CONTRIBUTION_KINDS)[number];
