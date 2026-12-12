@@ -85,10 +85,13 @@ pnpm db:migrate
 
 ## Roadmap
 
+- Save anything, not just tools ([data model](docs/data-model.md))
+- Follow hives and categories, with a Following feed and category news
+- Daily digest and notifications
+- Suggest categories, approved by admins
 - Publish to and search the kepthive.com hub from any instance (hub keys)
 - Collections you can share or make public
 - Share sheet: PWA share target (Android) and an Apple Shortcut (iOS)
-- Weekly digest email
 - Mobile app (Expo) on the same API
 - Deploy to Cloudflare Workers
 

@@ -10,6 +10,9 @@ The model separates three things that are easy to mix up:
 2. **What you keep about it**, private to you: your `save` and notes.
 3. **What you share about it**, public: your `contributions`.
 
+On top of that, people can **follow** each other's hives and categories, and
+get a **feed** of what's new.
+
 Private and public data live in **different tables**, so a query for public
 content can't leak a private note by mistake.
 
@@ -34,6 +37,8 @@ content can't leak a private note by mistake.
 │ transcript ...  │          └───────────────────┘
 └─────────────────┘
 collection ── collection_item ── item
+follow (user → user / category / collection) ── feed · notification
+category (approved · pending suggestion)
 ```
 
 ## Tables
@@ -91,11 +96,15 @@ extractors re-run later.
 | Field        | Notes                                                       |
 | ------------ | ----------------------------------------------------------- |
 | `user_id`, `item_id` |                                                     |
-| `kind`       | `review` (one per user per item), `tip`, `guide`            |
+| `kind`       | `pick`, `review` (one each per user per item), `tip`, `guide` |
 | `rating`     | 1–5, reviews only                                           |
 | `body`       | Markdown. A guide can be step-by-step instructions          |
 | `status`     | `published`, `hidden` (by moderation)                       |
 | `hub_id`     | ID on kepthive.com when published from another instance     |
+
+A **pick** is "I kept this", shared to your public hive, with an optional
+one-line note. It's what your followers see. Saving something never makes it
+public by itself: you choose to share a pick, a review, a tip or a guide.
 
 ### `vote`: "this helped me"
 
@@ -122,8 +131,28 @@ Two levels: about 15 broad categories, each with a handful of subcategories.
 Small enough to browse, broad enough for most things. **Type** (tool, video,
 recipe…) and **tags** are separate filters, so the tree stays small.
 
-Categories are a list in code (`src/lib/categories.ts`), not a database enum,
-so they can grow with a pull request. Slugs never change once used; names can.
+### `category`
+
+| Field          | Notes                                                    |
+| -------------- | -------------------------------------------------------- |
+| `slug`         | e.g. `tech/ai-tools`. Never changes once approved        |
+| `name`         | Display name, can be renamed                             |
+| `parent_id`    | Empty for top-level categories                           |
+| `status`       | `approved`, `pending`, `rejected`                        |
+| `suggested_by` | User who suggested it                                    |
+| `reviewed_by`, `reviewed_at`, `reason` | Admin decision, with a short reason |
+
+The starting list below is seeded by a migration.
+
+**Suggesting a category.** Anyone can suggest a new category or subcategory,
+with a short description and a few example links. It's `pending` and only
+visible to the suggester and admins. Meanwhile, their items use the closest
+approved category. When an admin approves it, it becomes public and the
+example items move into it. Admins can also merge, rename or retire
+categories; retired ones point to a replacement.
+
+**Roles.** `user.role` is `user`, `moderator` (reviews reports and category
+suggestions) or `admin` (everything, including roles).
 
 | Category              | Subcategories                                                     |
 | --------------------- | ----------------------------------------------------------------- |
@@ -145,6 +174,57 @@ so they can grow with a pull request. Slugs never change once used; names can.
 
 Slugs look like `tech/ai-tools`, `food/recipes`. The AI picks one when saving,
 and you can change it.
+
+## Following and feeds
+
+### `follow`
+
+| Field          | Notes                                                       |
+| -------------- | ----------------------------------------------------------- |
+| `user_id`      | The follower                                                |
+| `target_type`  | `user` (their hive), `category`, `collection`               |
+| `target_id`    |                                                             |
+| `notify`       | `instant`, `daily` or `off`. Default `daily`                |
+
+- **Follow a hive**: see everything that person shares publicly (picks,
+  reviews, tips, guides). Useful for experts in an area.
+- **Follow a category**: a news feed for that category or subcategory, e.g.
+  everything new in `tech/ai-tools`, without having to search again.
+- **Follow a collection**: get new items added to someone's public collection.
+
+### Feeds
+
+| Feed                  | What it shows                                               |
+| --------------------- | ----------------------------------------------------------- |
+| **Following**         | New public contributions from hives, categories and collections you follow, newest first |
+| **Category news**     | Public, per category and subcategory: newest and most-kept items, ranked by picks and "this helped" votes |
+| **Daily digest**      | One email or push a day with what's new in your Following feed |
+
+Feeds are queries over `contribution` and `item`, not a separate table, so
+there's nothing to keep in sync. If that gets slow, add a cached feed table
+later.
+
+**Featured hives.** Moderators can run official hives per category (for example
+"Kepthive Tech"), hand-picked or filled from trusted RSS sources, so every
+category has a useful news feed from day one.
+
+### `notification`
+
+`user_id`, `type` (`new_pick`, `new_follower`, `category_approved`,
+`reply`…), `actor_id`, `item_id`, `read_at`, `created_at`.
+
+Created only for `instant` follows and direct events. Daily digests are built
+from the feed when they're sent.
+
+### Privacy and safety
+
+- Only what you share publicly appears in feeds. Private saves and notes never
+  do.
+- You can **mute** a hive (stop seeing it) or **block** a user (they can't
+  follow you or see your hive). Follower counts are public; follower lists
+  are visible only to you.
+- Across instances: you follow people on kepthive.com. A self-hosted instance
+  shows your hub feed through your hub key.
 
 ## Things to keep in mind
 
