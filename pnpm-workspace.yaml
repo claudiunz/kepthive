@@ -3,3 +3,8 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
   workerd: true
+
+overrides:
+  # drizzle-kit pulls in an old esbuild (GHSA-67mh-4wv8-2f99) through
+  # @esbuild-kit. Remove once drizzle-kit drops @esbuild-kit.
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0
