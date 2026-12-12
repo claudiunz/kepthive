@@ -12,7 +12,10 @@ real people tried.
   five reviews, not five bookmarks.
 - **Bring your own AI**: Anthropic, OpenAI, Vercel AI Gateway, or any
   OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway).
-- **Self-hostable**: one `docker compose up`.
+- **Self-hostable**: run it with your own database, AI provider and URL.
+- **Connected**: publish reviews to the public directory on
+  [kepthive.com](https://kepthive.com) and search it from your own instance.
+  See [docs/architecture.md](docs/architecture.md).
 
 ## Stack
 
@@ -82,10 +85,22 @@ pnpm db:migrate
 
 ## Roadmap
 
+- Publish to and search the kepthive.com hub from any instance (hub keys)
 - Collections you can share or make public
 - Share sheet: PWA share target (Android) and an Apple Shortcut (iOS)
 - Weekly digest email
 - Mobile app (Expo) on the same API
 - Deploy to Cloudflare Workers
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[AGPL-3.0](LICENSE). You can use, change and self-host Kepthive freely. If you
+run a modified version as a service for others, you must share your changes
+under the same license.
 
 [better-auth]: https://www.better-auth.com/docs
