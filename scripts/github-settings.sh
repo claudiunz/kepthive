@@ -65,4 +65,8 @@ else
   gh api -X POST "repos/$repo/rulesets" --silent --input - <<<"$ruleset"
 fi
 
-echo "Done. Also check: Settings → Actions → General → Workflow permissions = Read."
+echo "Actions: read-only workflow token, workflows can't approve pull requests"
+gh api -X PUT "repos/$repo/actions/permissions/workflow" --silent \
+  -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+
+echo "Done."
