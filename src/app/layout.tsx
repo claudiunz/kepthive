@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getUser } from "@/lib/auth";
+import { getUser, isModerator } from "@/lib/auth";
 import { signOut } from "./actions";
 import "./globals.css";
 
@@ -10,7 +10,7 @@ const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Kepthive", template: "%s · Kepthive" },
-  description: "The tools people actually kept.",
+  description: "Everything you kept, in one hive.",
 };
 
 async function Account() {
@@ -19,7 +19,9 @@ async function Account() {
 
   return (
     <form action={signOut} className="flex items-center gap-4">
-      <Link href="/library">My library</Link>
+      <Link href="/library">Library</Link>
+      <Link href="/notifications">Notifications</Link>
+      {isModerator(user) && <Link href="/admin/categories">Admin</Link>}
       <button type="submit" className="muted">
         Sign out
       </button>
@@ -35,9 +37,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="mx-auto max-w-3xl px-4 font-sans">
         <header className="flex items-center justify-between py-6 text-sm">
-          <Link href="/" className="text-lg font-semibold">
-            Kept<span className="text-accent">hive</span>
-          </Link>
+          <nav className="flex items-center gap-4">
+            <Link href="/" className="text-lg font-semibold">
+              Kept<span className="text-accent">hive</span>
+            </Link>
+            <Link href="/categories">Categories</Link>
+          </nav>
           <Suspense>
             <Account />
           </Suspense>

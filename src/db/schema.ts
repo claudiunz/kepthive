@@ -1,78 +1,278 @@
+import { sql } from "drizzle-orm";
 import {
-  boolean,
+  type AnyPgColumn,
   index,
+  integer,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
-  unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 
 export * from "./auth-schema";
 
-export const CATEGORIES = [
-  "coding",
-  "marketing",
-  "design",
-  "writing",
+// Values are listed once here and reused for validation and the UI.
+export const ITEM_TYPES = [
+  "tool",
+  "article",
   "video",
-  "audio",
-  "productivity",
-  "research",
+  "post",
+  "repo",
+  "product",
+  "place",
+  "recipe",
+  "course",
   "other",
 ] as const;
+export const SAVE_STATUSES = ["later", "done", "kept", "dropped"] as const;
+export const CONTRIBUTION_KINDS = ["pick", "review", "tip", "guide"] as const;
+export const EXTRACTION_KINDS = [
+  "summary",
+  "transcript",
+  "steps",
+  "metadata",
+  "ocr",
+] as const;
+export const FOLLOW_TARGETS = ["user", "category", "collection"] as const;
+export const NOTIFY = ["instant", "daily", "off"] as const;
+export const NOTIFICATION_TYPES = [
+  "new_contribution",
+  "new_follower",
+  "category_approved",
+  "category_rejected",
+] as const;
 
-export const PRICING = ["free", "freemium", "paid", "unknown"] as const;
+export const itemType = pgEnum("item_type", ITEM_TYPES);
+export const saveStatus = pgEnum("save_status", SAVE_STATUSES);
+export const contributionKind = pgEnum("contribution_kind", CONTRIBUTION_KINDS);
+export const contributionStatus = pgEnum("contribution_status", [
+  "published",
+  "hidden",
+]);
+export const extractionKind = pgEnum("extraction_kind", EXTRACTION_KINDS);
+export const categoryStatus = pgEnum("category_status", [
+  "approved",
+  "pending",
+  "rejected",
+]);
+export const visibility = pgEnum("visibility", [
+  "private",
+  "unlisted",
+  "public",
+]);
+export const followTarget = pgEnum("follow_target", FOLLOW_TARGETS);
+export const notify = pgEnum("notify", NOTIFY);
+export const notificationType = pgEnum("notification_type", NOTIFICATION_TYPES);
 
-export const STATUSES = ["to_try", "tried", "kept", "dropped"] as const;
+// UUIDv7 ids sort by time and are safe to sync between instances (Postgres 18+).
+const id = () => uuid("id").primaryKey().default(sql`uuidv7()`);
+const createdAt = () => timestamp("created_at").defaultNow().notNull();
+const updatedAt = () =>
+  timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull();
+const userRef = (name: string) =>
+  text(name)
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" });
 
-export const categoryEnum = pgEnum("category", CATEGORIES);
-export const pricingEnum = pgEnum("pricing", PRICING);
-export const statusEnum = pgEnum("save_status", STATUSES);
-
-/** One row per real-world tool, shared by everyone who saves it. */
-export const tool = pgTable("tool", {
-  id: uuid("id").primaryKey().defaultRandom(),
+export const category = pgTable("category", {
+  id: id(),
+  slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
-  // Normalised hostname, e.g. "cursor.com". Detects duplicates and is the
-  // tool's public URL: /tools/cursor.com
-  domain: text("domain").notNull().unique(),
-  url: text("url").notNull(),
-  summary: text("summary").notNull(),
-  category: categoryEnum("category").notNull(),
-  pricing: pricingEnum("pricing").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  parentId: uuid("parent_id").references((): AnyPgColumn => category.id),
+  description: text("description"),
+  status: categoryStatus("status").default("pending").notNull(),
+  suggestedBy: text("suggested_by").references(() => user.id, {
+    onDelete: "set null",
+  }),
+  reviewedBy: text("reviewed_by").references(() => user.id, {
+    onDelete: "set null",
+  }),
+  reviewedAt: timestamp("reviewed_at"),
+  reason: text("reason"),
+  createdAt: createdAt(),
 });
 
-/** A user's saved tool. When public, it doubles as their review. */
+/** The thing itself, shared by everyone. One row per canonical URL. */
+export const item = pgTable(
+  "item",
+  {
+    id: id(),
+    url: text("url").notNull().unique(),
+    domain: text("domain").notNull(),
+    type: itemType("type").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    imageUrl: text("image_url"),
+    author: text("author"),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => category.id),
+    tags: text("tags").array().default([]).notNull(),
+    language: text("language"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.categoryId, t.createdAt)],
+);
+
+/** A post or page that points to other items, e.g. a reel about a tool. */
+export const mention = pgTable(
+  "mention",
+  {
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => item.id, { onDelete: "cascade" }),
+    mentionedId: uuid("mentioned_id")
+      .notNull()
+      .references(() => item.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.itemId, t.mentionedId] })],
+);
+
+/** A user's private copy of an item. */
 export const save = pgTable(
   "save",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: text("user_id")
+    id: id(),
+    userId: userRef("user_id"),
+    itemId: uuid("item_id")
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    toolId: uuid("tool_id")
-      .notNull()
-      .references(() => tool.id, { onDelete: "cascade" }),
-    status: statusEnum("status").default("to_try").notNull(),
-    rating: smallint("rating"),
+      .references(() => item.id, { onDelete: "cascade" }),
+    status: saveStatus("status").default("later").notNull(),
     note: text("note"),
-    // Where the user found it, e.g. a Facebook post or reel.
+    tags: text("tags").array().default([]).notNull(),
     sourceUrl: text("source_url"),
-    isPublic: boolean("is_public").default(false).notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .$onUpdate(() => new Date())
-      .notNull(),
+    remindAt: timestamp("remind_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
   },
-  (t) => [unique().on(t.userId, t.toolId), index().on(t.toolId)],
+  (t) => [uniqueIndex().on(t.userId, t.itemId)],
 );
 
-export type Tool = typeof tool.$inferSelect;
-export type Save = typeof save.$inferSelect;
-export type Status = (typeof STATUSES)[number];
+/** Details pulled from a source by the built-in AI or another tool. */
+export const extraction = pgTable("extraction", {
+  id: id(),
+  saveId: uuid("save_id")
+    .notNull()
+    .references(() => save.id, { onDelete: "cascade" }),
+  kind: extractionKind("kind").notNull(),
+  content: text("content").notNull(),
+  extractor: text("extractor").notNull(),
+  createdAt: createdAt(),
+});
+
+/** What a user shares publicly about an item. */
+export const contribution = pgTable(
+  "contribution",
+  {
+    id: id(),
+    userId: userRef("user_id"),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => item.id, { onDelete: "cascade" }),
+    kind: contributionKind("kind").notNull(),
+    rating: smallint("rating"),
+    body: text("body"),
+    status: contributionStatus("status").default("published").notNull(),
+    hubId: text("hub_id"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    // One pick and one review per user per item; tips and guides are unlimited.
+    uniqueIndex()
+      .on(t.userId, t.itemId, t.kind)
+      .where(sql`${t.kind} in ('pick', 'review')`),
+    index().on(t.itemId),
+    index().on(t.userId, t.createdAt),
+  ],
+);
+
+/** "This helped me" on a contribution. */
+export const vote = pgTable(
+  "vote",
+  {
+    userId: userRef("user_id"),
+    contributionId: uuid("contribution_id")
+      .notNull()
+      .references(() => contribution.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.contributionId] })],
+);
+
+export const collection = pgTable("collection", {
+  id: id(),
+  userId: userRef("user_id"),
+  name: text("name").notNull(),
+  description: text("description"),
+  visibility: visibility("visibility").default("private").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const collectionItem = pgTable(
+  "collection_item",
+  {
+    collectionId: uuid("collection_id")
+      .notNull()
+      .references(() => collection.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => item.id, { onDelete: "cascade" }),
+    position: integer("position").default(0).notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.collectionId, t.itemId] })],
+);
+
+export const follow = pgTable(
+  "follow",
+  {
+    userId: userRef("user_id"),
+    targetType: followTarget("target_type").notNull(),
+    // A user id, category id or collection id, depending on targetType.
+    targetId: text("target_id").notNull(),
+    notify: notify("notify").default("daily").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.targetType, t.targetId] }),
+    index().on(t.targetType, t.targetId),
+  ],
+);
+
+export const notification = pgTable(
+  "notification",
+  {
+    id: id(),
+    userId: userRef("user_id"),
+    type: notificationType("type").notNull(),
+    actorId: text("actor_id").references(() => user.id, {
+      onDelete: "cascade",
+    }),
+    itemId: uuid("item_id").references(() => item.id, { onDelete: "cascade" }),
+    categoryId: uuid("category_id").references(() => category.id, {
+      onDelete: "cascade",
+    }),
+    readAt: timestamp("read_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId, t.createdAt)],
+);
+
+export type Item = typeof item.$inferSelect;
+export type Category = typeof category.$inferSelect;
+export type ItemType = (typeof ITEM_TYPES)[number];
+export type SaveStatus = (typeof SAVE_STATUSES)[number];
+export type ContributionKind = (typeof CONTRIBUTION_KINDS)[number];
+export type FollowTarget = (typeof FOLLOW_TARGETS)[number];

@@ -1,5 +1,6 @@
 import { getUser } from "@/lib/auth";
-import { createSave, listSaves, parseSaveForm, UserError } from "@/lib/saves";
+import { createSave, listSaves, parseSaveForm } from "@/lib/saves";
+import { UserError } from "@/lib/utils";
 
 /** The signed-in user's library. */
 export async function GET(request: Request) {
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
 }
 
 /**
- * Save a tool from multipart form data: `url`, `text` and/or `image`.
+ * Save a link, text or screenshot from multipart form data: `url`, `text` and/or `image`.
  * Used by the mobile app and share shortcuts.
  */
 export async function POST(request: Request) {
@@ -19,8 +20,8 @@ export async function POST(request: Request) {
 
   try {
     const input = await parseSaveForm(await request.formData());
-    const tool = await createSave(user.id, input);
-    return Response.json(tool, { status: 201 });
+    const item = await createSave(user.id, input);
+    return Response.json(item, { status: 201 });
   } catch (error) {
     if (error instanceof UserError) {
       return Response.json({ error: error.message }, { status: 400 });

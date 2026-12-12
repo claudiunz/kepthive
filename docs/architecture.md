@@ -51,9 +51,9 @@ stored exactly like one written on kepthive.com: a public `save` for that user.
 | -------- | ----------------------- | --------------------------------------------------- |
 | `PUT`    | `/api/reviews`          | Publish or update a review, with the tool's details |
 | `DELETE` | `/api/reviews/{domain}` | Unpublish a review                                  |
-| `GET`    | `/api/tools?q=`         | Search public tools (no key needed)                 |
+| `GET`    | `/api/items?q=`         | Search public items (no key needed)                 |
 | `GET`    | `/api/feed`             | Your Following feed from the hub                    |
-| `GET`    | `/api/categories/{slug}/news` | Public news for a category (no key needed)    |
+| `GET`    | `/api/news/{category}`  | Public news for a category (no key needed)          |
 
 Publishing is idempotent: one review per user per tool, keyed by the tool's
 domain. The hub adds a tool it hasn't seen yet and never overwrites details of

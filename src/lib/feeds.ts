@@ -1,0 +1,164 @@
+import {
+  and,
+  avg,
+  count,
+  desc,
+  eq,
+  gt,
+  ilike,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { db } from "@/db";
+import { category, contribution, item, mention, user, vote } from "@/db/schema";
+import { inCategory } from "./categories";
+
+const published = eq(contribution.status, "published");
+
+const votes = sql<number>`(
+  select count(*) from ${vote} where ${vote.contributionId} = ${contribution.id}
+)`.mapWith(Number);
+
+/** Public contributions with their item, category and author, newest first. */
+function contributions(filter?: SQL, viewerId?: string) {
+  return db
+    .select({
+      contribution,
+      item: {
+        id: item.id,
+        title: item.title,
+        summary: item.summary,
+        url: item.url,
+        domain: item.domain,
+        type: item.type,
+      },
+      category: { slug: category.slug, name: category.name },
+      author: { name: user.name, username: user.username },
+      votes,
+      voted: viewerId
+        ? sql<boolean>`exists (select 1 from ${vote} where ${vote.contributionId} = ${contribution.id} and ${vote.userId} = ${viewerId})`
+        : sql<boolean>`false`,
+    })
+    .from(contribution)
+    .innerJoin(item, eq(contribution.itemId, item.id))
+    .innerJoin(category, eq(item.categoryId, category.id))
+    .innerJoin(user, eq(contribution.userId, user.id))
+    .where(and(published, filter))
+    .orderBy(desc(contribution.createdAt))
+    .limit(50);
+}
+
+export type FeedEntry = Awaited<ReturnType<typeof contributions>>[number];
+
+export const latestFeed = () => contributions();
+
+export const categoryFeed = (categoryId: string) =>
+  contributions(inCategory(categoryId));
+
+export const hiveFeed = (userId: string) =>
+  contributions(eq(contribution.userId, userId));
+
+/** New public contributions from the hives, categories and collections you follow. */
+export function followingFeed(userId: string) {
+  const followed = (type: string) =>
+    sql`(select target_id from follow where user_id = ${userId} and target_type = ${type})`;
+
+  return contributions(
+    and(
+      ne(contribution.userId, userId),
+      or(
+        sql`${contribution.userId} in ${followed("user")}`,
+        sql`${item.categoryId}::text in ${followed("category")}`,
+        sql`${category.parentId}::text in ${followed("category")}`,
+        sql`${item.id} in (
+          select ci.item_id from collection_item ci
+          where ci.collection_id::text in ${followed("collection")}
+        )`,
+      ),
+    ),
+  );
+}
+
+/** Items picked most in a category over the last 30 days. */
+export async function mostKept(categoryId: string) {
+  const picks = count(contribution.id);
+  return db
+    .select({
+      item: { id: item.id, title: item.title, domain: item.domain },
+      picks,
+    })
+    .from(contribution)
+    .innerJoin(item, eq(contribution.itemId, item.id))
+    .innerJoin(category, eq(item.categoryId, category.id))
+    .where(
+      and(
+        published,
+        eq(contribution.kind, "pick"),
+        gt(contribution.createdAt, sql`now() - interval '30 days'`),
+        inCategory(categoryId),
+      ),
+    )
+    .groupBy(item.id)
+    .orderBy(desc(picks))
+    .limit(10);
+}
+
+/** Items with at least one public contribution. */
+export async function searchItems(query: string) {
+  const pattern = `%${query}%`;
+  return db
+    .select({
+      item,
+      category: { slug: category.slug, name: category.name },
+      contributions: count(contribution.id),
+      rating: avg(contribution.rating),
+    })
+    .from(item)
+    .innerJoin(category, eq(item.categoryId, category.id))
+    .innerJoin(contribution, and(eq(contribution.itemId, item.id), published))
+    .where(
+      or(
+        ilike(item.title, pattern),
+        ilike(item.summary, pattern),
+        sql`array_to_string(${item.tags}, ' ') ilike ${pattern}`,
+      ),
+    )
+    .groupBy(item.id, category.id)
+    .orderBy(desc(count(contribution.id)))
+    .limit(50);
+}
+
+/**
+ * An item with its public contributions and related items. Hidden unless
+ * someone shared it publicly or the viewer saved it.
+ */
+export async function getItem(id: string, viewerId?: string, saved = false) {
+  const [found] = await db
+    .select({ item, category })
+    .from(item)
+    .innerJoin(category, eq(item.categoryId, category.id))
+    .where(eq(item.id, id));
+  if (!found) return null;
+
+  const [shared, mentions, mentionedIn] = await Promise.all([
+    contributions(eq(contribution.itemId, id), viewerId),
+    related(eq(mention.itemId, id), mention.mentionedId),
+    related(eq(mention.mentionedId, id), mention.itemId),
+  ]);
+  if (!shared.length && !saved) return null;
+
+  return { ...found, contributions: shared, mentions, mentionedIn };
+}
+
+function related(
+  filter: SQL,
+  join: typeof mention.itemId | typeof mention.mentionedId,
+) {
+  return db
+    .select({ id: item.id, title: item.title, type: item.type })
+    .from(mention)
+    .innerJoin(item, eq(join, item.id))
+    .where(filter);
+}

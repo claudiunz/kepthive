@@ -1,7 +1,7 @@
-# Data model (proposal)
+# Data model
 
-Status: **proposal for review**. The current schema (`tool` + `save`) will be
-migrated to this once agreed.
+Status: **implemented** in `src/db/schema.ts`. Not built yet: collections UI,
+daily digest email, mute and block, attachments, reports, and hub keys.
 
 Kepthive saves anything: posts, reels, pages, tools, videos, recipes, places.
 The model separates three things that are easy to mix up:

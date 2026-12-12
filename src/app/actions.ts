@@ -3,15 +3,24 @@
 import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { auth, getUser } from "@/lib/auth";
+import { notFound, redirect } from "next/navigation";
+import { auth, getUser, isModerator } from "@/lib/auth";
+import { reviewCategory, suggestCategory } from "@/lib/categories";
+import {
+  contribute,
+  deleteContribution,
+  toggleVote,
+} from "@/lib/contributions";
+import { toggleFollow } from "@/lib/follows";
+import { markAllRead } from "@/lib/notifications";
 import {
   createSave,
   deleteSave,
   parseSaveForm,
-  UserError,
+  saveItem,
   updateSave,
 } from "@/lib/saves";
+import { UserError } from "@/lib/utils";
 
 export type FormState = {
   message?: string;
@@ -26,42 +35,118 @@ async function requireUser() {
   return user;
 }
 
-function toFormState(error: unknown): FormState {
+/** Everything is rendered per request, so refresh all pages after a change. */
+const refresh = () => revalidatePath("/", "layout");
+
+function failed(error: unknown, form?: FormData): FormState {
+  const values = form
+    ? Object.fromEntries(
+        [...form.entries()].map(([k, v]) => [
+          k,
+          typeof v === "string" ? v : "",
+        ]),
+      )
+    : undefined;
   if (error instanceof UserError || error instanceof APIError) {
-    return { error: error.message };
+    return { error: error.message, values };
   }
   console.error(error);
-  return { error: "Something went wrong. Try again." };
+  return { error: "Something went wrong. Try again.", values };
 }
 
-export async function saveTool(
+export async function saveAction(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
   const user = await requireUser();
   try {
-    const tool = await createSave(user.id, await parseSaveForm(form));
-    revalidatePath("/library");
-    return { message: `Saved ${tool.name}.` };
+    const saved = await createSave(user.id, await parseSaveForm(form));
+    refresh();
+    return { message: `Saved ${saved.title}.` };
   } catch (error) {
-    const values = {
-      url: String(form.get("url") ?? ""),
-      text: String(form.get("text") ?? ""),
-    };
-    return { ...toFormState(error), values };
+    return failed(error, form);
   }
 }
 
-export async function reviewTool(id: string, form: FormData) {
+export async function saveItemAction(itemId: string) {
   const user = await requireUser();
-  await updateSave(user.id, id, form);
-  revalidatePath("/library");
+  await saveItem(user.id, itemId);
+  refresh();
 }
 
-export async function removeTool(id: string) {
+export async function updateSaveAction(id: string, form: FormData) {
+  const user = await requireUser();
+  await updateSave(user.id, id, form);
+  refresh();
+}
+
+export async function removeSaveAction(id: string) {
   const user = await requireUser();
   await deleteSave(user.id, id);
-  revalidatePath("/library");
+  refresh();
+}
+
+export async function contributeAction(
+  itemId: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await contribute(user.id, itemId, form);
+    refresh();
+    return { message: "Shared." };
+  } catch (error) {
+    return failed(error, form);
+  }
+}
+
+export async function deleteContributionAction(id: string) {
+  const user = await requireUser();
+  await deleteContribution(user.id, id);
+  refresh();
+}
+
+export async function voteAction(contributionId: string) {
+  const user = await requireUser();
+  await toggleVote(user.id, contributionId);
+  refresh();
+}
+
+export async function followAction(type: string, id: string) {
+  const user = await requireUser();
+  await toggleFollow(user.id, type, id);
+  refresh();
+}
+
+export async function suggestCategoryAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await suggestCategory(user.id, form);
+    return { message: "Thanks! An admin will review your suggestion." };
+  } catch (error) {
+    return failed(error, form);
+  }
+}
+
+export async function reviewCategoryAction(
+  id: string,
+  approve: boolean,
+  form: FormData,
+) {
+  const user = await requireUser();
+  if (!isModerator(user)) notFound();
+  await reviewCategory(user.id, id, approve, String(form.get("reason") ?? ""));
+  refresh();
+}
+
+export async function markReadAction() {
+  const user = await requireUser();
+  await markAllRead(user.id);
+  refresh();
 }
 
 export async function authenticate(
@@ -73,12 +158,13 @@ export async function authenticate(
   try {
     if (form.get("mode") === "sign-up") {
       const name = String(form.get("name"));
-      await auth.api.signUpEmail({ body: { name, email, password } });
+      const username = String(form.get("username"));
+      await auth.api.signUpEmail({ body: { name, email, password, username } });
     } else {
       await auth.api.signInEmail({ body: { email, password } });
     }
   } catch (error) {
-    return toFormState(error);
+    return failed(error, form);
   }
   redirect("/library");
 }

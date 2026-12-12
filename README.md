@@ -24,7 +24,7 @@ Biome
 
 ## Getting started
 
-Requirements: Node 24+, pnpm, Docker.
+Requirements: Node 24+, pnpm, Docker (or your own Postgres 18+).
 
 ```bash
 pnpm install
@@ -51,12 +51,25 @@ The web app and the API share the same logic in `src/lib`. Authenticate with
 the session cookie, or with the token from the `set-auth-token` header returned
 by `POST /api/auth/sign-in/email` (`Authorization: Bearer <token>`).
 
-| Method | Path                    | Description                                               |
-| ------ | ----------------------- | --------------------------------------------------------- |
-| `POST` | `/api/saves`            | Save a tool. Multipart form: `url`, `text` and/or `image` |
-| `GET`  | `/api/saves`            | Your library                                              |
-| `GET`  | `/api/tools?q=`         | Search tools with public reviews                          |
-| `*`    | `/api/auth/*`           | Sign up, sign in, sign out ([Better Auth][better-auth])   |
+| Method | Path                    | Description                                                      |
+| ------ | ----------------------- | ---------------------------------------------------------------- |
+| `POST` | `/api/saves`            | Save anything. Multipart form: `url`, `text` and/or `image`      |
+| `GET`  | `/api/saves`            | Your library                                                     |
+| `GET`  | `/api/items?q=`         | Search items people shared publicly                              |
+| `GET`  | `/api/feed`             | Your Following feed                                              |
+| `GET`  | `/api/news/{category}`  | Public news for a category, e.g. `/api/news/tech/ai-tools`       |
+| `*`    | `/api/auth/*`           | Sign up, sign in, sign out ([Better Auth][better-auth])          |
+
+[better-auth]: https://www.better-auth.com/docs
+
+### Admins
+
+Admins and moderators review category suggestions at `/admin/categories`. To
+make someone an admin:
+
+```bash
+docker compose exec db psql -U kepthive -c "update \"user\" set role = 'admin' where email = 'you@example.com'"
+```
 
 ## Project structure
 
@@ -106,4 +119,4 @@ Bug reports, ideas and pull requests are welcome. See
 run a modified version as a service for others, you must share your changes
 under the same license.
 
-[better-auth]: https://www.better-auth.com/docs
+

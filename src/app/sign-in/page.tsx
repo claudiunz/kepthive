@@ -18,7 +18,19 @@ export default function SignInPage() {
       </h1>
       <input type="hidden" name="mode" value={mode} />
       {signUp && (
-        <input name="name" required placeholder="Name" className="input" />
+        <>
+          <input name="name" required placeholder="Name" className="input" />
+          <input
+            name="username"
+            required
+            minLength={3}
+            maxLength={30}
+            pattern="[a-zA-Z0-9_.]+"
+            placeholder="Username, for your public hive"
+            autoComplete="username"
+            className="input"
+          />
+        </>
       )}
       <input
         name="email"
