@@ -4,10 +4,22 @@ Thanks for helping. Bug reports, ideas and pull requests are all welcome.
 
 ## Before you start
 
-- **Bugs and ideas**: open an [issue](../../issues/new/choose) first.
-- **Larger changes**: describe the idea in an issue before writing code, so we
-  can agree on the approach.
-- **Questions**: use [Discussions](../../discussions).
+- **Bugs**: open an [issue](../../issues/new/choose).
+- **Ideas**: post them in [Discussions → Ideas](../../discussions/categories/ideas).
+- **Questions**: ask in [Discussions → Q&A](../../discussions/categories/q-a).
+- **Security problems**: report them privately, see [SECURITY.md](SECURITY.md).
+- **Larger changes**: agree on the approach in an issue or discussion before
+  writing code.
+
+## How features get picked
+
+1. Anyone posts an idea in **Discussions → Ideas**.
+2. People **upvote** the ideas they want. Sort by *Top* to see the most wanted.
+3. Each month, the most wanted ideas that fit Kepthive move to the public
+   **[Roadmap](../../projects)** board as issues: *Next*, *In progress*, *Done*.
+4. Issues labelled `good first issue` or `help wanted` are open for
+   contributors to pick up. Comment on one before starting, so two people
+   don't build the same thing.
 
 ## Setup
 

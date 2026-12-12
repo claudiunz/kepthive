@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Suggest or vote on a feature
+    url: https://github.com/claudiunz/kepthive/discussions/categories/ideas
+    about: Share ideas and upvote the ones you want built next.
+  - name: Ask a question
+    url: https://github.com/claudiunz/kepthive/discussions/categories/q-a
+    about: Get help with using or self-hosting Kepthive.
+  - name: Report a security problem
+    url: https://github.com/claudiunz/kepthive/security/advisories/new
+    about: Please report vulnerabilities privately.

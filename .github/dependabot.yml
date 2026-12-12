@@ -1,0 +1,20 @@
+# Weekly, grouped dependency updates, so there are few pull requests to review.
+# Security updates are separate and arrive as soon as a fix is published.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      dependencies: { patterns: ["*"], update-types: [minor, patch] }
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
+
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: monthly }

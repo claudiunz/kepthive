@@ -62,10 +62,28 @@ a known tool, so instances can't rewrite shared data.
 - **Same code everywhere.** The hub is not a fork or a separate service.
 - **Private by default.** Nothing leaves an instance unless the user publishes
   it.
-- **The hub does no AI work for instances.** Each instance extracts tools with
+- **The hub does no AI work for instances.** Each instance extracts details with
   its own provider and sends structured data.
 - **Keys are per user and revocable.** Abuse is handled per account: rate
   limits, revoking keys, removing reviews.
+
+## Integrations
+
+Integrations change fast, so none of them is part of the core. The core is the
+service layer (`src/lib`) and the HTTP API. Each integration is a small,
+optional adapter in `src/integrations/<name>/` that only uses `src/lib`, so
+adding, replacing or removing one doesn't touch the rest of the app.
+
+Planned adapters, roughly in order:
+
+| Adapter          | What it gives you                                                      |
+| ---------------- | ---------------------------------------------------------------------- |
+| Markdown export  | Your saves as a folder of `.md` files: an LLM-readable knowledge base or agent memory, also usable in Obsidian |
+| MCP server       | Claude, ChatGPT and agents can search and save to your Kepthive       |
+| Feeds            | RSS / JSON feed of a public collection                                 |
+| Webhooks         | Notify other apps (Zapier, n8n, your scripts) when you save something  |
+
+Other agent protocols can be added the same way as they appear.
 
 ## Apps
 
