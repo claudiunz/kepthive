@@ -114,13 +114,14 @@ run:
 CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="$DATABASE_URL" pnpm preview
 ```
 
-To deploy on every push to `main`, use the **Deploy** workflow
-(`.github/workflows/deploy.yml`). It applies database migrations, then builds
-and deploys. In the repository's **Settings →
-Environments**, create a `production` environment with three secrets:
-`CLOUDFLARE_API_TOKEN` (from the "Edit Cloudflare Workers" token template),
-`CLOUDFLARE_ACCOUNT_ID` (from `pnpm wrangler whoami`) and `DATABASE_URL`
-(your database's direct URL). Forks without these secrets can't deploy.
+To deploy on every push to `main`, connect the repository in the worker's
+**Settings → Builds** in the Cloudflare dashboard, with:
+
+- **Build command**: `pnpm db:migrate && pnpm opennextjs-cloudflare build`
+- **Deploy command**: `pnpm opennextjs-cloudflare deploy`
+- **Build variables**: `DATABASE_URL` (your database's direct URL, as a
+  secret, for migrations) and `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`
+  (any Postgres URL; the build only needs it to be set)
 
 [opennext]: https://opennext.js.org/cloudflare
 [neon]: https://neon.com
