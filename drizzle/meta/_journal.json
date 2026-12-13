@@ -5,29 +5,15 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1797116078304,
+      "when": 1797120095859,
       "tag": "0000_init",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1797116078725,
+      "when": 1797120096369,
       "tag": "0001_seed_categories",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797117105558,
-      "tag": "0002_projects",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797117111302,
-      "tag": "0003_drop_item_author",
       "breakpoints": true
     }
   ]

@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kepthive",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    // OpenNext calls the worker itself; the name must match "name" above.
+    { "binding": "WORKER_SELF_REFERENCE", "service": "kepthive" }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // From `wrangler hyperdrive create`. Locally, wrangler connects to
+      // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE instead.
+      "id": "REPLACE_WITH_HYPERDRIVE_ID"
+    }
+  ],
+  // Run the worker near the database: a page makes several queries.
+  "placement": { "mode": "smart" },
+  "observability": { "enabled": true },
+  // Plain settings. Secrets (BETTER_AUTH_SECRET, the AI key) are set with
+  // `wrangler secret put`, never here.
+  "vars": {
+    "AI_PROVIDER": "anthropic",
+    "AI_MODEL": "claude-haiku-5-5"
+  }
+}

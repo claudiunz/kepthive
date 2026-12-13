@@ -14,7 +14,7 @@ real people tried.
   OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway).
 - **Self-hostable**: run it with your own database, AI provider and URL.
 - **Connected**: publish reviews to the public directory on
-  [kepthive.com](https://kepthive.com) and search it from your own instance.
+  [kepthive.app](https://kepthive.app) and search it from your own instance.
   See [docs/architecture.md](docs/architecture.md).
 
 ## Stack
@@ -24,7 +24,7 @@ Biome
 
 ## Getting started
 
-Requirements: Node 24+, pnpm, Docker (or your own Postgres 18+).
+Requirements: Node 24+, pnpm, Docker (or your own Postgres 13+).
 
 ```bash
 pnpm install
@@ -38,12 +38,61 @@ Open http://localhost:3000.
 
 ## Self-hosting
 
+### Docker
+
 ```bash
 cp .env.example .env    # set BETTER_AUTH_SECRET, BETTER_AUTH_URL and an AI key
 docker compose up -d
 ```
 
 This starts Postgres, runs the migrations, and serves the app on port 3000.
+
+### Cloudflare Workers
+
+The app runs on Workers with [OpenNext][opennext]. Cloudflare doesn't host
+Postgres, so use any Postgres 13+ (for example [Neon][neon], which has a free
+plan) and connect it through [Hyperdrive][hyperdrive], which pools connections
+near the database.
+
+1. Create a Postgres database and copy its **direct** (not pooled)
+   connection string.
+2. Run the migrations against it:
+
+   ```bash
+   DATABASE_URL="postgres://..." pnpm db:migrate
+   ```
+
+3. Sign in to Cloudflare and create the Hyperdrive config. Put the id it prints
+   in `wrangler.jsonc`, and your worker's name in `name` and `services`:
+
+   ```bash
+   pnpm wrangler login
+   pnpm wrangler hyperdrive create kepthive-db --connection-string="postgres://..."
+   ```
+
+4. Set the secrets, then deploy:
+
+   ```bash
+   pnpm wrangler secret put BETTER_AUTH_SECRET   # e.g. from: openssl rand -base64 32
+   pnpm wrangler secret put BETTER_AUTH_URL      # your app's URL
+   pnpm wrangler secret put ANTHROPIC_API_KEY    # or another provider's key
+   pnpm run deploy
+   ```
+
+The first deploy prints your `*.workers.dev` URL. To use your own domain, add
+it under the worker's **Domains & Routes** in the Cloudflare dashboard, then
+update `BETTER_AUTH_URL`.
+
+To try the Workers build locally, copy `.dev.vars.example` to `.dev.vars` and
+run:
+
+```bash
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="$DATABASE_URL" pnpm preview
+```
+
+[opennext]: https://opennext.js.org/cloudflare
+[neon]: https://neon.com
+[hyperdrive]: https://developers.cloudflare.com/hyperdrive/
 
 ## API
 
@@ -103,13 +152,12 @@ pnpm db:migrate
 - Follow hives and categories, with a Following feed and category news
 - Daily digest and notifications
 - Suggest categories, approved by admins
-- Publish to and search the kepthive.com hub from any instance (hub keys)
+- Publish to and search the kepthive.app hub from any instance (hub keys)
 - Export a project's references (BibTeX, RIS, CSL-JSON)
 - Find more for a project: AI suggestions from Kepthive, academic APIs and the web, based on what you saved
 - Collections you can share or make public
 - Share sheet: PWA share target (Android) and an Apple Shortcut (iOS)
 - Mobile app (Expo) on the same API
-- Deploy to Cloudflare Workers
 
 ## Contributing
 

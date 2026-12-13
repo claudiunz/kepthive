@@ -11,12 +11,15 @@
     "format": "biome check --write",
     "typecheck": "next typegen && tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.119",
     "@ai-sdk/openai": "^4.0.133",
     "@ai-sdk/openai-compatible": "^3.0.104",
+    "@opennextjs/cloudflare": "1.21.0",
     "ai": "^7.1.4",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
@@ -35,7 +38,8 @@
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "4.173.1"
   },
   "packageManager": "pnpm@11.9.0"
 }

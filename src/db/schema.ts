@@ -13,6 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
+import { uuidv7 } from "./ids";
 
 export * from "./auth-schema";
 
@@ -71,8 +72,10 @@ export const followTarget = pgEnum("follow_target", FOLLOW_TARGETS);
 export const notify = pgEnum("notify", NOTIFY);
 export const notificationType = pgEnum("notification_type", NOTIFICATION_TYPES);
 
-// UUIDv7 ids sort by time and are safe to sync between instances (Postgres 18+).
-const id = () => uuid("id").primaryKey().default(sql`uuidv7()`);
+// The app generates UUIDv7 ids, which sort by time. The database default is a
+// fallback for raw SQL such as seeds, and works on any Postgres 13+.
+const id = () =>
+  uuid("id").primaryKey().default(sql`gen_random_uuid()`).$defaultFn(uuidv7);
 const createdAt = () => timestamp("created_at").defaultNow().notNull();
 const updatedAt = () =>
   timestamp("updated_at")

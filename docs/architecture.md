@@ -5,12 +5,13 @@ Kepthive is one codebase that runs in two roles.
 - **Instance**: any Kepthive install. It has its own database, its own AI
   provider and its own URL. Your library, notes and private saves never leave
   it.
-- **Hub**: the public directory at kepthive.com. It is an instance too, with
+- **Hub**: the public directory at kepthive.app (kepthive.com is the project
+  site: what Kepthive is, how to use it, and links to the code). It is an instance too, with
   public reviews from people who sign up there directly and from other
   instances that publish to it.
 
 ```
- your instance (your DB, your AI)            kepthive.com (hub)
+ your instance (your DB, your AI)            kepthive.app (hub)
  ┌──────────────────────────────┐            ┌──────────────────────┐
  │ library · private notes      │  publish   │ public tools         │
  │ save → AI extraction         │ ─────────▶ │ public reviews       │
@@ -21,11 +22,11 @@ Kepthive is one codebase that runs in two roles.
 
 ## Connecting an instance to the hub
 
-1. Create an account on kepthive.com and generate a **hub key** in settings.
+1. Create an account on kepthive.app and generate a **hub key** in settings.
 2. Add it to your instance's `.env`:
 
    ```
-   KEPTHIVE_HUB_URL=https://kepthive.com
+   KEPTHIVE_HUB_URL=https://kepthive.app
    KEPTHIVE_HUB_KEY=khk_...
    ```
 
@@ -34,7 +35,7 @@ directory.
 
 ## What is shared
 
-Only what you mark as public, as a review on your kepthive.com account:
+Only what you mark as public, as a review on your kepthive.app account:
 
 | Sent to the hub                              | Stays on your instance         |
 | -------------------------------------------- | ------------------------------ |
@@ -44,8 +45,8 @@ Only what you mark as public, as a review on your kepthive.com account:
 
 ## Hub API
 
-The hub key authenticates as your kepthive.com user, so a published review is
-stored exactly like one written on kepthive.com: a public `save` for that user.
+The hub key authenticates as your kepthive.app user, so a published review is
+stored exactly like one written on kepthive.app: a public `save` for that user.
 
 | Method   | Path                    | Description                                         |
 | -------- | ----------------------- | --------------------------------------------------- |
@@ -90,5 +91,5 @@ Other agent protocols can be added the same way as they appear.
 ## Apps
 
 - **Web app (PWA)**: install it from any instance's URL.
-- **Mobile app**: asks for a server on first launch, either kepthive.com or
+- **Mobile app**: asks for a server on first launch, either kepthive.app or
   your own instance URL, then signs in with a token (`Authorization: Bearer`).

@@ -1,0 +1,5 @@
+# Secrets for `pnpm preview` (local Workers runtime). Copy to .dev.vars.
+# In production, set each one with `pnpm wrangler secret put <NAME>`.
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:8787
+ANTHROPIC_API_KEY=
