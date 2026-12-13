@@ -1,30 +1,66 @@
-# Architecture: instances and the hub
+# Architecture: your library and the commons
+
+Kepthive has two sides with separate jobs. Keep them apart: a change to one
+should never make the other harder to use.
+
+| | Your library | The commons |
+| --- | --- | --- |
+| **For** | Saving what you visit and research, finding it again, organising it per project | A shared map of what real people actually use and recommend, for anything on the internet |
+| **Where** | Any instance: kepthive.app or self-hosted | Only on kepthive.app |
+| **Organised by** | You: projects, tags, notes, status. No curation, no approval | Curated topics owned by the hub, set by the AI and by what people share |
+| **Search** | Your saves, notes and summaries | Public items, ranked by real use: how many people kept, picked and reviewed them |
+| **Grows through** | Integrations: save from any platform, import from other tools, export anywhere | Sharing: picks, reviews, tips and guides |
+| **Visible to** | Only you | Everyone |
+
+**The commons is what makes the library more useful.** When you save
+something, Kepthive shows what the community kept alongside it: other tools for
+the same job, papers cited with it, places people paired with it. A project
+grows from the links you found to the ones people like you found too. That is
+the reason to share, and the difference from directories that list only one
+kind of thing (AI tools, say) or rank by who pays: Kepthive covers anything on
+the internet, ranked by what real people kept.
+
+### Only deliberate actions cross
+
+- **Sharing** a pick, review, tip or guide publishes it, with the topics you
+  suggest for the item. It's the main way things enter the commons.
+- **Syncing** copies your library to your own account on kepthive.app. It stays
+  private there.
+- Nothing else crosses. Your notes, tags, projects and private summaries never
+  become public, and your library is never organised by the commons' topics.
+
+### Topics belong to the commons
+
+An item's public topics (up to 3, e.g. *AI* and *Design* for an AI design tool)
+are set by the AI when the hub first sees it, and by the topics people suggest
+when they share it. One person's choice never decides alone. In your library
+you organise things your own way instead, with projects and tags.
+
+## Instances and the hub
 
 Kepthive is one codebase that runs in two roles.
 
 - **Instance**: any Kepthive install. It has its own database, its own AI
   provider and its own URL. Your library, notes and private saves never leave
-  it.
-- **Hub**: the public directory at kepthive.app (kepthive.com is the project
-  site: what Kepthive is, how to use it, and links to the code). It is an instance too, with
-  public reviews from people who sign up there directly and from other
-  instances that publish to it.
+  it unless you sync them.
+- **Hub**: kepthive.app, the instance that hosts the commons (kepthive.com is the
+  project site: what Kepthive is, how to use it, and links to the code).
 
 ```
  your instance (your DB, your AI)            kepthive.app (hub)
  ┌──────────────────────────────┐            ┌──────────────────────┐
- │ library · private notes      │  publish   │ public tools         │
- │ save → AI extraction         │ ─────────▶ │ public reviews       │
- │                              │  search    │ search · new tools   │
- │                              │ ◀───────── │                      │
+ │ your library                 │   share    │ the commons          │
+ │ save → AI extraction         │ ─────────▶ │ picks · reviews      │
+ │ projects · tags · notes      │   sync     │ topics · search      │
+ │                              │ ◀───────── │ what others kept     │
  └──────────────────────────────┘            └──────────────────────┘
 ```
 
-There is one hub. A self-hosted instance is your private library, connected to
-it: you keep your data and your AI on your own server, and the community, with
-public picks, reviews, follows and feeds, lives at kepthive.app. An instance
-knows it is the hub when its own address (`BETTER_AUTH_URL`) is the hub's
-address (`HUB_URL`, `https://kepthive.app` by default).
+There is one hub, so the community's knowledge adds up in one place instead of
+splitting across many. A self-hosted instance is your private library connected
+to it. An instance knows it is the hub when its own address
+(`BETTER_AUTH_URL`) is the hub's address (`HUB_URL`, `https://kepthive.app` by
+default).
 
 ## Connecting an instance to the hub
 
@@ -62,6 +98,8 @@ overwrites details of a known one, so instances can't rewrite shared data.
 
 ## Design rules
 
+- **Library and commons stay separate.** Library code never depends on the
+  commons being there, and the commons never reads private data.
 - **Same code everywhere.** The hub is not a fork or a separate service.
 - **Private by default.** Nothing leaves an instance unless the user shares
   or syncs it.

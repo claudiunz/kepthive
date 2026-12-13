@@ -11,6 +11,13 @@ import {
   save,
   vote,
 } from "@/db/schema";
+import {
+  approvedCategories,
+  cleanTopics,
+  resolveTopics,
+  setItemTopics,
+  topicsOf,
+} from "./categories";
 import { notify } from "./notifications";
 import { UserError } from "./utils";
 
@@ -18,6 +25,8 @@ const schema = z.object({
   kind: z.enum(CONTRIBUTION_KINDS),
   rating: z.coerce.number().int().min(1).max(5).optional(),
   body: z.string().trim().max(10_000).optional(),
+  // Topic slugs suggested for the item.
+  topics: z.array(z.string().max(100)).max(3).default([]),
 });
 
 export type ContributionInput = z.infer<typeof schema>;
@@ -45,11 +54,14 @@ export function parseContribution(input: unknown): ContributionInput {
 export async function contribute(
   userId: string,
   itemId: string,
-  { kind, rating, body }: ContributionInput,
+  { kind, rating, body, topics: suggested }: ContributionInput,
   hubId: string | null = null,
 ) {
   const [target] = await db.select().from(item).where(eq(item.id, itemId));
   if (!target) throw new UserError("Item not found.");
+  const cats = await approvedCategories();
+  const topics = cleanTopics(suggested, cats);
+  await fillTopics(target, topics, cats);
 
   // A pick means you kept it.
   if (kind === "pick") {
@@ -65,6 +77,7 @@ export async function contribute(
   const values = {
     rating: kind === "review" ? rating : null,
     body: body ?? null,
+    topics,
     hubId,
   };
 
@@ -95,6 +108,29 @@ export async function contribute(
     .returning({ id: contribution.id });
   await notifyFollowers(userId, target);
   return created.id;
+}
+
+/**
+ * Gives an item the suggested topics if it has none worth keeping: only
+ * "other", e.g. when the AI couldn't place it. Otherwise a suggestion is a
+ * vote, kept on the share.
+ */
+async function fillTopics(
+  target: typeof item.$inferSelect,
+  slugs: string[],
+  cats: Awaited<ReturnType<typeof approvedCategories>>,
+) {
+  if (!slugs.length) return;
+  const current = (await topicsOf([target.id])).get(target.id) ?? [];
+  if (current.some((t) => t.slug !== "other")) return;
+
+  const ids = resolveTopics(slugs, cats);
+  await db.delete(itemTopic).where(eq(itemTopic.itemId, target.id));
+  await setItemTopics(target.id, ids);
+  await db
+    .update(item)
+    .set({ categoryId: ids[0] })
+    .where(eq(item.id, target.id));
 }
 
 /** Notifies people who follow the author or one of the item's topics instantly. */

@@ -196,6 +196,7 @@ instructions from what you saved and kept or dropped. Saves without a summary
 | `kind`       | `pick`, `review` (one each per user per item), `tip`, `guide` |
 | `rating`     | 1–5, reviews only                                           |
 | `body`       | Markdown. A guide can be step-by-step instructions          |
+| `topics`     | Up to 3 topic slugs the sharer suggests for the item        |
 | `status`     | `published`, `hidden` (by moderation)                       |
 | `hub_id`     | ID on kepthive.app when published from another instance     |
 
@@ -271,9 +272,10 @@ suggestions) or `admin` (everything, including roles).
 
 Slugs look like `tech/ai`, `food/recipes`. An item has up to 3 topics, so an AI
 design tool shows in both `tech/ai` and `creative/design`; what it is (a tool, a
-skill, an article) is its type. The AI picks the topics when saving. You can
-pick your own when saving or editing: they're stored on your save (`topics`),
-and only set the item's topics when you're the first to save it.
+skill, an article) is its type. Topics belong to the commons: the AI picks them
+when an item is first saved, and people suggest topics when they share it
+(`contribution.topics`). A suggestion fills in an item that only has "other";
+otherwise it's a vote. Your own library is organised by projects and tags.
 
 ## Following and feeds
 

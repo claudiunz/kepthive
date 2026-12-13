@@ -2,6 +2,12 @@
 export class UserError extends Error {}
 
 /** Form fields as an object; empty fields become undefined. */
+/** Every non-empty value of a repeated field, in order. */
+export const formList = (form: FormData, name: string) =>
+  form
+    .getAll(name)
+    .filter((v): v is string => typeof v === "string" && v !== "");
+
 export function fields(form: FormData) {
   return Object.fromEntries(
     [...form.entries()]

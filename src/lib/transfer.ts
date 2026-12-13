@@ -9,12 +9,7 @@ import {
   SAVE_STATUSES,
   save,
 } from "@/db/schema";
-import {
-  approvedCategories,
-  cleanTopics,
-  resolveTopics,
-  setItemTopics,
-} from "./categories";
+import { approvedCategories, resolveTopics, setItemTopics } from "./categories";
 import type { listSaves } from "./saves";
 import { canonicalUrl, doiOf, domainOf } from "./urls";
 import { parseTags, slugify, UserError } from "./utils";
@@ -49,8 +44,6 @@ export const recordSchema = itemSchema.extend({
     status: z.enum(SAVE_STATUSES),
     note: text(2000).nullish(),
     tags: z.array(text(50)).max(10).default([]),
-    // The topics the person chose, if any.
-    topics: z.array(text(100)).max(3).default([]),
   }),
   project: z.object({ name: text(80).min(1) }).nullish(),
   privateSummary: text(2000).nullish(),
@@ -96,7 +89,7 @@ export function toRecord({
       i,
       topics.map((t) => t.slug),
     ),
-    save: { status: s.status, note: s.note, tags: s.tags, topics: s.topics },
+    save: { status: s.status, note: s.note, tags: s.tags },
     project: p ? { name: p.name } : null,
     privateSummary: summary,
   };
@@ -165,7 +158,6 @@ export async function importRecord(
     status: record.save.status,
     note: record.save.note || null,
     tags: parseTags(record.save.tags.join(",")),
-    topics: cleanTopics(record.save.topics, cats),
     projectId: record.project
       ? await projectFor(userId, record.project.name)
       : null,

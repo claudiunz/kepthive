@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Feed } from "@/components/feed";
 import { getUser } from "@/lib/auth";
+import { categoryTree } from "@/lib/categories";
 import { getItem } from "@/lib/feeds";
 import { getSave } from "@/lib/saves";
 import { hubUrl } from "@/lib/sync";
@@ -129,7 +130,12 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
       )}
 
       {user && (
-        <ContributeForm itemId={item.id} hub={hub && new URL(hub).host} />
+        <ContributeForm
+          itemId={item.id}
+          hub={hub && new URL(hub).host}
+          categories={await categoryTree()}
+          topics={topics.map((t) => t.slug)}
+        />
       )}
       {hub && (
         <p className="muted mt-3">

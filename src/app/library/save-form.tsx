@@ -1,28 +1,25 @@
 "use client";
 
 import { useActionState } from "react";
-import { type CategoryTree, TopicPicker } from "@/components/topic-picker";
 import { type FormState, saveAction } from "../actions";
 
 type Project = { id: string; name: string };
 
-/** A single "paste a link" bar; notes, topics, tags and the rest open on demand. */
+/** A single "paste a link" bar; notes, tags and the rest open on demand. */
 export function SaveForm({
   projects,
   projectId,
-  categories,
   ai,
 }: {
   projects: Project[];
   projectId: string | null;
-  categories: CategoryTree;
-  // Without AI, you pick the topics and tags yourself.
+  // Without AI, you add tags yourself.
   ai: boolean;
 }) {
   const [state, action, pending] = useActionState(saveAction, {} as FormState);
   const v = state.values;
   // Keep the extras open when a failed save brought back what you typed in them.
-  const extras = Boolean(v?.text || v?.topic || v?.tags);
+  const extras = Boolean(v?.text || v?.tags);
 
   return (
     <form action={action} className="card p-2">
@@ -43,7 +40,7 @@ export function SaveForm({
 
       <details open={extras} className="group px-3 pb-1">
         <summary className="muted cursor-pointer list-none py-1 hover:text-stone-700 dark:hover:text-neutral-200">
-          <span className="group-open:hidden">+ Notes, topics, tags</span>
+          <span className="group-open:hidden">+ Notes, tags</span>
           <span className="hidden group-open:inline">− Fewer options</span>
         </summary>
         <div className="space-y-2 pt-2">
@@ -59,11 +56,6 @@ export function SaveForm({
             className="input"
           />
           <div className="flex flex-wrap gap-2">
-            <TopicPicker
-              categories={categories}
-              value={v?.topic ? [v.topic] : []}
-              empty={ai ? "Topic: AI picks" : "Topic"}
-            />
             <input
               name="tags"
               defaultValue={v?.tags}

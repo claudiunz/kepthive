@@ -31,7 +31,7 @@ import {
 } from "@/lib/saves";
 import { share, unshare } from "@/lib/sharing";
 import { connect, disconnect, push } from "@/lib/sync";
-import { fields, UserError } from "@/lib/utils";
+import { fields, formList, UserError } from "@/lib/utils";
 
 export type FormState = {
   message?: string;
@@ -178,7 +178,10 @@ export async function contributeAction(
 ): Promise<FormState> {
   const user = await requireUser();
   try {
-    await share(user.id, itemId, fields(form));
+    await share(user.id, itemId, {
+      ...fields(form),
+      topics: formList(form, "topic"),
+    });
     refresh();
     return { message: "Shared." };
   } catch (error) {

@@ -201,8 +201,6 @@ export const save = pgTable(
     status: saveStatus("status").default("later").notNull(),
     note: text("note"),
     tags: text("tags").array().default([]).notNull(),
-    // The category slugs you chose, if any: yours, not the public item's.
-    topics: text("topics").array().default([]).notNull(),
     sourceUrl: text("source_url"),
     remindAt: timestamp("remind_at"),
     // When it was last sent to the hub (see syncTarget).
@@ -237,6 +235,8 @@ export const contribution = pgTable(
     kind: contributionKind("kind").notNull(),
     rating: smallint("rating"),
     body: text("body"),
+    // Topic slugs the sharer suggested for the item: their vote on its topics.
+    topics: text("topics").array().default([]).notNull(),
     status: contributionStatus("status").default("published").notNull(),
     hubId: text("hub_id"),
     createdAt: createdAt(),

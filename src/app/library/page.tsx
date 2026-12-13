@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import { InstructionsForm } from "@/components/instructions-form";
 import { aiEnabled } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
-import { categoryTree } from "@/lib/categories";
 import { getProject, listProjects } from "@/lib/projects";
 import { listSaves } from "@/lib/saves";
 import { getSyncTarget } from "@/lib/sync";
@@ -51,10 +50,9 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
   if (slug && !showAll && !current) notFound();
 
   const ai = aiEnabled();
-  const [projects, saves, categories, target] = await Promise.all([
+  const [projects, saves, target] = await Promise.all([
     listProjects(user.id),
     listSaves(user.id, showAll ? undefined : (current?.id ?? null)),
-    categoryTree(),
     getSyncTarget(user.id),
   ]);
   const sync = target !== null;
@@ -170,7 +168,6 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
         <SaveForm
           projects={choicesFor(current?.id ?? null)}
           projectId={current?.id ?? null}
-          categories={categories}
           ai={ai}
         />
 
@@ -189,7 +186,6 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
                 key={row.save.id}
                 row={row}
                 projects={choicesFor(row.save.projectId)}
-                categories={categories}
                 showProject={showAll}
                 ai={ai}
                 sync={sync}

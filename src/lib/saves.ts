@@ -21,7 +21,6 @@ import {
 } from "./ai";
 import {
   approvedCategories,
-  cleanTopics,
   resolveTopics,
   setItemTopics,
   topicsOf,
@@ -41,21 +40,14 @@ const saveFormSchema = z.object({
   tags: z.string().max(500).optional(),
 });
 
-/** What you save, plus the topics and tags you chose, if any. */
-export type SaveInput = ExtractInput & { topics?: string[]; tags?: string[] };
-
-/** The topic slugs picked in a form, in order, without blanks. */
-export const formTopics = (form: FormData) =>
-  form
-    .getAll("topic")
-    .filter((t): t is string => typeof t === "string" && t !== "")
-    .map((t) => t.slice(0, 100));
+/** What you save, plus the tags you chose, if any. */
+export type SaveInput = ExtractInput & { tags?: string[] };
 
 export async function parseSaveForm(form: FormData): Promise<SaveInput> {
   const parsed = saveFormSchema.safeParse(fields(form));
   if (!parsed.success) throw new UserError("Check the link and text.");
   const { tags, ...rest } = parsed.data;
-  const data = { ...rest, topics: formTopics(form), tags: parseTags(tags) };
+  const data = { ...rest, tags: parseTags(tags) };
 
   const file = form.get("image");
   if (!(file instanceof File) || file.size === 0) return data;
@@ -121,7 +113,7 @@ async function addSave(
   userId: string,
   itemId: string,
   projectId: string | null,
-  extra: { note?: string; tags?: string[]; topics?: string[] } = {},
+  extra: { note?: string; tags?: string[] } = {},
 ) {
   const [created] = await db
     .insert(save)
@@ -131,7 +123,6 @@ async function addSave(
       projectId,
       note: extra.note?.trim() || null,
       tags: extra.tags ?? [],
-      topics: extra.topics ?? [],
     })
     .onConflictDoNothing()
     .returning();
@@ -163,13 +154,8 @@ export async function createSave(
   const link = input.url || (ai ? undefined : firstLink(input.text));
   const url = link ? canonicalUrl(link) : null;
   if (link && !url) throw new UserError("That link doesn't look right.");
-  const cats = await approvedCategories();
-  // Your caption or notes, tags and topics stay on your save.
-  const mine = {
-    note: input.text?.slice(0, 2000),
-    tags: input.tags,
-    topics: cleanTopics(input.topics ?? [], cats),
-  };
+  // Your caption or notes, and tags, stay on your save.
+  const mine = { note: input.text?.slice(0, 2000), tags: input.tags };
 
   if (url) {
     const known = await findItem(url);
@@ -181,6 +167,7 @@ export async function createSave(
 
   // Read the page itself (as typed: some sites only answer on "www.").
   const page = link ? await readPage(link) : null;
+  const cats = await approvedCategories();
 
   let described: { output: Extraction; extractor: string } | null = null;
   if (ai) {
@@ -215,7 +202,6 @@ export async function createSave(
     output.item.summary = output.item.summary.trim() || fromPage.summary;
   }
   // Your choices win over the AI's.
-  if (mine.topics.length) output.item.topics = mine.topics;
   if (!described && input.tags?.length) output.item.tags = input.tags;
 
   const mentioned = [];
@@ -320,9 +306,6 @@ export async function updateSave(userId: string, id: string, form: FormData) {
       status: parsed.data.status,
       note: parsed.data.note ?? null,
       tags: parseTags(parsed.data.tags),
-      ...(form.has("topic") && {
-        topics: cleanTopics(formTopics(form), await approvedCategories()),
-      }),
       // Empty moves it to the general library.
       ...(form.has("project") && {
         projectId: await projectIdFor(userId, form.get("project")),

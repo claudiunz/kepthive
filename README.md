@@ -1,21 +1,25 @@
 # Kepthive
 
-**The tools people actually kept.**
+**What people actually kept.**
 
-Save the AI tools you find in Facebook posts, reels and anywhere else. Kepthive
-works out which tool a post is about, adds it to your library, and lets you
-share an honest review. Public reviews build a searchable directory of tools
-real people tried.
+Kepthive is two things that help each other:
+
+- **Your library**: save anything you find, from posts, reels, pages, papers
+  and tools, and organise it your way, per project. Private by default.
+- **The commons** at [kepthive.app](https://kepthive.app): what real people
+  kept, picked and reviewed, for anything on the internet, not just one kind of
+  thing. When you save something, it shows what others kept alongside it, so
+  your projects grow from the community's finds too.
 
 - **Save from anywhere**: a link, a caption, or a screenshot.
-- **One page per tool**: five reels about the same tool become one tool with
+- **One page per thing**: five reels about the same tool become one item with
   five reviews, not five bookmarks.
 - **AI optional**: without it, saves are built from the page itself. With it,
   bring your own: Anthropic, OpenAI, Gemini, Vercel AI Gateway, or any
   OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway).
 - **Self-hostable**: run it with your own database, AI provider and URL.
-- **Connected**: publish reviews to the public directory on
-  [kepthive.app](https://kepthive.app) and search it from your own instance.
+- **Connected**: share to the commons on [kepthive.app](https://kepthive.app)
+  and see what others kept, from your own instance too.
   See [docs/architecture.md](docs/architecture.md).
 
 ## Mission

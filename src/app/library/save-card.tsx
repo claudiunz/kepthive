@@ -3,7 +3,6 @@ import { Markdown } from "@/components/markdown";
 import { SubmitButton } from "@/components/submit-button";
 import { SyncButton } from "@/components/sync-button";
 import { Thumb } from "@/components/thumb";
-import { type CategoryTree, TopicPicker } from "@/components/topic-picker";
 import { SAVE_STATUSES } from "@/db/schema";
 import { STATUS_LABELS } from "@/lib/labels";
 import type { listSaves } from "@/lib/saves";
@@ -21,7 +20,6 @@ type Project = { id: string; name: string };
 export function SaveCard({
   row: { save, item, topics, project, mentions, summary },
   projects,
-  categories,
   showProject,
   ai,
   sync,
@@ -29,7 +27,6 @@ export function SaveCard({
   row: Row;
   // The projects this save can move to.
   projects: Project[];
-  categories: CategoryTree;
   showProject: boolean;
   ai: boolean;
   // Whether you've connected to the hub to sync saves to.
@@ -41,16 +38,6 @@ export function SaveCard({
     item.publisher ?? item.domain,
     showProject && project?.name,
   ].filter(Boolean);
-  // The topics you chose, or else the item's own.
-  const yours = save.topics.length
-    ? save.topics.map(
-        (slug) =>
-          topics.find((t) => t.slug === slug) ?? {
-            slug,
-            name: nameOf(categories, slug),
-          },
-      )
-    : null;
 
   return (
     <li className="card">
@@ -74,7 +61,7 @@ export function SaveCard({
             {item.summary}
           </p>
           <p className="muted mt-1 truncate text-xs">{meta.join(" · ")}</p>
-          <TopicList topics={yours ?? topics} />
+          <TopicList topics={topics} />
           {(save.tags.length > 0 || save.note) && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {save.tags.map((t) => (
@@ -182,13 +169,6 @@ export function SaveCard({
                 className="input min-w-40 flex-1"
               />
             </div>
-            <div className="flex flex-wrap gap-2">
-              <TopicPicker
-                categories={categories}
-                value={save.topics}
-                empty="Topic: as found"
-              />
-            </div>
             <textarea
               name="note"
               rows={2}
@@ -243,15 +223,6 @@ export function SaveCard({
       </div>
     </li>
   );
-}
-
-function nameOf(categories: CategoryTree, slug: string) {
-  for (const c of categories) {
-    if (c.slug === slug) return c.name;
-    const child = c.children.find((x) => x.slug === slug);
-    if (child) return child.name;
-  }
-  return slug;
 }
 
 function TopicList({ topics }: { topics: { slug: string; name: string }[] }) {

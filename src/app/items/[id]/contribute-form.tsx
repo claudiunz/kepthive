@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { contributeAction, type FormState } from "@/app/actions";
+import { type CategoryTree, TopicPicker } from "@/components/topic-picker";
 import type { ContributionKind } from "@/db/schema";
 
 const PLACEHOLDERS: Record<ContributionKind, string> = {
@@ -11,13 +12,20 @@ const PLACEHOLDERS: Record<ContributionKind, string> = {
   guide: "Step-by-step instructions",
 };
 
-/** hub: the hub's host on a self-hosted instance, where shares are published. */
+/**
+ * hub: the hub's host on a self-hosted instance, where shares are published.
+ * topics: the item's current topics, which the sharer can confirm or change.
+ */
 export function ContributeForm({
   itemId,
   hub,
+  categories,
+  topics,
 }: {
   itemId: string;
   hub: string | null;
+  categories: CategoryTree;
+  topics: string[];
 }) {
   const [kind, setKind] = useState<ContributionKind>("pick");
   const [state, action, pending] = useActionState(
@@ -72,6 +80,10 @@ export function ContributeForm({
         defaultValue={state.values?.body}
         className="input"
       />
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="muted">About:</span>
+        <TopicPicker categories={categories} value={topics} />
+      </div>
       <div className="flex items-center justify-between">
         <p className="text-sm">
           {state.message}

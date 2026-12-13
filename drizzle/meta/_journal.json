@@ -43,6 +43,13 @@
       "when": 1797148087664,
       "tag": "0005_topics",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797149544163,
+      "tag": "0006_topics_on_shares",
+      "breakpoints": true
     }
   ]
 }
