@@ -10,7 +10,8 @@ real people tried.
 - **Save from anywhere**: a link, a caption, or a screenshot.
 - **One page per tool**: five reels about the same tool become one tool with
   five reviews, not five bookmarks.
-- **Bring your own AI**: Anthropic, OpenAI, Vercel AI Gateway, or any
+- **AI optional**: without it, saves are built from the page itself. With it,
+  bring your own: Anthropic, OpenAI, Gemini, Vercel AI Gateway, or any
   OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway).
 - **Self-hostable**: run it with your own database, AI provider and URL.
 - **Connected**: publish reviews to the public directory on
@@ -45,7 +46,7 @@ Requirements: Node 24+, pnpm, Docker (or your own Postgres 13+).
 
 ```bash
 pnpm install
-cp .env.example .env    # then set BETTER_AUTH_SECRET and an AI key
+cp .env.example .env    # then set BETTER_AUTH_SECRET, and an AI key or AI_PROVIDER=none
 docker compose up -d db
 pnpm db:migrate
 pnpm dev
@@ -58,7 +59,7 @@ Open http://localhost:3000.
 ### Docker
 
 ```bash
-cp .env.example .env    # set BETTER_AUTH_SECRET, BETTER_AUTH_URL and an AI key
+cp .env.example .env    # set BETTER_AUTH_SECRET, BETTER_AUTH_URL and an AI key (optional)
 docker compose up -d
 ```
 
@@ -119,7 +120,7 @@ by `POST /api/auth/sign-in/email` (`Authorization: Bearer <token>`).
 
 | Method | Path                    | Description                                                      |
 | ------ | ----------------------- | ---------------------------------------------------------------- |
-| `POST` | `/api/saves`            | Save anything. Multipart form: `url`, `text` and/or `image`, optional `project` |
+| `POST` | `/api/saves`            | Save anything. Multipart form: `url`, `text` and/or `image`, optional `project`, `category`, `tags` |
 | `GET`  | `/api/saves?project=`   | Your library: everything, `general`, or a project slug           |
 | `GET`  | `/api/items?q=`         | Search items people shared publicly                              |
 | `GET`  | `/api/feed`             | Your Following feed                                              |
@@ -172,7 +173,6 @@ pnpm db:migrate
 - Publish to and search the kepthive.app hub from any instance (hub keys)
 - Export a project's references (BibTeX, RIS, CSL-JSON)
 - Find more for a project: AI suggestions from Kepthive, academic APIs and the web, based on what you saved
-- Works without AI: saves built from the page itself, AI only fills in and summarises
 - Publish from Karakeep and Linkwarden, and send saves back ([integrations](docs/integrations.md))
 - Never locked in: download your library as a bookmarks file, JSON or CSV
 - Collections you can share or make public

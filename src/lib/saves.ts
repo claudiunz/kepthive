@@ -11,13 +11,16 @@ import {
   save,
 } from "@/db/schema";
 import {
+  aiEnabled,
   type ExtractedThing,
   type ExtractInput,
+  type Extraction,
   extract,
   extractorName,
   summarise,
 } from "./ai";
 import { approvedCategories, resolveCategory } from "./categories";
+import { describeFromPage, firstLink } from "./describe";
 import { instructionsFor } from "./instructions";
 import { type Page, readPage } from "./pages";
 import { projectIdFor } from "./projects";
@@ -29,19 +32,30 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const saveFormSchema = z.object({
   url: z.string().max(2000).optional(),
   text: z.string().max(5000).optional(),
+  category: z.string().max(100).optional(),
+  tags: z.string().max(500).optional(),
 });
 
-export async function parseSaveForm(form: FormData): Promise<ExtractInput> {
+/** What you save, plus the category and tags you chose, if any. */
+export type SaveInput = ExtractInput & { category?: string; tags?: string[] };
+
+export async function parseSaveForm(form: FormData): Promise<SaveInput> {
   const parsed = saveFormSchema.safeParse(fields(form));
   if (!parsed.success) throw new UserError("Check the link and text.");
+  const { tags, category, ...rest } = parsed.data;
+  const data = {
+    ...rest,
+    category: category || undefined,
+    tags: parseTags(tags),
+  };
 
   const file = form.get("image");
-  if (!(file instanceof File) || file.size === 0) return parsed.data;
+  if (!(file instanceof File) || file.size === 0) return data;
   if (!file.type.startsWith("image/")) throw new UserError("Upload an image.");
   if (file.size > MAX_IMAGE_BYTES) throw new UserError("Image is over 5 MB.");
 
   return {
-    ...parsed.data,
+    ...data,
     image: {
       data: new Uint8Array(await file.arrayBuffer()),
       mediaType: file.type,
@@ -97,10 +111,17 @@ async function addSave(
   userId: string,
   itemId: string,
   projectId: string | null,
+  extra: { note?: string; tags?: string[] } = {},
 ) {
   const [created] = await db
     .insert(save)
-    .values({ userId, itemId, projectId })
+    .values({
+      userId,
+      itemId,
+      projectId,
+      note: extra.note?.trim() || null,
+      tags: extra.tags ?? [],
+    })
     .onConflictDoNothing()
     .returning();
   if (!created && projectId) {
@@ -113,37 +134,68 @@ async function addSave(
 }
 
 /**
- * Saves a link, text or screenshot to the user's library. The AI describes it
- * and finds the things it mentions; a link that's already known needs no AI.
+ * Saves a link, text or screenshot to the user's library. The page behind the
+ * link is read, and the AI (if there is one) describes it and finds the things
+ * it mentions. Without AI, or if it fails, the save is built from the page.
+ * A link that's already known needs neither.
  */
 export async function createSave(
   userId: string,
-  input: ExtractInput,
+  input: SaveInput,
   projectId: string | null = null,
 ) {
   if (!input.url && !input.text && !input.image) {
     throw new UserError("Add a link, some text or a screenshot.");
   }
-
-  const url = input.url ? canonicalUrl(input.url) : null;
-  if (input.url && !url) throw new UserError("That link doesn't look right.");
+  const ai = aiEnabled();
+  // Without AI, a caption with a link in it is saved as that link.
+  const link = input.url || (ai ? undefined : firstLink(input.text));
+  const url = link ? canonicalUrl(link) : null;
+  if (link && !url) throw new UserError("That link doesn't look right.");
+  // Your caption or notes, and tags, stay on your save.
+  const mine = { note: input.text?.slice(0, 2000), tags: input.tags };
 
   if (url) {
     const known = await findItem(url);
     if (known) {
-      await addSave(userId, known.id, projectId);
+      await addSave(userId, known.id, projectId, mine);
       return known;
     }
   }
 
   // Read the page itself (as typed: some sites only answer on "www.").
-  const page = input.url ? await readPage(input.url) : null;
+  const page = link ? await readPage(link) : null;
   const cats = await approvedCategories();
-  const { output, extractor } = await extract(
-    { ...input, page },
-    cats.map((c) => c.slug),
-    await instructionsFor(userId, projectId),
-  );
+
+  let described: { output: Extraction; extractor: string } | null = null;
+  if (ai) {
+    try {
+      described = await extract(
+        { ...input, page },
+        cats.map((c) => c.slug),
+        await instructionsFor(userId, projectId),
+      );
+    } catch (error) {
+      if (!url) throw error;
+      console.error("AI failed, saving from the page instead", error);
+    }
+  }
+  if (!url && !described) {
+    throw new UserError(
+      "Add a link: without AI, Kepthive saves from the page.",
+    );
+  }
+  const { output, extractor } = described ?? {
+    output: {
+      item: describeFromPage(url as string, page, input.text),
+      mentions: [],
+      privateSummary: "",
+    },
+    extractor: "kepthive/page",
+  };
+  // Your choices win over the AI's.
+  if (input.category) output.item.category = input.category;
+  if (!described && input.tags?.length) output.item.tags = input.tags;
 
   const mentioned = [];
   for (const thing of output.mentions.slice(0, 3)) {
@@ -167,8 +219,9 @@ export async function createSave(
       .onConflictDoNothing();
   }
 
-  const created = await addSave(userId, main.id, projectId);
+  const created = await addSave(userId, main.id, projectId, mine);
   if (created) {
+    const summary = output.privateSummary.trim().slice(0, 2000);
     await db.insert(extraction).values([
       {
         saveId: created.id,
@@ -176,12 +229,16 @@ export async function createSave(
         content: JSON.stringify(output),
         extractor,
       },
-      {
-        saveId: created.id,
-        kind: "summary",
-        content: output.privateSummary.slice(0, 2000),
-        extractor,
-      },
+      ...(summary
+        ? [
+            {
+              saveId: created.id,
+              kind: "summary" as const,
+              content: summary,
+              extractor,
+            },
+          ]
+        : []),
     ]);
   }
   return main;
@@ -192,6 +249,7 @@ export async function createSave(
  * instructions. Used for links that were already known, and older saves.
  */
 export async function summariseSave(userId: string, saveId: string) {
+  if (!aiEnabled()) throw new UserError("Summaries need AI on this instance.");
   const [found] = await db
     .select({ save, item })
     .from(save)

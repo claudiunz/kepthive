@@ -3,6 +3,7 @@
 BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=http://localhost:8787
 # The AI provider, as in .env.example. These override "vars" in wrangler.jsonc.
+# AI_PROVIDER=none runs without AI.
 AI_PROVIDER=anthropic
 AI_MODEL=claude-haiku-5-5
 ANTHROPIC_API_KEY=

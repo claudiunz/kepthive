@@ -14,6 +14,8 @@ export type Page = {
   title?: string;
   description?: string;
   siteName?: string;
+  // og:type, e.g. "article", "video.other", "book".
+  type?: string;
   imageUrl?: string;
   // Citation tags, used by Google Scholar and most journals and preprint servers.
   authors: string[];
@@ -200,6 +202,7 @@ function parse(html: string, url: URL): Page {
       clean(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]),
     description: first("og:description", "description", "twitter:description"),
     siteName: first("og:site_name"),
+    type: first("og:type")?.toLowerCase(),
     imageUrl: imageUrl?.startsWith("https://") ? imageUrl : undefined,
     authors: meta.get("citation_author") ?? meta.get("dc.creator") ?? [],
     published: first(

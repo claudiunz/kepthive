@@ -169,6 +169,16 @@ caption. Only public addresses are fetched, checked again on every redirect,
 with an 8 second timeout and a 1 MB limit. Pages behind a login, like Facebook
 posts, can't be read: add the caption or a screenshot instead.
 
+**Without AI.** AI is optional (`AI_PROVIDER=none`, or no `AI_MODEL`). Then,
+and whenever the AI fails, the item is built from the page alone
+(`src/lib/describe.ts`, extractor `kepthive/page`): the page's title, or your
+caption's first line when the page only gives a site name; its description;
+citation details; and a type from the site (GitHub repo, YouTube video,
+Facebook reel or post, arXiv paper…) or the page's `og:type`. You choose the
+category and tags; text without a link needs AI, unless it contains a link.
+Your caption is kept as your save's note, and your tags as its tags, in both
+modes. Summaries and suggested instructions only appear with AI.
+
 **Private summaries.** Besides the short, neutral `item.summary` that everyone
 sees, each new save gets a `summary` extraction: the key points, written for
 you. Your **instructions** shape it: one set on your account (`user.instructions`,

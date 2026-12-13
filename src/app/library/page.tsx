@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { InstructionsForm } from "@/components/instructions-form";
 import { SubmitButton } from "@/components/submit-button";
 import { SAVE_STATUSES } from "@/db/schema";
+import { aiEnabled } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
+import { categoryTree } from "@/lib/categories";
 import { STATUS_LABELS } from "@/lib/labels";
 import { getProject, listProjects } from "@/lib/projects";
 import { listSaves } from "@/lib/saves";
@@ -54,9 +56,11 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
   const current = slug && !showAll ? await getProject(user.id, slug) : null;
   if (slug && !showAll && !current) notFound();
 
-  const [projects, saves] = await Promise.all([
+  const ai = aiEnabled();
+  const [projects, saves, categories] = await Promise.all([
     listProjects(user.id),
     listSaves(user.id, showAll ? undefined : (current?.id ?? null)),
+    categoryTree(),
   ]);
   const active = projects.filter((p) => !p.archivedAt);
   const archived = projects.filter((p) => p.archivedAt);
@@ -137,25 +141,29 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
               Delete project
             </button>
           </form>
-          <details className="w-full text-sm">
-            <summary className="muted cursor-pointer">
-              Summary instructions for this project
-            </summary>
-            <div className="mt-2">
-              <InstructionsForm
-                key={current.id}
-                projectId={current.id}
-                initial={current.instructions}
-                placeholder="e.g. Focus on the method, sample and findings, and note limitations."
-              />
-            </div>
-          </details>
+          {ai && (
+            <details className="w-full text-sm">
+              <summary className="muted cursor-pointer">
+                Summary instructions for this project
+              </summary>
+              <div className="mt-2">
+                <InstructionsForm
+                  key={current.id}
+                  projectId={current.id}
+                  initial={current.instructions}
+                  placeholder="e.g. Focus on the method, sample and findings, and note limitations."
+                />
+              </div>
+            </details>
+          )}
         </header>
       )}
 
       <SaveForm
         projects={choicesFor(current?.id ?? null)}
         projectId={current?.id ?? null}
+        categories={categories}
+        ai={ai}
       />
 
       <div className="mt-8">
@@ -190,27 +198,31 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
                         Summary
                       </summary>
                       <p className="mt-1 whitespace-pre-line">{summary}</p>
-                      <form action={summariseAction.bind(null, save.id)}>
-                        <SubmitButton
-                          pending="Summarising…"
-                          className="muted mt-1 underline"
-                        >
-                          Summarise again
-                        </SubmitButton>
-                      </form>
+                      {ai && (
+                        <form action={summariseAction.bind(null, save.id)}>
+                          <SubmitButton
+                            pending="Summarising…"
+                            className="muted mt-1 underline"
+                          >
+                            Summarise again
+                          </SubmitButton>
+                        </form>
+                      )}
                     </details>
                   ) : (
-                    <form
-                      action={summariseAction.bind(null, save.id)}
-                      className="mt-2 text-sm"
-                    >
-                      <SubmitButton
-                        pending="Summarising…"
-                        className="muted underline"
+                    ai && (
+                      <form
+                        action={summariseAction.bind(null, save.id)}
+                        className="mt-2 text-sm"
                       >
-                        Summarise
-                      </SubmitButton>
-                    </form>
+                        <SubmitButton
+                          pending="Summarising…"
+                          className="muted underline"
+                        >
+                          Summarise
+                        </SubmitButton>
+                      </form>
+                    )
                   )}
 
                   {mentions.length > 0 && (

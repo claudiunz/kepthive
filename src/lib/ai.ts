@@ -8,6 +8,13 @@ import { ITEM_TYPES } from "@/db/schema";
 import type { Page } from "./pages";
 
 /**
+ * Whether this instance has AI. Without it, saves are built from the page
+ * itself. Set AI_PROVIDER=none, or leave AI_MODEL empty, to run without AI.
+ */
+export const aiEnabled = () =>
+  process.env.AI_PROVIDER !== "none" && Boolean(process.env.AI_MODEL);
+
+/**
  * Picks the model from env, so self-hosters can bring their own provider:
  * gateway (AI Gateway), anthropic, openai, google (Gemini), or any OpenAI-compatible API
  * (Ollama, Cloudflare AI Gateway, OpenRouter, ...).

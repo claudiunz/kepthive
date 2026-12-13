@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { item, project, save, user } from "@/db/schema";
-import { suggestInstructions } from "./ai";
+import { aiEnabled, suggestInstructions } from "./ai";
 
 const MAX = 1000;
 const clean = (text: unknown) =>
@@ -55,6 +55,7 @@ export async function proposeInstructions(
   userId: string,
   projectId: string | null,
 ) {
+  if (!aiEnabled()) return null;
   const rows = await db
     .select({
       status: save.status,

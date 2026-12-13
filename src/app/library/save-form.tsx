@@ -4,13 +4,19 @@ import { useActionState } from "react";
 import { type FormState, saveAction } from "../actions";
 
 type Project = { id: string; name: string };
+type Category = { slug: string; name: string };
 
 export function SaveForm({
   projects,
   projectId,
+  categories,
+  ai,
 }: {
   projects: Project[];
   projectId: string | null;
+  categories: (Category & { children: Category[] })[];
+  // Without AI, you pick the category and tags yourself.
+  ai: boolean;
 }) {
   const [state, action, pending] = useActionState(saveAction, {} as FormState);
 
@@ -28,11 +34,51 @@ export function SaveForm({
         name="text"
         rows={3}
         defaultValue={state.values?.text}
-        placeholder="Caption or notes (optional)"
+        placeholder={
+          ai
+            ? "Caption or notes (optional)"
+            : "Notes (optional). A link in here is saved too."
+        }
         className="input"
       />
+      <div className="flex flex-wrap gap-2">
+        <select
+          name="category"
+          defaultValue={state.values?.category ?? ""}
+          aria-label="Category"
+          className="input w-auto"
+        >
+          <option value="">{ai ? "Category: AI picks" : "Category"}</option>
+          {categories.map((c) => (
+            <optgroup key={c.slug} label={c.name}>
+              <option value={c.slug}>{c.name}</option>
+              {c.children.map((child) => (
+                <option key={child.slug} value={child.slug}>
+                  {child.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <input
+          name="tags"
+          defaultValue={state.values?.tags}
+          placeholder="Your tags, comma separated"
+          className="input min-w-48 flex-1"
+        />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <input name="image" type="file" accept="image/*" className="text-sm" />
+        {ai ? (
+          <input
+            name="image"
+            type="file"
+            accept="image/*"
+            aria-label="Screenshot"
+            className="text-sm"
+          />
+        ) : (
+          <span />
+        )}
         <div className="flex gap-2">
           {projects.length > 0 && (
             <select
