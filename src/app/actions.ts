@@ -21,6 +21,7 @@ import {
   projectIdFor,
   setArchived,
 } from "@/lib/projects";
+import { findsFor, type Related } from "@/lib/related";
 import {
   createSave,
   deleteSave,
@@ -91,6 +92,37 @@ export async function saveItemAction(
   const user = await requireUser();
   await saveItem(user.id, itemId, projectId);
   refresh();
+}
+
+/** What others kept alongside a project (null: general) or one saved item. */
+export async function findsAction(
+  scope: { projectId: string | null } | { itemId: string },
+): Promise<{ items?: Related[]; error?: string }> {
+  const user = await requireUser();
+  try {
+    return { items: await findsFor(user.id, scope) };
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+}
+
+/** Saves a link someone else kept, into a project or the general library. */
+export async function saveLinkAction(
+  url: string,
+  projectId: string | null,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    const saved = await createSave(
+      user.id,
+      { url },
+      await projectIdFor(user.id, projectId),
+    );
+    refresh();
+    return { message: `Saved ${saved.title}.` };
+  } catch (error) {
+    return failed(error);
+  }
 }
 
 export async function createProjectAction(

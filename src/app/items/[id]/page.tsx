@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CommunityFinds, FindsList } from "@/components/community-finds";
 import { Feed } from "@/components/feed";
 import { getUser } from "@/lib/auth";
 import { categoryTree } from "@/lib/categories";
 import { getItem } from "@/lib/feeds";
+import { relatedTo } from "@/lib/related";
 import { getSave } from "@/lib/saves";
 import { hubUrl } from "@/lib/sync";
 import { saveItemAction } from "../../actions";
@@ -35,6 +37,8 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
   const { item, topics, contributions, mentions, mentionedIn, user, saved } =
     found;
   const hub = hubUrl();
+  // On the hub, the commons is right here: show it to everyone.
+  const finds = hub ? [] : await relatedTo([item.id]);
   const picks = contributions.filter((c) => c.contribution.kind === "pick");
   const others = contributions
     .filter((c) => c.contribution.kind !== "pick")
@@ -128,6 +132,29 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
           ))}
         </section>
       )}
+
+      {hub
+        ? saved && (
+            <section className="mb-6">
+              <h2 className="mb-2 font-medium">What others kept with it</h2>
+              <CommunityFinds
+                scope={{ itemId: item.id }}
+                projectId={saved.projectId}
+                hub={new URL(hub).host}
+              />
+            </section>
+          )
+        : finds.length > 0 && (
+            <section className="mb-6">
+              <h2 className="mb-2 font-medium">What others kept with it</h2>
+              <FindsList
+                items={finds}
+                projectId={saved?.projectId}
+                canSave={!!user}
+                alongside="this"
+              />
+            </section>
+          )}
 
       {user && (
         <ContributeForm

@@ -151,6 +151,7 @@ curl -H "Authorization: Bearer $KEPTHIVE_KEY" -F url=https://example.com \
 | `POST` | `/api/saves/import`     | Add or update saves as they are, with no AI. JSON: `{ "saves": [record, …] }`, up to 100 |
 | `GET`  | `/api/saves/import`     | Who the key belongs to                                           |
 | `GET`  | `/api/items?q=`         | Search items people shared publicly                              |
+| `POST` | `/api/related`          | What people shared alongside some links: `{ urls: [...] }`       |
 | `GET`  | `/api/feed`             | Your Following feed                                              |
 | `GET`  | `/api/news/{category}`  | Public news for a category, e.g. `/api/news/tech/ai`       |
 | `*`    | `/api/auth/*`           | Sign up, sign in, sign out ([Better Auth][better-auth])          |

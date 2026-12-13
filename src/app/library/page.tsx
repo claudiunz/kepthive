@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { CommunityFinds } from "@/components/community-finds";
 import { InstructionsForm } from "@/components/instructions-form";
 import { aiEnabled } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
 import { getProject, listProjects } from "@/lib/projects";
 import { listSaves } from "@/lib/saves";
-import { getSyncTarget } from "@/lib/sync";
+import { getSyncTarget, hubUrl } from "@/lib/sync";
 import { archiveProjectAction, deleteProjectAction } from "../actions";
 import { ProjectForm } from "./project-form";
 import { SaveCard } from "./save-card";
@@ -56,6 +57,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
     getSyncTarget(user.id),
   ]);
   const sync = target !== null;
+  const hub = hubUrl();
   const active = projects.filter((p) => !p.archivedAt);
   const archived = projects.filter((p) => p.archivedAt);
   // A save's own project stays selectable even when it's archived.
@@ -170,6 +172,17 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
           projectId={current?.id ?? null}
           ai={ai}
         />
+
+        {!showAll && saves.length > 0 && (
+          <div className="mt-4">
+            <CommunityFinds
+              key={current?.id ?? "general"}
+              scope={{ projectId: current?.id ?? null }}
+              projectId={current?.id ?? null}
+              hub={hub && new URL(hub).host}
+            />
+          </div>
+        )}
 
         {saves.length === 0 ? (
           <div className="mt-10 rounded-xl border border-dashed border-stone-300 p-10 text-center dark:border-neutral-800">

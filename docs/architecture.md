@@ -29,6 +29,15 @@ the internet, ranked by what real people kept.
 - Nothing else crosses. Your notes, tags, projects and private summaries never
   become public, and your library is never organised by the commons' topics.
 
+### What others kept
+
+On an item, or a whole project, **See what others kept** lists what people
+shared alongside it: first what the people who shared your items also shared,
+then what's popular in the same topics. It only uses public shares. On
+kepthive.app's item pages it shows by itself; on a self-hosted instance it's a
+button, because asking sends the links you're looking at to the hub (they're
+not stored). Anything in the list can be saved into the project in one click.
+
 ### Topics belong to the commons
 
 An item's public topics (up to 3, e.g. *AI* and *Design* for an AI design tool)
@@ -89,6 +98,7 @@ instance is stored exactly like one made on kepthive.app.
 | `POST`   | `/api/saves/import`       | Sync saves, as they are                            |
 | `GET`    | `/api/saves/import`       | Check a key: who it belongs to                     |
 | `GET`    | `/api/items?q=`           | Search public items                                |
+| `POST`   | `/api/related`            | What people shared alongside some links (public)   |
 | `GET`    | `/api/news/{category}`    | Public news for a category                         |
 
 The instance keeps a copy of each share with its hub id, so you can see and
