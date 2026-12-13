@@ -12,6 +12,11 @@ import {
   toggleVote,
 } from "@/lib/contributions";
 import { toggleFollow } from "@/lib/follows";
+import {
+  proposeInstructions,
+  setProjectInstructions,
+  setUserInstructions,
+} from "@/lib/instructions";
 import { markAllRead } from "@/lib/notifications";
 import {
   createProject,
@@ -24,6 +29,7 @@ import {
   deleteSave,
   parseSaveForm,
   saveItem,
+  summariseSave,
   updateSave,
 } from "@/lib/saves";
 import { UserError } from "@/lib/utils";
@@ -120,6 +126,44 @@ export async function updateSaveAction(id: string, form: FormData) {
   const user = await requireUser();
   await updateSave(user.id, id, form);
   refresh();
+}
+
+export async function summariseAction(id: string) {
+  const user = await requireUser();
+  try {
+    await summariseSave(user.id, id);
+  } catch (error) {
+    console.error(error);
+  }
+  refresh();
+}
+
+/** Saves summary instructions for your account, or for one of your projects. */
+export async function instructionsAction(
+  projectId: string | null,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  const text = form.get("instructions");
+  if (projectId) await setProjectInstructions(user.id, projectId, text);
+  else await setUserInstructions(user.id, text);
+  refresh();
+  return { message: "Saved." };
+}
+
+/** Instructions proposed by the AI from what you saved. */
+export async function suggestInstructionsAction(
+  projectId: string | null,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    const text = await proposeInstructions(user.id, projectId);
+    if (!text) return { error: "Save a few things first." };
+    return { values: { instructions: text } };
+  } catch (error) {
+    return failed(error);
+  }
 }
 
 export async function removeSaveAction(id: string) {

@@ -25,6 +25,7 @@ async function Account() {
     <form action={signOut} className="flex items-center gap-4">
       <Link href="/library">Library</Link>
       <Link href="/notifications">Notifications</Link>
+      <Link href="/settings">Settings</Link>
       {isModerator(user) && <Link href="/admin/categories">Admin</Link>}
       <button type="submit" className="muted">
         Sign out

@@ -10,8 +10,16 @@ import {
   SAVE_STATUSES,
   save,
 } from "@/db/schema";
-import { type ExtractedThing, type ExtractInput, extract } from "./ai";
+import {
+  type ExtractedThing,
+  type ExtractInput,
+  extract,
+  extractorName,
+  summarise,
+} from "./ai";
 import { approvedCategories, resolveCategory } from "./categories";
+import { instructionsFor } from "./instructions";
+import { type Page, readPage } from "./pages";
 import { projectIdFor } from "./projects";
 import { canonicalUrl, doiOf, domainOf } from "./urls";
 import { fields, parseTags, UserError } from "./utils";
@@ -53,6 +61,7 @@ async function upsertItem(
   url: string,
   thing: ExtractedThing,
   cats: Categories,
+  page?: Page | null,
 ) {
   const [created] = await db
     .insert(item)
@@ -62,12 +71,16 @@ async function upsertItem(
       type: thing.type,
       title: thing.title.slice(0, 200),
       summary: thing.summary.slice(0, 500),
-      authors: thing.authors.slice(0, 50),
+      imageUrl: page?.imageUrl,
+      authors: (thing.authors.length
+        ? thing.authors
+        : (page?.authors ?? [])
+      ).slice(0, 50),
       published: /^\d{4}(-\d{2}){0,2}$/.test(thing.published ?? "")
         ? thing.published
         : null,
       publisher: thing.publisher?.slice(0, 200),
-      doi: doiOf(thing.doi ?? "") ?? doiOf(url),
+      doi: doiOf(thing.doi ?? "") ?? doiOf(page?.doi ?? "") ?? doiOf(url),
       categoryId: resolveCategory(thing.category, cats),
       tags: parseTags(thing.tags.join(",")).slice(0, 5),
     })
@@ -123,10 +136,13 @@ export async function createSave(
     }
   }
 
+  // Read the page itself (as typed: some sites only answer on "www.").
+  const page = input.url ? await readPage(input.url) : null;
   const cats = await approvedCategories();
   const { output, extractor } = await extract(
-    input,
+    { ...input, page },
     cats.map((c) => c.slug),
+    await instructionsFor(userId, projectId),
   );
 
   const mentioned = [];
@@ -140,7 +156,7 @@ export async function createSave(
   // Without a link, the saved thing is the content's own URL, or what it's about.
   const ownUrl = url ?? (output.item.url && canonicalUrl(output.item.url));
   const main = ownUrl
-    ? await upsertItem(ownUrl, output.item, cats)
+    ? await upsertItem(ownUrl, output.item, cats, ownUrl === url ? page : null)
     : mentioned.shift();
   if (!main) throw new UserError("Couldn't find a link for that. Add one.");
 
@@ -153,14 +169,51 @@ export async function createSave(
 
   const created = await addSave(userId, main.id, projectId);
   if (created) {
-    await db.insert(extraction).values({
-      saveId: created.id,
-      kind: "metadata",
-      content: JSON.stringify(output),
-      extractor,
-    });
+    await db.insert(extraction).values([
+      {
+        saveId: created.id,
+        kind: "metadata",
+        content: JSON.stringify(output),
+        extractor,
+      },
+      {
+        saveId: created.id,
+        kind: "summary",
+        content: output.privateSummary.slice(0, 2000),
+        extractor,
+      },
+    ]);
   }
   return main;
+}
+
+/**
+ * Writes (or rewrites) your private summary of a save, following your
+ * instructions. Used for links that were already known, and older saves.
+ */
+export async function summariseSave(userId: string, saveId: string) {
+  const [found] = await db
+    .select({ save, item })
+    .from(save)
+    .innerJoin(item, eq(save.itemId, item.id))
+    .where(and(eq(save.id, saveId), eq(save.userId, userId)));
+  if (!found) throw new UserError("Save not found.");
+
+  const page = await readPage(found.item.url);
+  const content = await summarise(
+    {
+      url: found.item.url,
+      text: [found.item.title, found.item.summary, found.save.note]
+        .filter(Boolean)
+        .join("\n"),
+      page,
+    },
+    await instructionsFor(userId, found.save.projectId),
+  );
+  if (!content) throw new UserError("Couldn't summarise that. Try again.");
+  await db
+    .insert(extraction)
+    .values({ saveId, kind: "summary", content, extractor: extractorName() });
 }
 
 /** Saves a known item, e.g. a tool mentioned in a post you saved. */
@@ -241,8 +294,24 @@ export async function listSaves(userId: string, projectId?: string | null) {
     : [];
   const savedIds = new Set(saved.map((s) => s.itemId));
 
+  const saveIds = saves.map((s) => s.save.id);
+  const summaries = saveIds.length
+    ? await db
+        .select({ saveId: extraction.saveId, content: extraction.content })
+        .from(extraction)
+        .where(
+          and(
+            inArray(extraction.saveId, saveIds),
+            eq(extraction.kind, "summary"),
+          ),
+        )
+        .orderBy(desc(extraction.createdAt))
+    : [];
+
   return saves.map((s) => ({
     ...s,
+    // Newest first, so the first match is the latest summary.
+    summary: summaries.find((x) => x.saveId === s.save.id)?.content ?? null,
     mentions: mentions
       .filter((m) => m.itemId === s.item.id)
       .map((m) => ({ ...m.item, saved: savedIds.has(m.item.id) })),

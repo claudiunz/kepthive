@@ -14,6 +14,8 @@ export const auth = betterAuth({
     additionalFields: {
       // Set by admins only, never from sign-up input.
       role: { type: "string", defaultValue: "user", input: false },
+      // How the AI should write your private summaries. Set in settings.
+      instructions: { type: "string", required: false, input: false },
     },
   },
   // username: public hive URLs, e.g. /hive/ana

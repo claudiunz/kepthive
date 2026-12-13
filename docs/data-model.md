@@ -91,6 +91,7 @@ in contributions, so research can't leak by accident.
 | ------------- | ----------------------------------------------------- |
 | `name`, `slug` | Slug is unique per user, used in URLs and the API    |
 | `description` | Optional                                              |
+| `instructions` | How the AI summarises saves in this project          |
 | `archived_at` | Hidden from the switcher but kept                     |
 
 Deleting a project moves its saves back to the general library.
@@ -159,6 +160,22 @@ summarising a reel), or an import.
 
 Recording the extractor keeps AI-generated content labelled, and lets better
 extractors re-run later.
+
+**Reading the page.** When you save a new link, Kepthive reads the public page
+(`src/lib/pages.ts`): its title, description, preview image, citation tags
+(`citation_author`, `citation_doi`…, used by journals and preprint servers)
+and the first 6,000 characters of text, and gives them to the AI with your
+caption. Only public addresses are fetched, checked again on every redirect,
+with an 8 second timeout and a 1 MB limit. Pages behind a login, like Facebook
+posts, can't be read: add the caption or a screenshot instead.
+
+**Private summaries.** Besides the short, neutral `item.summary` that everyone
+sees, each new save gets a `summary` extraction: the key points, written for
+you. Your **instructions** shape it: one set on your account (`user.instructions`,
+in Settings) and one per project, combined. They only change your private
+summary, never the shared item. "Suggest from my saves" asks the AI to propose
+instructions from what you saved and kept or dropped. Saves without a summary
+(a link someone else saved first, or older saves) have a **Summarise** button.
 
 ### `contribution`: what you share (public)
 

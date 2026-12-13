@@ -157,6 +157,8 @@ export const project = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull(),
     description: text("description"),
+    // How the AI should summarise saves in this project, on top of yours.
+    instructions: text("instructions"),
     archivedAt: timestamp("archived_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
