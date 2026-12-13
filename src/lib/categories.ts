@@ -42,7 +42,12 @@ export async function getCategory(slug: string) {
   const [found] = await db
     .select()
     .from(category)
-    .where(and(eq(category.slug, slug), eq(category.status, "approved")));
+    .where(
+      and(
+        eq(category.slug, currentSlug(slug)),
+        eq(category.status, "approved"),
+      ),
+    );
   return found ?? null;
 }
 
@@ -51,6 +56,9 @@ export const MAX_TOPICS = 3;
 
 // Slugs that were renamed, so older saves and instances still match.
 const ALIASES: Record<string, string> = { "tech/ai-tools": "tech/ai" };
+
+/** A category's slug now, after any rename. */
+export const currentSlug = (slug: string) => ALIASES[slug] ?? slug;
 
 /** The category with this slug, its parent, or "other". */
 export function resolveCategory(

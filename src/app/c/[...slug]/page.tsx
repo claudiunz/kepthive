@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { Feed } from "@/components/feed";
 import { FollowButton } from "@/components/follow-button";
 import { getUser } from "@/lib/auth";
-import { getCategory } from "@/lib/categories";
+import { currentSlug, getCategory } from "@/lib/categories";
 import { categoryFeed, mostKept } from "@/lib/feeds";
 
 type Props = PageProps<"/c/[...slug]">;
@@ -18,7 +18,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 async function CategoryNews({ params }: Pick<Props, "params">) {
-  const found = await getCategory(await slugOf(params));
+  const slug = await slugOf(params);
+  // Renamed categories keep their old links working.
+  if (currentSlug(slug) !== slug) permanentRedirect(`/c/${currentSlug(slug)}`);
+  const found = await getCategory(slug);
   if (!found) notFound();
 
   const [user, feed, top] = await Promise.all([
