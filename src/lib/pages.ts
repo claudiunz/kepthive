@@ -10,7 +10,10 @@ const MAX_TEXT = 6000;
 const MAX_REDIRECTS = 5;
 
 export type Page = {
+  // Where the link ended up, after redirects.
   url: string;
+  // The address the page says is its main one: <link rel="canonical"> or og:url.
+  canonical?: string;
   title?: string;
   description?: string;
   siteName?: string;
@@ -176,6 +179,22 @@ function parse(html: string, url: URL): Page {
   const first = (...names: string[]) =>
     names.map((n) => meta.get(n)?.[0]).find(Boolean);
 
+  // <link rel="canonical" href="...">, in either attribute order.
+  const canonicalTag = [...html.matchAll(/<link\b[^>]*>/gi)]
+    .map(([tag]) => tag)
+    .find((tag) => /\brel\s*=\s*["']?canonical\b/i.test(tag));
+  const canonicalHref =
+    canonicalTag
+      ?.match(/\bhref\s*=\s*("([^"]*)"|'([^']*)')/i)
+      ?.slice(2, 4)
+      .find(Boolean) ?? first("og:url");
+  let canonical: string | undefined;
+  try {
+    canonical = canonicalHref
+      ? new URL(decode(canonicalHref), url).toString()
+      : undefined;
+  } catch {}
+
   const image = first("og:image", "twitter:image");
   let imageUrl: string | undefined;
   try {
@@ -197,6 +216,7 @@ function parse(html: string, url: URL): Page {
 
   return {
     url: url.toString(),
+    canonical,
     title:
       first("citation_title", "og:title", "twitter:title") ??
       clean(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]),

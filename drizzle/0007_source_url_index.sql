@@ -1,0 +1,1 @@
+CREATE INDEX "save_source_url_index" ON "save" USING btree ("source_url");

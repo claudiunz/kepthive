@@ -4,6 +4,7 @@ import { db } from "@/db";
 import {
   category,
   extraction,
+  type ItemType,
   item,
   mention,
   project,
@@ -29,8 +30,21 @@ import { describeFromPage, firstLink } from "./describe";
 import { instructionsFor } from "./instructions";
 import { type Page, readPage } from "./pages";
 import { projectIdFor } from "./projects";
-import { canonicalUrl, doiOf, domainOf } from "./urls";
+import { addressOf, canonicalUrl, doiOf, domainOf, homeOf } from "./urls";
 import { fields, parseTags, UserError } from "./utils";
+
+// Things that are a page of their own, never the site they're on.
+const CONTENT_TYPES = new Set<ItemType>([
+  "article",
+  "paper",
+  "book",
+  "video",
+  "post",
+  "recipe",
+  "course",
+  "repo",
+  "skill",
+]);
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -66,6 +80,19 @@ export async function parseSaveForm(form: FormData): Promise<SaveInput> {
 async function findItem(url: string) {
   const [found] = await db.select().from(item).where(eq(item.url, url));
   return found;
+}
+
+/** The item for a link, also when it was saved before under another address. */
+async function findByLink(url: string) {
+  const found = await findItem(url);
+  if (found) return found;
+  const [viaSave] = await db
+    .select({ item })
+    .from(save)
+    .innerJoin(item, eq(save.itemId, item.id))
+    .where(eq(save.sourceUrl, url))
+    .limit(1);
+  return viaSave?.item;
 }
 
 type Categories = Awaited<ReturnType<typeof approvedCategories>>;
@@ -113,7 +140,7 @@ async function addSave(
   userId: string,
   itemId: string,
   projectId: string | null,
-  extra: { note?: string; tags?: string[] } = {},
+  extra: { note?: string; tags?: string[]; sourceUrl?: string | null } = {},
 ) {
   const [created] = await db
     .insert(save)
@@ -123,6 +150,7 @@ async function addSave(
       projectId,
       note: extra.note?.trim() || null,
       tags: extra.tags ?? [],
+      sourceUrl: extra.sourceUrl,
     })
     .onConflictDoNothing()
     .returning();
@@ -158,9 +186,12 @@ export async function createSave(
   const mine = { note: input.text?.slice(0, 2000), tags: input.tags };
 
   if (url) {
-    const known = await findItem(url);
+    const known = await findByLink(url);
     if (known) {
-      await addSave(userId, known.id, projectId, mine);
+      await addSave(userId, known.id, projectId, {
+        ...mine,
+        sourceUrl: known.url !== url ? url : null,
+      });
       return known;
     }
   }
@@ -168,6 +199,20 @@ export async function createSave(
   // Read the page itself (as typed: some sites only answer on "www.").
   const page = link ? await readPage(link) : null;
   const cats = await approvedCategories();
+  // The same page under another address: after redirects, or its main one.
+  const address = url && addressOf(url, page);
+  const pasted = (found: { url: string }) =>
+    url && url !== found.url ? url : null;
+  if (address && address !== url) {
+    const known = await findItem(address);
+    if (known) {
+      await addSave(userId, known.id, projectId, {
+        ...mine,
+        sourceUrl: pasted(known),
+      });
+      return known;
+    }
+  }
 
   let described: { output: Extraction; extractor: string } | null = null;
   if (ai) {
@@ -213,9 +258,16 @@ export async function createSave(
   }
 
   // Without a link, the saved thing is the content's own URL, or what it's about.
-  const ownUrl = url ?? (output.item.url && canonicalUrl(output.item.url));
+  // A tool, product or other site is filed under its own site, not the page
+  // you saved. Content (an article, a video...) keeps its own page.
+  const isContent =
+    CONTENT_TYPES.has(output.item.type) ||
+    /^(article|video|book|music)/.test(page?.type ?? "");
+  const filed = address && (isContent ? address : homeOf(address));
+  const ownUrl =
+    filed || (output.item.url ? canonicalUrl(output.item.url) : null);
   const main = ownUrl
-    ? await upsertItem(ownUrl, output.item, cats, ownUrl === url ? page : null)
+    ? await upsertItem(ownUrl, output.item, cats, filed ? page : null)
     : mentioned.shift();
   if (!main) throw new UserError("Couldn't find a link for that. Add one.");
 
@@ -226,7 +278,10 @@ export async function createSave(
       .onConflictDoNothing();
   }
 
-  const created = await addSave(userId, main.id, projectId, mine);
+  const created = await addSave(userId, main.id, projectId, {
+    ...mine,
+    sourceUrl: pasted(main),
+  });
   if (created) {
     const summary = output.privateSummary.trim().slice(0, 2000);
     await db.insert(extraction).values([

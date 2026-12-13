@@ -208,7 +208,11 @@ export const save = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [uniqueIndex().on(t.userId, t.itemId), index().on(t.projectId)],
+  (t) => [
+    uniqueIndex().on(t.userId, t.itemId),
+    index().on(t.projectId),
+    index().on(t.sourceUrl),
+  ],
 );
 
 /** Details pulled from a source by the built-in AI or another tool. */

@@ -24,6 +24,64 @@ export function canonicalUrl(input: string): string | null {
   return url.toString();
 }
 
+/** Whether two links are on the same site: the same host, or one inside the other. */
+export function sameSite(a: string, b: string) {
+  const [x, y] = [domainOf(a), domainOf(b)];
+  return x === y || x.endsWith(`.${y}`) || y.endsWith(`.${x}`);
+}
+
+const lastSegment = (path: string) => path.split("/").filter(Boolean).at(-1);
+
+/**
+ * Whether a page's declared main address is the same page in another form:
+ * without its query, on www or m., its AMP version, or moved with the same
+ * slug. Not a category or home page that a site points every page at.
+ */
+function samePage(declared: string, landed: string) {
+  const [a, b] = [new URL(declared).pathname, new URL(landed).pathname];
+  if (a === b) return true;
+  if (b.replace(/\/amp$/, "") === a) return true;
+  const slug = lastSegment(b);
+  return slug !== undefined && slug === lastSegment(a);
+}
+
+/**
+ * The address to file a saved link under: where it ended up after redirects,
+ * or the page's own main address when it's the same page on the same site.
+ */
+export function addressOf(
+  link: string,
+  page?: { url: string; canonical?: string } | null,
+) {
+  const landed = (page && canonicalUrl(page.url)) || link;
+  const declared = page?.canonical && canonicalUrl(page.canonical);
+  return declared && sameSite(declared, landed) && samePage(declared, landed)
+    ? declared
+    : landed;
+}
+
+// Platforms where every page is a different thing, never one tool's own site.
+const SHARED_HOSTS =
+  /(^|\.)(github\.com|gitlab\.com|bitbucket\.org|huggingface\.co|youtube\.com|youtu\.be|vimeo\.com|medium\.com|substack\.com|reddit\.com|x\.com|twitter\.com|facebook\.com|instagram\.com|tiktok\.com|linkedin\.com|threads\.net|producthunt\.com|apps\.apple\.com|play\.google\.com|chromewebstore\.google\.com|notion\.site|vercel\.app|netlify\.app|github\.io|pages\.dev|wikipedia\.org|arxiv\.org|doi\.org)$/;
+
+// A site's own pages about itself, rather than things on it.
+const SITE_PAGES =
+  /^\/(home|index(\.html?)?|pricing|plans|features|about|download|downloads|app|product|enterprise|teams|business|signup|sign-up|login|get-started|start)$/i;
+
+/**
+ * Where a site's own page belongs: its home page, e.g. mindvideo.ai/home or
+ * descript.com/pricing is the site itself. Any other page (a product, a blog
+ * post) keeps its own address, so a brand's products or a blog's posts stay
+ * separate items.
+ */
+export function homeOf(address: string) {
+  const url = new URL(address);
+  if (SHARED_HOSTS.test(url.hostname) || !SITE_PAGES.test(url.pathname)) {
+    return address;
+  }
+  return canonicalUrl(url.origin) ?? address;
+}
+
 export function domainOf(url: string) {
   return new URL(url).hostname;
 }
