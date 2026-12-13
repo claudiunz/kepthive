@@ -11,7 +11,7 @@ import {
   vote,
 } from "@/db/schema";
 import { notify } from "./notifications";
-import { fields, UserError } from "./utils";
+import { UserError } from "./utils";
 
 const schema = z.object({
   kind: z.enum(CONTRIBUTION_KINDS),
@@ -19,13 +19,11 @@ const schema = z.object({
   body: z.string().trim().max(10_000).optional(),
 });
 
-/** Shares a pick, review, tip or guide on an item. */
-export async function contribute(
-  userId: string,
-  itemId: string,
-  form: FormData,
-) {
-  const parsed = schema.safeParse(fields(form));
+export type ContributionInput = z.infer<typeof schema>;
+
+/** Checks a pick, review, tip or guide before it's shared. */
+export function parseContribution(input: unknown): ContributionInput {
+  const parsed = schema.safeParse(input);
   if (!parsed.success) throw new UserError("Check your rating and text.");
   const { kind, rating, body } = parsed.data;
 
@@ -36,7 +34,19 @@ export async function contribute(
   if ((kind === "tip" || kind === "guide") && !body) {
     throw new UserError(`Write your ${kind}.`);
   }
+  return parsed.data;
+}
 
+/**
+ * Shares a pick, review, tip or guide on an item and returns its id. hubId is
+ * its id on the hub, when this instance shared it there.
+ */
+export async function contribute(
+  userId: string,
+  itemId: string,
+  { kind, rating, body }: ContributionInput,
+  hubId: string | null = null,
+) {
   const [target] = await db.select().from(item).where(eq(item.id, itemId));
   if (!target) throw new UserError("Item not found.");
 
@@ -54,6 +64,7 @@ export async function contribute(
   const values = {
     rating: kind === "review" ? rating : null,
     body: body ?? null,
+    hubId,
   };
 
   // Picks and reviews are one per user per item: update yours if it exists.
@@ -73,12 +84,16 @@ export async function contribute(
         .update(contribution)
         .set(values)
         .where(eq(contribution.id, existing.id));
-      return;
+      return existing.id;
     }
   }
 
-  await db.insert(contribution).values({ userId, itemId, kind, ...values });
+  const [created] = await db
+    .insert(contribution)
+    .values({ userId, itemId, kind, ...values })
+    .returning({ id: contribution.id });
   await notifyFollowers(userId, target);
+  return created.id;
 }
 
 /** Notifies people who follow the author or the item's category instantly. */
@@ -121,10 +136,13 @@ async function notifyFollowers(
   );
 }
 
+/** Deletes one of your contributions and returns its hub id, if it has one. */
 export async function deleteContribution(userId: string, id: string) {
-  await db
+  const [deleted] = await db
     .delete(contribution)
-    .where(and(eq(contribution.id, id), eq(contribution.userId, userId)));
+    .where(and(eq(contribution.id, id), eq(contribution.userId, userId)))
+    .returning({ hubId: contribution.hubId });
+  return deleted?.hubId ?? null;
 }
 
 /** Adds or removes your "this helped me" vote. */

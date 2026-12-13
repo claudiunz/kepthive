@@ -4,13 +4,10 @@ import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { createApiKey, revokeApiKey } from "@/lib/api-keys";
 import { auth, getUser, isModerator } from "@/lib/auth";
 import { reviewCategory, suggestCategory } from "@/lib/categories";
-import {
-  contribute,
-  deleteContribution,
-  toggleVote,
-} from "@/lib/contributions";
+import { toggleVote } from "@/lib/contributions";
 import { toggleFollow } from "@/lib/follows";
 import {
   proposeInstructions,
@@ -32,7 +29,9 @@ import {
   summariseSave,
   updateSave,
 } from "@/lib/saves";
-import { UserError } from "@/lib/utils";
+import { share, unshare } from "@/lib/sharing";
+import { connect, disconnect, push } from "@/lib/sync";
+import { fields, UserError } from "@/lib/utils";
 
 export type FormState = {
   message?: string;
@@ -53,10 +52,10 @@ const refresh = () => revalidatePath("/", "layout");
 function failed(error: unknown, form?: FormData): FormState {
   const values = form
     ? Object.fromEntries(
-        [...form.entries()].map(([k, v]) => [
-          k,
-          typeof v === "string" ? v : "",
-        ]),
+        [...form.entries()]
+          // Never send secrets back to the browser.
+          .filter(([k]) => k !== "password" && k !== "key")
+          .map(([k, v]) => [k, typeof v === "string" ? v : ""]),
       )
     : undefined;
   if (error instanceof UserError || error instanceof APIError) {
@@ -179,7 +178,7 @@ export async function contributeAction(
 ): Promise<FormState> {
   const user = await requireUser();
   try {
-    await contribute(user.id, itemId, form);
+    await share(user.id, itemId, fields(form));
     refresh();
     return { message: "Shared." };
   } catch (error) {
@@ -189,7 +188,7 @@ export async function contributeAction(
 
 export async function deleteContributionAction(id: string) {
   const user = await requireUser();
-  await deleteContribution(user.id, id);
+  await unshare(user.id, id);
   refresh();
 }
 
@@ -239,18 +238,26 @@ export async function authenticate(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const email = String(form.get("email"));
   const password = String(form.get("password"));
   try {
     if (form.get("mode") === "sign-up") {
       const name = String(form.get("name"));
+      const email = String(form.get("email"));
       const username = String(form.get("username"));
       await auth.api.signUpEmail({ body: { name, email, password, username } });
     } else {
-      await auth.api.signInEmail({ body: { email, password } });
+      // Sign in with an email or a username.
+      const login = String(form.get("login")).trim();
+      if (login.includes("@"))
+        await auth.api.signInEmail({ body: { email: login, password } });
+      else
+        await auth.api.signInUsername({ body: { username: login, password } });
     }
   } catch (error) {
-    return failed(error, form);
+    const state = failed(error, form);
+    if (/username is already taken/i.test(state.error ?? ""))
+      state.error = "That username is taken. If it's yours, sign in instead.";
+    return state;
   }
   redirect("/library");
 }
@@ -258,4 +265,62 @@ export async function authenticate(
 export async function signOut() {
   await auth.api.signOut({ headers: await headers() });
   redirect("/");
+}
+
+/** Creates an API key. The key comes back once, in `values.key`. */
+export async function createApiKeyAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    const key = await createApiKey(user.id, form.get("name"));
+    refresh();
+    return { values: { key } };
+  } catch (error) {
+    return failed(error, form);
+  }
+}
+
+export async function revokeApiKeyAction(id: string) {
+  const user = await requireUser();
+  await revokeApiKey(user.id, id);
+  refresh();
+}
+
+/** Connects to your account on the hub, after checking the key there. */
+export async function connectSyncAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await connect(user.id, form);
+    refresh();
+    return { message: "Connected." };
+  } catch (error) {
+    return failed(error, form);
+  }
+}
+
+export async function disconnectSyncAction() {
+  const user = await requireUser();
+  await disconnect(user.id);
+  refresh();
+}
+
+/** Sends one save, or every changed save when no id is given. */
+export async function syncAction(saveId: string | null): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    const { sent, failed: notSent } = await push(
+      user.id,
+      saveId ? [saveId] : undefined,
+    );
+    refresh();
+    if (notSent) return { error: `Sent ${sent}. ${notSent} couldn't be sent.` };
+    return { message: sent === 1 ? "Sent." : `Sent ${sent}.` };
+  } catch (error) {
+    return failed(error);
+  }
 }

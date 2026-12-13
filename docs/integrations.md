@@ -34,6 +34,18 @@ personal token:
 Reading only needs a read token; sending (below) needs one that can create
 bookmarks.
 
+## The hub
+
+Your own instance can sync your saves to your account on the hub,
+[kepthive.app](https://kepthive.app) (or `HUB_URL`). On the hub, create an API
+key in Settings. On your instance, paste it under **Sync to kepthive.app**. Then
+use **Sync** on a save, or **Sync all changes** in Settings.
+
+Saves arrive as they are: title, description, category, status, note, tags,
+project and private summary. The hub reads no page and runs no AI. An item it
+already knows keeps its own description. Syncing again updates the status, note,
+tags and project there; it never deletes anything.
+
 ## Never locked in
 
 Saving tools close (Pocket and Omnivore both did), and nobody should lose their

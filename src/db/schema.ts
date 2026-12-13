@@ -184,6 +184,8 @@ export const save = pgTable(
     tags: text("tags").array().default([]).notNull(),
     sourceUrl: text("source_url"),
     remindAt: timestamp("remind_at"),
+    // When it was last sent to the hub (see syncTarget).
+    syncedAt: timestamp("synced_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -310,3 +312,34 @@ export type ItemType = (typeof ITEM_TYPES)[number];
 export type SaveStatus = (typeof SAVE_STATUSES)[number];
 export type ContributionKind = (typeof CONTRIBUTION_KINDS)[number];
 export type FollowTarget = (typeof FOLLOW_TARGETS)[number];
+
+/** A key for the API, e.g. for share shortcuts and scripts. Only its hash is stored. */
+export const apiKey = pgTable(
+  "api_key",
+  {
+    id: id(),
+    userId: userRef("user_id"),
+    name: text("name").notNull(),
+    // The first characters, so you can tell your keys apart.
+    start: text("start").notNull(),
+    hash: text("hash").notNull().unique(),
+    lastUsedAt: timestamp("last_used_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId)],
+);
+
+/**
+ * Your account on the hub, where your saves are synced to. The key is an API
+ * key from the hub, kept as is because it must be sent.
+ */
+export const syncTarget = pgTable("sync_target", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  url: text("url").notNull(),
+  key: text("key").notNull(),
+  // Who the key belongs to there, to show in settings.
+  username: text("username"),
+  createdAt: createdAt(),
+});

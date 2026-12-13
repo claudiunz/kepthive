@@ -33,6 +33,7 @@ function contributions(filter?: SQL, viewerId?: string) {
         url: item.url,
         domain: item.domain,
         type: item.type,
+        imageUrl: item.imageUrl,
       },
       category: { slug: category.slug, name: category.name },
       author: { name: user.name, username: user.username },

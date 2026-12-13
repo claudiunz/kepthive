@@ -20,51 +20,51 @@ Kepthive is one codebase that runs in two roles.
  └──────────────────────────────┘            └──────────────────────┘
 ```
 
+There is one hub. A self-hosted instance is your private library, connected to
+it: you keep your data and your AI on your own server, and the community, with
+public picks, reviews, follows and feeds, lives at kepthive.app. An instance
+knows it is the hub when its own address (`BETTER_AUTH_URL`) is the hub's
+address (`HUB_URL`, `https://kepthive.app` by default).
+
 ## Connecting an instance to the hub
 
-1. Create an account on kepthive.app and generate a **hub key** in settings.
-2. Add it to your instance's `.env`:
+1. Create an account on kepthive.app and create an **API key** in Settings.
+2. On your instance, paste it in Settings under **Sync to kepthive.app**.
 
-   ```
-   KEPTHIVE_HUB_URL=https://kepthive.app
-   KEPTHIVE_HUB_KEY=khk_...
-   ```
-
-Without a key, the instance works fully on its own; it just has no public
-directory.
+Without a connection the instance works fully on its own for your library. Its
+home page points to the hub, and sharing publicly asks you to connect first.
 
 ## What is shared
 
-Only what you mark as public, as a review on your kepthive.app account:
-
-| Sent to the hub                              | Stays on your instance         |
-| -------------------------------------------- | ------------------------------ |
-| Tool: name, domain, summary, category, price | Private saves and their notes  |
-| Your status, rating and review text          | Source links and screenshots   |
-|                                              | Your AI keys and database      |
+| Sent to the hub                                | Stays on your instance           |
+| ---------------------------------------------- | -------------------------------- |
+| What you share publicly: picks, reviews, tips and guides, with the item's details | Your AI keys and database |
+| Your saves, only when you sync them: status, note, tags, project and private summary | Saves you don't sync, source screenshots |
 
 ## Hub API
 
-The hub key authenticates as your kepthive.app user, so a published review is
-stored exactly like one written on kepthive.app: a public `save` for that user.
+An API key authenticates as your kepthive.app user, so a share from an
+instance is stored exactly like one made on kepthive.app.
 
-| Method   | Path                    | Description                                         |
-| -------- | ----------------------- | --------------------------------------------------- |
-| `PUT`    | `/api/reviews`          | Publish or update a review, with the tool's details |
-| `DELETE` | `/api/reviews/{domain}` | Unpublish a review                                  |
-| `GET`    | `/api/items?q=`         | Search public items (no key needed)                 |
-| `GET`    | `/api/feed`             | Your Following feed from the hub                    |
-| `GET`    | `/api/news/{category}`  | Public news for a category (no key needed)          |
+| Method   | Path                      | Description                                        |
+| -------- | ------------------------- | -------------------------------------------------- |
+| `POST`   | `/api/contributions`      | Share a pick, review, tip or guide, with the item  |
+| `DELETE` | `/api/contributions/{id}` | Delete a share                                     |
+| `POST`   | `/api/saves/import`       | Sync saves, as they are                            |
+| `GET`    | `/api/saves/import`       | Check a key: who it belongs to                     |
+| `GET`    | `/api/items?q=`           | Search public items                                |
+| `GET`    | `/api/news/{category}`    | Public news for a category                         |
 
-Publishing is idempotent: one review per user per tool, keyed by the tool's
-domain. The hub adds a tool it hasn't seen yet and never overwrites details of
-a known tool, so instances can't rewrite shared data.
+The instance keeps a copy of each share with its hub id, so you can see and
+delete it from your instance. Picks and reviews are one per user per item, so
+sharing again updates them. The hub adds an item it hasn't seen yet and never
+overwrites details of a known one, so instances can't rewrite shared data.
 
 ## Design rules
 
 - **Same code everywhere.** The hub is not a fork or a separate service.
-- **Private by default.** Nothing leaves an instance unless the user publishes
-  it.
+- **Private by default.** Nothing leaves an instance unless the user shares
+  or syncs it.
 - **The hub does no AI work for instances.** Each instance extracts details with
   its own provider and sends structured data.
 - **Keys are per user and revocable.** Abuse is handled per account: rate

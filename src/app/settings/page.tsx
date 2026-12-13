@@ -2,15 +2,120 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { InstructionsForm } from "@/components/instructions-form";
+import { SyncButton } from "@/components/sync-button";
 import { aiEnabled } from "@/lib/ai";
+import { listApiKeys } from "@/lib/api-keys";
 import { getUser } from "@/lib/auth";
+import { getSyncTarget, hubUrl, unsynced } from "@/lib/sync";
+import { disconnectSyncAction, revokeApiKeyAction } from "../actions";
+import { ApiKeyForm } from "./api-key-form";
+import { ConnectForm } from "./connect-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
-async function Settings() {
-  const user = await getUser();
-  if (!user) redirect("/sign-in");
+const date = (d: Date) =>
+  d.toLocaleDateString("en", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 
+async function ApiKeys({ userId }: { userId: string }) {
+  const keys = await listApiKeys(userId);
+
+  return (
+    <section className="card space-y-4">
+      <div>
+        <h2 className="font-medium">API keys</h2>
+        <p className="muted mt-1">
+          For share shortcuts and scripts. Send a key as{" "}
+          <code>Authorization: Bearer kh_…</code> to the API. Anyone with a key
+          can read and add to your library, so revoke keys you no longer use.
+        </p>
+      </div>
+      <ApiKeyForm />
+      {keys.length > 0 && (
+        <ul className="divide-y divide-stone-100 text-sm dark:divide-neutral-800">
+          {keys.map((k) => (
+            <li
+              key={k.id}
+              className="flex items-center justify-between gap-3 py-2"
+            >
+              <div className="min-w-0">
+                <p className="truncate font-medium">{k.name}</p>
+                <p className="muted text-xs">
+                  <code>{k.start}…</code> · created {date(k.createdAt)} ·{" "}
+                  {k.lastUsedAt
+                    ? `last used ${date(k.lastUsedAt)}`
+                    : "never used"}
+                </p>
+              </div>
+              <form action={revokeApiKeyAction.bind(null, k.id)}>
+                <button type="submit" className="muted hover:text-red-600">
+                  Revoke
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+async function Sync({ userId }: { userId: string }) {
+  const hub = hubUrl();
+  // On the hub itself there's nothing to sync to.
+  if (!hub) return null;
+  const host = new URL(hub).host;
+  const target = await getSyncTarget(userId);
+
+  return (
+    <section className="card space-y-4">
+      <div>
+        <h2 className="font-medium">Sync to {host}</h2>
+        <p className="muted mt-1">
+          Send your saves, as they are, to your account on {host}. Nothing is
+          read or summarised again there. Create an API key in your settings on{" "}
+          <a href={`${hub}/settings`} className="underline">
+            {host}
+          </a>{" "}
+          and paste it here.
+        </p>
+      </div>
+      {target ? (
+        <div className="space-y-3 text-sm">
+          <p>
+            Connected to <span className="font-medium">{host}</span>
+            {target.username && (
+              <>
+                {" "}
+                as <span className="font-medium">{target.username}</span>
+              </>
+            )}
+            .
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <SyncButton
+              saveId={null}
+              label={`Sync all changes (${(await unsynced(userId)).length})`}
+              className="button"
+            />
+            <form action={disconnectSyncAction}>
+              <button type="submit" className="muted hover:text-red-600">
+                Disconnect
+              </button>
+            </form>
+          </div>
+        </div>
+      ) : (
+        <ConnectForm host={host} />
+      )}
+    </section>
+  );
+}
+
+function Ai({ instructions }: { instructions: string | null }) {
   if (!aiEnabled()) {
     return (
       <section className="card space-y-2">
@@ -33,10 +138,23 @@ async function Settings() {
       </p>
       <InstructionsForm
         projectId={null}
-        initial={user.instructions ?? null}
+        initial={instructions}
         placeholder="e.g. Use bullet points. Always say if it's free and what it costs, and list any steps."
       />
     </section>
+  );
+}
+
+async function Settings() {
+  const user = await getUser();
+  if (!user) redirect("/sign-in");
+
+  return (
+    <div className="space-y-6">
+      <Ai instructions={user.instructions ?? null} />
+      <ApiKeys userId={user.id} />
+      <Sync userId={user.id} />
+    </div>
   );
 }
 

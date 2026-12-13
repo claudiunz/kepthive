@@ -10,7 +10,7 @@ export function ProjectForm() {
   );
 
   return (
-    <form action={action} className="card mt-2 space-y-2">
+    <form action={action} className="mt-2 space-y-2 px-1">
       <input
         name="name"
         required
@@ -27,7 +27,7 @@ export function ProjectForm() {
         className="input"
       />
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-      <button type="submit" disabled={pending} className="button">
+      <button type="submit" disabled={pending} className="button w-full">
         Create project
       </button>
     </form>

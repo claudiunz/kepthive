@@ -17,16 +17,19 @@
       "binding": "HYPERDRIVE",
       // From `wrangler hyperdrive create`. Locally, wrangler connects to
       // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE instead.
-      "id": "REPLACE_WITH_HYPERDRIVE_ID"
+      "id": "7c090c6c0cce4e56af7e81368bc751e1"
     }
   ],
+  // The hub's address. Cloudflare creates the DNS record and certificate.
+  "routes": [{ "pattern": "kepthive.app", "custom_domain": true }],
   // Run the worker near the database: a page makes several queries.
   "placement": { "mode": "smart" },
   "observability": { "enabled": true },
   // Plain settings. Secrets (BETTER_AUTH_SECRET, the AI key) are set with
   // `wrangler secret put`, never here.
   "vars": {
-    "AI_PROVIDER": "anthropic",
-    "AI_MODEL": "claude-haiku-5-5"
+    // AI_PROVIDER "none" runs without AI.
+    "AI_PROVIDER": "google",
+    "AI_MODEL": "gemini-3.8-flash"
   }
 }

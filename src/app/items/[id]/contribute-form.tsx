@@ -11,7 +11,14 @@ const PLACEHOLDERS: Record<ContributionKind, string> = {
   guide: "Step-by-step instructions",
 };
 
-export function ContributeForm({ itemId }: { itemId: string }) {
+/** hub: the hub's host on a self-hosted instance, where shares are published. */
+export function ContributeForm({
+  itemId,
+  hub,
+}: {
+  itemId: string;
+  hub: string | null;
+}) {
   const [kind, setKind] = useState<ContributionKind>("pick");
   const [state, action, pending] = useActionState(
     async (prev: FormState, form: FormData) => {
@@ -26,7 +33,9 @@ export function ContributeForm({ itemId }: { itemId: string }) {
   return (
     <form action={action} className="card space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium">Share publicly:</span>
+        <span className="text-sm font-medium">
+          Share publicly{hub && ` on ${hub}`}:
+        </span>
         <select
           name="kind"
           value={kind}

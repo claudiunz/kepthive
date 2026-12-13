@@ -6,6 +6,7 @@ import { Feed } from "@/components/feed";
 import { getUser } from "@/lib/auth";
 import { getItem } from "@/lib/feeds";
 import { getSave } from "@/lib/saves";
+import { hubUrl } from "@/lib/sync";
 import { saveItemAction } from "../../actions";
 import { ContributeForm } from "./contribute-form";
 
@@ -32,6 +33,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
   if (!found) notFound();
   const { item, category, contributions, mentions, mentionedIn, user, saved } =
     found;
+  const hub = hubUrl();
   const picks = contributions.filter((c) => c.contribution.kind === "pick");
   const others = contributions
     .filter((c) => c.contribution.kind !== "pick")
@@ -40,12 +42,27 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
   return (
     <article>
       <header className="mb-8">
-        <p className="muted">
-          <Link href={`/c/${category.slug}`}>{category.name}</Link> ·{" "}
-          {item.type}
+        {item.imageUrl && (
+          // biome-ignore lint/performance/noImgElement: remote images from any host
+          <img
+            src={item.imageUrl}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="mb-6 aspect-[2/1] w-full rounded-xl bg-stone-100 object-cover dark:bg-neutral-900"
+          />
+        )}
+        <p className="flex items-center gap-2">
+          <Link href={`/c/${category.slug}`} className="pill">
+            {category.name}
+          </Link>
+          <span className="muted">{item.type}</span>
         </p>
-        <h1 className="mt-1 text-2xl font-semibold">{item.title}</h1>
-        <p className="my-2">{item.summary}</p>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight">
+          {item.title}
+        </h1>
+        <p className="my-3 text-stone-700 dark:text-neutral-300">
+          {item.summary}
+        </p>
         {(item.authors.length > 0 || item.published || item.doi) && (
           <p className="muted mb-2">
             {[item.authors.join(", "), item.published, item.publisher]
@@ -66,21 +83,25 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
             href={item.url}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="underline"
+            className="button-outline"
           >
-            {item.domain}
+            Open {item.domain.replace(/^www\./, "")} ↗
           </a>
           {picks.length > 0 && (
             <span className="muted">Kept by {picks.length}</span>
           )}
           {user && !saved && (
             <form action={saveItemAction.bind(null, item.id, null)}>
-              <button type="submit" className="button-outline">
+              <button type="submit" className="button">
                 Save
               </button>
             </form>
           )}
-          {saved && <span className="muted">In your library</span>}
+          {saved && (
+            <Link href="/library" className="pill">
+              ✓ In your library
+            </Link>
+          )}
         </div>
       </header>
 
@@ -88,7 +109,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
         <section className="mb-6 text-sm">
           <h2 className="mb-1 font-medium">About</h2>
           {mentions.map((m) => (
-            <Link key={m.id} href={`/items/${m.id}`} className="mr-3 underline">
+            <Link key={m.id} href={`/items/${m.id}`} className="pill mr-2 mb-2">
               {m.title}
             </Link>
           ))}
@@ -98,26 +119,39 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
         <section className="mb-6 text-sm">
           <h2 className="mb-1 font-medium">Found in</h2>
           {mentionedIn.map((m) => (
-            <Link key={m.id} href={`/items/${m.id}`} className="mr-3 underline">
+            <Link key={m.id} href={`/items/${m.id}`} className="pill mr-2 mb-2">
               {m.title}
             </Link>
           ))}
         </section>
       )}
 
-      {user && <ContributeForm itemId={item.id} />}
+      {user && (
+        <ContributeForm itemId={item.id} hub={hub && new URL(hub).host} />
+      )}
+      {hub && (
+        <p className="muted mt-3">
+          <a
+            href={`${hub}/?q=${encodeURIComponent(item.title)}`}
+            className="underline"
+          >
+            See what others say on {new URL(hub).host} ↗
+          </a>
+        </p>
+      )}
 
       <h2 className="mb-3 mt-8 font-medium">Reviews, tips and guides</h2>
       <Feed
         entries={others}
         showItem={false}
+        viewerId={user?.id}
         empty="None yet. Be the first to share."
       />
 
       {picks.length > 0 && (
         <>
           <h2 className="mb-3 mt-8 font-medium">Kept by</h2>
-          <Feed entries={picks} showItem={false} empty="" />
+          <Feed entries={picks} showItem={false} viewerId={user?.id} empty="" />
         </>
       )}
     </article>

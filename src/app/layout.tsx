@@ -17,12 +17,35 @@ export const metadata: Metadata = {
   description: "Everything you kept, in one hive.",
 };
 
+function Logo() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6 text-accent" aria-hidden="true">
+      <path
+        d="M12 2.5 20.5 7.25v9.5L12 21.5l-8.5-4.75v-9.5Z"
+        fill="currentColor"
+      />
+      <path
+        d="M12 8.5 15 10.25v3.5L12 15.5l-3-1.75v-3.5Z"
+        className="fill-stone-50 dark:fill-neutral-950"
+      />
+    </svg>
+  );
+}
+
 async function Account() {
   const user = await getUser();
-  if (!user) return <Link href="/sign-in">Sign in</Link>;
+  if (!user)
+    return (
+      <Link href="/sign-in" className="button-outline py-1.5">
+        Sign in
+      </Link>
+    );
 
   return (
-    <form action={signOut} className="flex items-center gap-4">
+    <form
+      action={signOut}
+      className="flex flex-wrap items-center gap-x-4 gap-y-1 text-stone-600 dark:text-neutral-400"
+    >
       <Link href="/library">Library</Link>
       <Link href="/notifications">Notifications</Link>
       <Link href="/settings">Settings</Link>
@@ -38,15 +61,26 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geist.variable} bg-white text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100`}
+      className={`${geist.variable} bg-stone-50 text-stone-900 antialiased dark:bg-neutral-950 dark:text-neutral-100`}
     >
-      <body className="mx-auto max-w-3xl px-4 font-sans">
-        <header className="flex items-center justify-between py-6 text-sm">
-          <nav className="flex items-center gap-4">
-            <Link href="/" className="text-lg font-semibold">
-              Kept<span className="text-accent">hive</span>
+      <body className="mx-auto max-w-5xl px-4 font-sans">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-6 text-sm">
+          <nav className="flex items-center gap-5">
+            <Link
+              href="/"
+              className="flex items-center gap-2 text-lg font-semibold tracking-tight"
+            >
+              <Logo />
+              <span>
+                Kept<span className="text-accent">hive</span>
+              </span>
             </Link>
-            <Link href="/categories">Categories</Link>
+            <Link
+              href="/categories"
+              className="text-stone-600 dark:text-neutral-400"
+            >
+              Categories
+            </Link>
           </nav>
           <Suspense>
             <Account />
