@@ -39,6 +39,9 @@ function getModel(): LanguageModel {
         name: "custom",
         baseURL,
         apiKey: process.env.AI_API_KEY,
+        // Send the JSON schema itself, for servers that support it (Workers AI,
+        // OpenRouter); otherwise the model is only asked for JSON.
+        supportsStructuredOutputs: process.env.AI_STRUCTURED_OUTPUTS === "true",
       })(id);
     }
     default:
@@ -172,6 +175,9 @@ function content(input: ExtractInput) {
   ];
 }
 
+// Some providers (Workers AI) cut answers short by default.
+const maxOutputTokens = 4096;
+
 export const extractorName = () =>
   `${process.env.AI_PROVIDER ?? "gateway"}/${process.env.AI_MODEL}`;
 
@@ -183,6 +189,7 @@ export async function extract(
 ) {
   const { output } = await generateText({
     model: getModel(),
+    maxOutputTokens,
     system: systemPrompt(categories, instructions),
     output: Output.object({ schema: extractionSchema }),
     messages: content(input),
@@ -194,6 +201,7 @@ export async function extract(
 export async function summarise(input: ExtractInput, instructions?: string) {
   const { text } = await generateText({
     model: getModel(),
+    maxOutputTokens,
     system: `Summarise what a person saved for them. ${SUMMARY_GUIDE}. Reply with the summary only.
 Never invent facts that the content doesn't state.
 ${UNTRUSTED}${instructionsSection(instructions)}`,
@@ -209,6 +217,7 @@ ${UNTRUSTED}${instructionsSection(instructions)}`,
 export async function suggestInstructions(saves: string, purpose?: string) {
   const { text } = await generateText({
     model: getModel(),
+    maxOutputTokens,
     system: `You help a person write instructions for an AI that summarises the links, posts and papers they save.
 Look at what they saved${purpose ? " for this project" : ""} and what they kept or dropped, then write instructions in the second person ("Focus on...").
 Say what to focus on, what to always note (e.g. price, steps, findings) and the format. Max 500 characters. Reply with the instructions only.
