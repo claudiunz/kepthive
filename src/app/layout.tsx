@@ -8,6 +8,10 @@ import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
+// Every page shows the signed-in user, so render per request and never query
+// the database at build time.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: { default: "Kepthive", template: "%s · Kepthive" },
   description: "Everything you kept, in one hive.",
