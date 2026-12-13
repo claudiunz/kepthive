@@ -17,6 +17,23 @@ real people tried.
   [kepthive.app](https://kepthive.app) and search it from your own instance.
   See [docs/architecture.md](docs/architecture.md).
 
+## Mission
+
+People find useful things everywhere, in reels, posts, threads and papers, and
+lose them in a dozen saved tabs. Kepthive is where you keep what's worth
+keeping, and where everyone's keeps add up: what people actually tried, kept
+or dropped, and why.
+
+- **Stays in sync with the tools you already use.** Keep saving in Karakeep or
+  Linkwarden; Kepthive syncs with them both ways, so you never have to choose.
+  See [docs/integrations.md](docs/integrations.md).
+- **Helps you save better**: it reads the page and works out what a post is
+  about, such as the tools in a reel, with or without AI.
+- **Helps you discover what to save next**, from what people you follow kept
+  and from what fits your projects.
+- **Yours to run and to leave**: open source, self-hostable, and everything
+  can be exported.
+
 ## Stack
 
 Next.js (App Router) · Postgres + Drizzle · Better Auth · AI SDK · Tailwind ·
@@ -155,6 +172,9 @@ pnpm db:migrate
 - Publish to and search the kepthive.app hub from any instance (hub keys)
 - Export a project's references (BibTeX, RIS, CSL-JSON)
 - Find more for a project: AI suggestions from Kepthive, academic APIs and the web, based on what you saved
+- Works without AI: saves built from the page itself, AI only fills in and summarises
+- Publish from Karakeep and Linkwarden, and send saves back ([integrations](docs/integrations.md))
+- Never locked in: download your library as a bookmarks file, JSON or CSV
 - Collections you can share or make public
 - Share sheet: PWA share target (Android) and an Apple Shortcut (iOS)
 - Mobile app (Expo) on the same API
