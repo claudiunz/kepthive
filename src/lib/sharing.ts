@@ -1,14 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { contribution, item } from "@/db/schema";
-import { topicsOf } from "./categories";
 import {
   contribute,
   deleteContribution,
   parseContribution,
 } from "./contributions";
 import { isHub, publishToHub, unpublishFromHub } from "./sync";
-import { toItemRecord } from "./transfer";
 import { UserError } from "./utils";
 
 // Public sharing lives on the hub. On the hub, a share is stored there. On a
@@ -21,16 +19,7 @@ export async function share(userId: string, itemId: string, input: unknown) {
 
   const [found] = await db.select().from(item).where(eq(item.id, itemId));
   if (!found) throw new UserError("Item not found.");
-  const topics = (await topicsOf([itemId])).get(itemId) ?? [];
-
-  const hubId = await publishToHub(
-    userId,
-    toItemRecord(
-      found,
-      topics.map((t) => t.slug),
-    ),
-    parsed,
-  );
+  const hubId = await publishToHub(userId, found.url, parsed);
   return contribute(userId, itemId, parsed, hubId);
 }
 

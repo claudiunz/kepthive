@@ -10,21 +10,25 @@ import {
   save,
 } from "@/db/schema";
 import { approvedCategories, resolveTopics, setItemTopics } from "./categories";
+import { describeLater, itemForLink } from "./describing";
 import type { listSaves } from "./saves";
+import { isHub } from "./sync";
 import { canonicalUrl, doiOf, domainOf } from "./urls";
 import { parseTags, slugify, UserError } from "./utils";
 
-// A save or an item as it moves from a self-hosted Kepthive to the hub: by
-// sync, public sharing, and later file export and import. It carries what was
-// already found, so nothing is read or described again on the other side.
+// A save or an item as it moves between instances: by sync, and file export
+// and import. It carries what was already found, so a private copy needn't
+// read or describe it again. The hub ignores the description and describes
+// public items itself (see describing.ts).
 
 const text = (max: number) => z.string().trim().max(max);
 
 export const itemSchema = z.object({
   url: text(2000),
-  type: z.enum(ITEM_TYPES),
-  title: text(200).min(1),
-  summary: text(500),
+  // Optional: a link alone is described where it arrives.
+  type: z.enum(ITEM_TYPES).default("other"),
+  title: text(200).default(""),
+  summary: text(500).default(""),
   imageUrl: text(2000).nullish(),
   authors: z.array(text(200)).max(50).default([]),
   published: z
@@ -34,7 +38,7 @@ export const itemSchema = z.object({
   publisher: text(200).nullish(),
   doi: text(200).nullish(),
   // The main topic, for instances that only know one category per item.
-  category: text(100),
+  category: text(100).default("other"),
   topics: z.array(text(100)).max(3).default([]),
   tags: z.array(text(50)).max(10).default([]),
 });
@@ -107,10 +111,16 @@ async function projectFor(userId: string, name: string) {
 }
 
 /**
- * The id of the item for a record's URL. A new item is created from the
- * record; an item that's already known here keeps its own description.
+ * The id of the item for a record's URL. On the hub, or without a title, a
+ * new item is a placeholder this instance describes itself (waiting: true).
+ * Elsewhere it's created from the record. An item that's already known here
+ * keeps its own description.
  */
-export async function itemFromRecord(record: ItemRecord, cats: Categories) {
+export async function itemFromRecord(
+  record: ItemRecord,
+  cats: Categories,
+): Promise<{ id: string; url: string; waiting: boolean }> {
+  if (isHub() || !record.title) return itemForLink(record.url);
   const url = canonicalUrl(record.url);
   if (!url) throw new UserError("Not a web link.");
 
@@ -144,7 +154,7 @@ export async function itemFromRecord(record: ItemRecord, cats: Categories) {
     .from(item)
     .where(eq(item.url, url));
   if (!found) throw new Error(`Item for ${url} is missing`);
-  return { id: found.id, url };
+  return { id: found.id, url, waiting: false };
 }
 
 /** Adds or updates a save from a record. */
@@ -190,7 +200,7 @@ export async function importRecord(
       });
     }
   }
-  return found.url;
+  return found;
 }
 
 /** Imports records one by one and reports how each went. */
@@ -201,6 +211,7 @@ export async function importRecords(userId: string, input: unknown) {
 
   const cats = await approvedCategories();
   const results = [];
+  let waiting = false;
   for (const raw of list.data) {
     const parsed = recordSchema.safeParse(raw);
     if (!parsed.success) {
@@ -208,10 +219,9 @@ export async function importRecords(userId: string, input: unknown) {
       continue;
     }
     try {
-      results.push({
-        ok: true as const,
-        url: await importRecord(userId, parsed.data, cats),
-      });
+      const found = await importRecord(userId, parsed.data, cats);
+      waiting ||= found.waiting;
+      results.push({ ok: true as const, url: found.url });
     } catch (error) {
       results.push({
         ok: false as const,
@@ -221,5 +231,6 @@ export async function importRecords(userId: string, input: unknown) {
       if (!(error instanceof UserError)) console.error(error);
     }
   }
+  if (waiting) describeLater();
   return results;
 }

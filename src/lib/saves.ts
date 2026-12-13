@@ -97,6 +97,30 @@ async function findByLink(url: string) {
 
 type Categories = Awaited<ReturnType<typeof approvedCategories>>;
 
+/** An item's details from what the AI (or the page) found. */
+export function itemDetails(
+  url: string,
+  thing: ExtractedThing,
+  page?: Page | null,
+) {
+  return {
+    type: thing.type,
+    title: thing.title.slice(0, 200),
+    summary: thing.summary.slice(0, 500),
+    imageUrl: page?.imageUrl,
+    authors: (thing.authors.length
+      ? thing.authors
+      : (page?.authors ?? [])
+    ).slice(0, 50),
+    published: /^\d{4}(-\d{2}){0,2}$/.test(thing.published ?? "")
+      ? thing.published
+      : null,
+    publisher: thing.publisher?.slice(0, 200),
+    doi: doiOf(thing.doi ?? "") ?? doiOf(page?.doi ?? "") ?? doiOf(url),
+    tags: parseTags(thing.tags.join(",")).slice(0, 5),
+  };
+}
+
 /** Finds the item for a URL, or creates it from what the AI found. */
 async function upsertItem(
   url: string,
@@ -110,21 +134,8 @@ async function upsertItem(
     .values({
       url,
       domain: domainOf(url),
-      type: thing.type,
-      title: thing.title.slice(0, 200),
-      summary: thing.summary.slice(0, 500),
-      imageUrl: page?.imageUrl,
-      authors: (thing.authors.length
-        ? thing.authors
-        : (page?.authors ?? [])
-      ).slice(0, 50),
-      published: /^\d{4}(-\d{2}){0,2}$/.test(thing.published ?? "")
-        ? thing.published
-        : null,
-      publisher: thing.publisher?.slice(0, 200),
-      doi: doiOf(thing.doi ?? "") ?? doiOf(page?.doi ?? "") ?? doiOf(url),
+      ...itemDetails(url, thing, page),
       categoryId: topics[0],
-      tags: parseTags(thing.tags.join(",")).slice(0, 5),
     })
     .onConflictDoNothing({ target: item.url })
     .returning();

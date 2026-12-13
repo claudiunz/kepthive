@@ -130,10 +130,19 @@ export const item = pgTable(
       .references(() => category.id),
     tags: text("tags").array().default([]).notNull(),
     language: text("language"),
+    // When this instance described it. Empty while it's a placeholder for a
+    // link another instance shared or synced, waiting for its own description.
+    describedAt: timestamp("described_at").defaultNow(),
+    // The last try at describing a placeholder, so retries are spaced out.
+    describeTriedAt: timestamp("describe_tried_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.categoryId, t.createdAt)],
+  (t) => [
+    index().on(t.categoryId, t.createdAt),
+    // Placeholders waiting for a description, oldest try first.
+    index().on(t.describeTriedAt).where(sql`${t.describedAt} is null`),
+  ],
 );
 
 /** What an item is about: up to 3 categories, so it shows in each. */

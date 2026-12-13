@@ -62,6 +62,8 @@ category (approved · pending suggestion)
 | `topics`       | Up to 3 category slugs, the main one first, in `item_topic`  |
 | `tags`         | Free tags, lowercase, e.g. `{video-editing, free}`           |
 | `language`     | e.g. `en`                                                    |
+| `described_at` | When this instance described it. Empty for a placeholder: a link shared or synced from another instance, still waiting for its description |
+| `describe_tried_at` | The last try at describing a placeholder, so retries are spaced out |
 | `mentions`     | Items this one points to (see below)                         |
 
 **Posts about other things.** A reel saying "try this tool" is one item (the

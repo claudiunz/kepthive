@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { save, syncTarget } from "@/db/schema";
 import type { ContributionInput } from "./contributions";
 import { listSaves } from "./saves";
-import { type ItemRecord, MAX_RECORDS, toRecord } from "./transfer";
+import { MAX_RECORDS, toRecord } from "./transfer";
 import { UserError } from "./utils";
 
 // Sends your saves from your own instance to your account on the hub
@@ -162,13 +162,14 @@ async function requireHub(userId: string) {
 /** Shares a contribution on the hub and returns its id there. */
 export async function publishToHub(
   userId: string,
-  record: ItemRecord,
+  link: string,
   input: ContributionInput,
 ) {
   const target = await requireHub(userId);
   const { id } = (await call(target.url, target.key, "/api/contributions", {
     method: "POST",
-    body: JSON.stringify({ item: record, ...input }),
+    // Only the link: the hub describes public items itself.
+    body: JSON.stringify({ item: { url: link }, ...input }),
   })) as { id: string };
   return id;
 }

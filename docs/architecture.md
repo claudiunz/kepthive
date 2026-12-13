@@ -83,7 +83,7 @@ home page points to the hub, and sharing publicly asks you to connect first.
 
 | Sent to the hub                                | Stays on your instance           |
 | ---------------------------------------------- | -------------------------------- |
-| What you share publicly: picks, reviews, tips and guides, with the item's details | Your AI keys and database |
+| What you share publicly: picks, reviews, tips and guides, with the item's link | Your AI keys and database |
 | Your saves, only when you sync them: status, note, tags, project and private summary | Saves you don't sync, source screenshots |
 
 ## Hub API
@@ -93,7 +93,7 @@ instance is stored exactly like one made on kepthive.app.
 
 | Method   | Path                      | Description                                        |
 | -------- | ------------------------- | -------------------------------------------------- |
-| `POST`   | `/api/contributions`      | Share a pick, review, tip or guide, with the item  |
+| `POST`   | `/api/contributions`      | Share a pick, review, tip or guide on a link       |
 | `DELETE` | `/api/contributions/{id}` | Delete a share                                     |
 | `POST`   | `/api/saves/import`       | Sync saves, as they are                            |
 | `GET`    | `/api/saves/import`       | Check a key: who it belongs to                     |
@@ -103,8 +103,17 @@ instance is stored exactly like one made on kepthive.app.
 
 The instance keeps a copy of each share with its hub id, so you can see and
 delete it from your instance. Picks and reviews are one per user per item, so
-sharing again updates them. The hub adds an item it hasn't seen yet and never
-overwrites details of a known one, so instances can't rewrite shared data.
+sharing again updates them.
+
+**The hub describes public items itself.** A share sends only the link, and
+the hub ignores any title or summary in synced saves. A link it hasn't seen
+becomes a placeholder ("Describing this link…") and the share is answered
+straight away. After answering, the hub reads the page and describes it with
+its own AI and neutral prompt; a public share's text is passed along as
+context, private notes and summary instructions never are. If that fails, it's
+tried again (at most once an hour) when someone opens the item, or shares or
+syncs another link. A known item is never overwritten, so no instance, and no
+one's AI or instructions, decides what everyone sees.
 
 ## Design rules
 

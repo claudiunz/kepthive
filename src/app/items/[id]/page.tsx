@@ -6,6 +6,7 @@ import { CommunityFinds, FindsList } from "@/components/community-finds";
 import { Feed } from "@/components/feed";
 import { getUser } from "@/lib/auth";
 import { categoryTree } from "@/lib/categories";
+import { describeLater } from "@/lib/describing";
 import { getItem } from "@/lib/feeds";
 import { relatedTo } from "@/lib/related";
 import { getSave } from "@/lib/saves";
@@ -36,6 +37,8 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
   if (!found) notFound();
   const { item, topics, contributions, mentions, mentionedIn, user, saved } =
     found;
+  // A link shared from another instance, not described yet: try again now.
+  if (!item.describedAt) describeLater({ id: item.id });
   const hub = hubUrl();
   // On the hub, the commons is right here: show it to everyone.
   const finds = hub ? [] : await relatedTo([item.id]);
@@ -68,7 +71,9 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
           {item.title}
         </h1>
         <p className="my-3 text-stone-700 dark:text-neutral-300">
-          {item.summary}
+          {item.describedAt
+            ? item.summary
+            : "Describing this link… Check back in a minute."}
         </p>
         {(item.authors.length > 0 || item.published || item.doi) && (
           <p className="muted mb-2">
