@@ -38,7 +38,7 @@
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
     "tailwindcss": "4.3.3",
-    "typescript": "^5",
+    "typescript": "^7",
     "wrangler": "4.173.1"
   },
   "packageManager": "pnpm@11.9.0"
