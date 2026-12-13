@@ -18,6 +18,7 @@ import {
   setItemTopics,
   topicsOf,
 } from "./categories";
+import { use } from "./limits";
 import { notify } from "./notifications";
 import { UserError } from "./utils";
 
@@ -57,6 +58,7 @@ export async function contribute(
   { kind, rating, body, topics: suggested }: ContributionInput,
   hubId: string | null = null,
 ) {
+  await use(userId, "share");
   const [target] = await db.select().from(item).where(eq(item.id, itemId));
   if (!target) throw new UserError("Item not found.");
   const cats = await approvedCategories();

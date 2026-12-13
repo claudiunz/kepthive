@@ -20,13 +20,17 @@ export async function POST(request: Request) {
     if (!record.success) throw new UserError("Invalid item.");
     const input = parseContribution(rest);
 
-    const found = await itemFromRecord(record.data, await approvedCategories());
+    const found = await itemFromRecord(
+      record.data,
+      await approvedCategories(),
+      user.id,
+    );
     const id = await contribute(user.id, found.id, input);
     if (found.waiting) describeLater({ id: found.id, context: input.body });
     return Response.json({ id }, { status: 201 });
   } catch (error) {
     if (error instanceof UserError)
-      return Response.json({ error: error.message }, { status: 400 });
+      return Response.json({ error: error.message }, { status: error.status });
     throw error;
   }
 }

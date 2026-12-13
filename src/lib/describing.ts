@@ -5,6 +5,7 @@ import { item, itemTopic } from "@/db/schema";
 import { aiEnabled, extract } from "./ai";
 import { approvedCategories, resolveTopics, setItemTopics } from "./categories";
 import { describeFromPage } from "./describe";
+import { use } from "./limits";
 import { readPage } from "./pages";
 import { itemDetails } from "./saves";
 import { canonicalUrl, domainOf } from "./urls";
@@ -19,10 +20,20 @@ const PER_REQUEST = 2;
 // How long to wait before trying a placeholder again after a failure.
 const RETRY_AFTER = sql`now() - interval '1 hour'`;
 
-/** The item for a link, or a placeholder waiting to be described. */
-export async function itemForLink(link: string) {
+/**
+ * The item for a link, or a placeholder waiting to be described. userId: who
+ * sent it, so a new link counts towards their limit.
+ */
+export async function itemForLink(link: string, userId?: string) {
   const url = canonicalUrl(link);
   if (!url) throw new UserError("Not a web link.");
+  if (userId) {
+    const [known] = await db
+      .select({ id: item.id })
+      .from(item)
+      .where(eq(item.url, url));
+    if (!known) await use(userId, "describe");
+  }
 
   const cats = await approvedCategories();
   const [other] = resolveTopics(["other"], cats);

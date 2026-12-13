@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     return Response.json({ results });
   } catch (error) {
     if (error instanceof UserError)
-      return Response.json({ error: error.message }, { status: 400 });
+      return Response.json({ error: error.message }, { status: error.status });
     throw error;
   }
 }

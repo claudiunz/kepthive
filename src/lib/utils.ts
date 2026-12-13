@@ -1,5 +1,8 @@
 /** An error whose message is safe to show to the user. */
-export class UserError extends Error {}
+export class UserError extends Error {
+  // The HTTP status an API answers with.
+  status = 400;
+}
 
 /** Form fields as an object; empty fields become undefined. */
 /** Every non-empty value of a repeated field, in order. */

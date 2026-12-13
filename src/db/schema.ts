@@ -377,3 +377,19 @@ export const syncTarget = pgTable("sync_target", {
   username: text("username"),
   createdAt: createdAt(),
 });
+
+/**
+ * What each account did that costs the instance, to enforce limits: shares,
+ * new links to describe, private summaries and synced saves. Kept two days.
+ */
+export const usage = pgTable(
+  "usage",
+  {
+    id: id(),
+    userId: userRef("user_id"),
+    action: text("action").notNull(),
+    amount: integer("amount").default(1).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId, t.action, t.createdAt), index().on(t.createdAt)],
+);

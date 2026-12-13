@@ -115,6 +115,24 @@ tried again (at most once an hour) when someone opens the item, or shares or
 syncs another link. A known item is never overwritten, so no instance, and no
 one's AI or instructions, decides what everyone sees.
 
+### Limits
+
+Each account has limits on what costs the hub, counted in the `usage` table
+(kept two days). Over a limit, the API answers `429` with a message and the
+app shows it; an instance syncing shows the hub's message too.
+
+| What                             | Default  | Setting                   |
+| -------------------------------- | -------- | ------------------------- |
+| Shares (picks, reviews, tips...) | 30/hour  | `LIMIT_SHARES_PER_HOUR`   |
+| New links to read and describe   | 100/day  | `LIMIT_NEW_LINKS_PER_DAY` |
+| Private summaries on request     | 50/day   | `LIMIT_SUMMARIES_PER_DAY` |
+| Synced saves                     | 1000/day | `LIMIT_SYNCED_PER_DAY`    |
+
+An account's first day gets 20% of each (`LIMIT_NEW_ACCOUNT_PERCENT`), so
+throwaway accounts are of little use. Saving a link that's already known
+costs nothing. Limits are on by default on the hub and off on a self-hosted
+instance; `LIMITS=on` or `off` changes that.
+
 ## Design rules
 
 - **Library and commons stay separate.** Library code never depends on the

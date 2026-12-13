@@ -28,6 +28,7 @@ import {
 } from "./categories";
 import { describeFromPage, firstLink } from "./describe";
 import { instructionsFor } from "./instructions";
+import { use } from "./limits";
 import { type Page, readPage } from "./pages";
 import { projectIdFor } from "./projects";
 import { addressOf, canonicalUrl, doiOf, domainOf, homeOf } from "./urls";
@@ -207,6 +208,8 @@ export async function createSave(
     }
   }
 
+  // Something new to read and describe: that costs, so it counts.
+  await use(userId, "describe");
   // Read the page itself (as typed: some sites only answer on "www.").
   const page = link ? await readPage(link) : null;
   const cats = await approvedCategories();
@@ -323,6 +326,7 @@ export async function createSave(
  */
 export async function summariseSave(userId: string, saveId: string) {
   if (!aiEnabled()) throw new UserError("Summaries need AI on this instance.");
+  await use(userId, "summary");
   const [found] = await db
     .select({ save, item })
     .from(save)

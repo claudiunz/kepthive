@@ -59,7 +59,8 @@ async function call(
     );
   if (response.status === 404)
     throw new UserError("The hub doesn't have the sync API yet.");
-  if (response.status === 400) {
+  // Refused, or over a limit there: the hub says why.
+  if (response.status === 400 || response.status === 429) {
     const { error } = await response.json().catch(() => ({}));
     throw new UserError(error ?? "The hub refused that.");
   }

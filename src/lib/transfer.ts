@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import { approvedCategories, resolveTopics, setItemTopics } from "./categories";
 import { describeLater, itemForLink } from "./describing";
+import { use } from "./limits";
 import type { listSaves } from "./saves";
 import { isHub } from "./sync";
 import { canonicalUrl, doiOf, domainOf } from "./urls";
@@ -119,8 +120,9 @@ async function projectFor(userId: string, name: string) {
 export async function itemFromRecord(
   record: ItemRecord,
   cats: Categories,
+  userId?: string,
 ): Promise<{ id: string; url: string; waiting: boolean }> {
-  if (isHub() || !record.title) return itemForLink(record.url);
+  if (isHub() || !record.title) return itemForLink(record.url, userId);
   const url = canonicalUrl(record.url);
   if (!url) throw new UserError("Not a web link.");
 
@@ -163,7 +165,7 @@ export async function importRecord(
   record: SaveRecord,
   cats: Categories,
 ) {
-  const found = await itemFromRecord(record, cats);
+  const found = await itemFromRecord(record, cats, userId);
   const fieldsToSet = {
     status: record.save.status,
     note: record.save.note || null,
@@ -208,6 +210,7 @@ export async function importRecords(userId: string, input: unknown) {
   const list = z.array(z.unknown()).max(MAX_RECORDS).safeParse(input);
   if (!list.success)
     throw new UserError(`Send up to ${MAX_RECORDS} saves at a time.`);
+  await use(userId, "sync", list.data.length);
 
   const cats = await approvedCategories();
   const results = [];
