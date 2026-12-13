@@ -8,3 +8,6 @@ overrides:
   # drizzle-kit pulls in an old esbuild (GHSA-67mh-4wv8-2f99) through
   # @esbuild-kit. Remove once drizzle-kit drops @esbuild-kit.
   "@esbuild-kit/core-utils>esbuild": ^0.25.0
+  # OpenNext's build pulls in terser < 5.51.3 (sourcemap leak, Dependabot #2).
+  # Remove once @opennextjs/aws depends on a fixed version.
+  "@node-minify/terser>terser": ^5.51.3

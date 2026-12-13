@@ -1,4 +1,5 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
+import { createGoogle } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { gateway, generateText, type LanguageModel, Output } from "ai";
@@ -7,7 +8,7 @@ import { ITEM_TYPES } from "@/db/schema";
 
 /**
  * Picks the model from env, so self-hosters can bring their own provider:
- * gateway (AI Gateway), anthropic, openai, or any OpenAI-compatible API
+ * gateway (AI Gateway), anthropic, openai, google (Gemini), or any OpenAI-compatible API
  * (Ollama, Cloudflare AI Gateway, OpenRouter, ...).
  */
 function getModel(): LanguageModel {
@@ -21,6 +22,8 @@ function getModel(): LanguageModel {
       return createAnthropic()(id);
     case "openai":
       return createOpenAI()(id);
+    case "google":
+      return createGoogle()(id);
     case "openai-compatible": {
       const baseURL = process.env.AI_BASE_URL;
       if (!baseURL) throw new Error("AI_BASE_URL is not set");
