@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm";
 import { db } from "@/db";
 import { category, contribution, item, mention, user, vote } from "@/db/schema";
-import { inCategory } from "./categories";
+import { inCategory, topicsOf } from "./categories";
 
 const published = eq(contribution.status, "published");
 
@@ -71,8 +71,13 @@ export function followingFeed(userId: string) {
       ne(contribution.userId, userId),
       or(
         sql`${contribution.userId} in ${followed("user")}`,
-        sql`${item.categoryId}::text in ${followed("category")}`,
-        sql`${category.parentId}::text in ${followed("category")}`,
+        // Any of the item's topics, or their parent category.
+        sql`${item.id} in (
+          select it.item_id from item_topic it
+          join category c on c.id = it.category_id
+          where c.id::text in ${followed("category")}
+            or c.parent_id::text in ${followed("category")}
+        )`,
         sql`${item.id} in (
           select ci.item_id from collection_item ci
           where ci.collection_id::text in ${followed("collection")}
@@ -143,14 +148,21 @@ export async function getItem(id: string, viewerId?: string, saved = false) {
     .where(eq(item.id, id));
   if (!found) return null;
 
-  const [shared, mentions, mentionedIn] = await Promise.all([
+  const [shared, mentions, mentionedIn, topics] = await Promise.all([
     contributions(eq(contribution.itemId, id), viewerId),
     related(eq(mention.itemId, id), mention.mentionedId),
     related(eq(mention.mentionedId, id), mention.itemId),
+    topicsOf([id]),
   ]);
   if (!shared.length && !saved) return null;
 
-  return { ...found, contributions: shared, mentions, mentionedIn };
+  return {
+    ...found,
+    topics: topics.get(id) ?? [found.category],
+    contributions: shared,
+    mentions,
+    mentionedIn,
+  };
 }
 
 function related(

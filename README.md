@@ -148,7 +148,7 @@ curl -H "Authorization: Bearer $KEPTHIVE_KEY" -F url=https://example.com \
 | `GET`  | `/api/saves/import`     | Who the key belongs to                                           |
 | `GET`  | `/api/items?q=`         | Search items people shared publicly                              |
 | `GET`  | `/api/feed`             | Your Following feed                                              |
-| `GET`  | `/api/news/{category}`  | Public news for a category, e.g. `/api/news/tech/ai-tools`       |
+| `GET`  | `/api/news/{category}`  | Public news for a category, e.g. `/api/news/tech/ai`       |
 | `*`    | `/api/auth/*`           | Sign up, sign in, sign out ([Better Auth][better-auth])          |
 
 [better-auth]: https://www.better-auth.com/docs

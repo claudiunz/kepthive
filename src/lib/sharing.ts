@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { category, contribution, item } from "@/db/schema";
+import { contribution, item } from "@/db/schema";
+import { topicsOf } from "./categories";
 import {
   contribute,
   deleteContribution,
@@ -18,16 +19,16 @@ export async function share(userId: string, itemId: string, input: unknown) {
   const parsed = parseContribution(input);
   if (isHub()) return contribute(userId, itemId, parsed);
 
-  const [found] = await db
-    .select({ item, slug: category.slug })
-    .from(item)
-    .innerJoin(category, eq(item.categoryId, category.id))
-    .where(eq(item.id, itemId));
+  const [found] = await db.select().from(item).where(eq(item.id, itemId));
   if (!found) throw new UserError("Item not found.");
+  const topics = (await topicsOf([itemId])).get(itemId) ?? [];
 
   const hubId = await publishToHub(
     userId,
-    toItemRecord(found.item, found.slug),
+    toItemRecord(
+      found,
+      topics.map((t) => t.slug),
+    ),
     parsed,
   );
   return contribute(userId, itemId, parsed, hubId);

@@ -74,7 +74,7 @@ export function describeFromPage(
     published: isoDate(page?.published),
     publisher: page?.publisher ?? page?.siteName ?? null,
     doi: page?.doi ?? null,
-    category: "other",
+    topics: ["other"],
     tags: [],
   };
 }

@@ -30,6 +30,7 @@ export const ITEM_TYPES = [
   "place",
   "recipe",
   "course",
+  "skill",
   "other",
 ] as const;
 export const SAVE_STATUSES = ["later", "done", "kept", "dropped"] as const;
@@ -123,6 +124,7 @@ export const item = pgTable(
     // Site, publisher or journal.
     publisher: text("publisher"),
     doi: text("doi"),
+    // The main topic. All its topics, this one included, are in itemTopic.
     categoryId: uuid("category_id")
       .notNull()
       .references(() => category.id),
@@ -132,6 +134,23 @@ export const item = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index().on(t.categoryId, t.createdAt)],
+);
+
+/** What an item is about: up to 3 categories, so it shows in each. */
+export const itemTopic = pgTable(
+  "item_topic",
+  {
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => item.id, { onDelete: "cascade" }),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => category.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.itemId, t.categoryId] }),
+    index().on(t.categoryId),
+  ],
 );
 
 /** A post or page that points to other items, e.g. a reel about a tool. */
@@ -182,6 +201,8 @@ export const save = pgTable(
     status: saveStatus("status").default("later").notNull(),
     note: text("note"),
     tags: text("tags").array().default([]).notNull(),
+    // The category slugs you chose, if any: yours, not the public item's.
+    topics: text("topics").array().default([]).notNull(),
     sourceUrl: text("source_url"),
     remindAt: timestamp("remind_at"),
     // When it was last sent to the hub (see syncTarget).

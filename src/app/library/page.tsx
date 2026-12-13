@@ -189,6 +189,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
                 key={row.save.id}
                 row={row}
                 projects={choicesFor(row.save.projectId)}
+                categories={categories}
                 showProject={showAll}
                 ai={ai}
                 sync={sync}

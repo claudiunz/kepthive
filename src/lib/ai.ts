@@ -54,7 +54,11 @@ const thing = z.object({
     .string()
     .nullable()
     .describe("Its own web address, e.g. the tool's official website"),
-  type: z.enum(ITEM_TYPES),
+  type: z
+    .enum(ITEM_TYPES)
+    .describe(
+      '"tool" for apps, websites and software; "skill" only for agent skills and prompt collections',
+    ),
   title: z.string().describe("Short title, max 80 characters"),
   summary: z
     .string()
@@ -75,7 +79,11 @@ const thing = z.object({
     .nullable()
     .describe("Website, publisher or journal name"),
   doi: z.string().nullable().describe("DOI such as 10.1234/abc, only if shown"),
-  category: z.string().describe("The best matching slug from the list"),
+  topics: z
+    .array(z.string())
+    .describe(
+      "1 to 3 slugs from the list for what it's about, the main one first",
+    ),
   tags: z.array(z.string()).describe("Up to 5 short lowercase tags"),
 });
 
@@ -139,8 +147,8 @@ function systemPrompt(categories: string[], instructions?: string) {
 "mentions" are the specific things it is about, each with its own official website.
 If the saved link is already the thing itself (e.g. a tool's website), leave mentions empty.
 Never invent URLs, authors, dates or DOIs: leave them empty when the content doesn't state them.
-Use type "paper" for academic papers, preprints and theses, and "book" for books.
-Pick each category from this list, preferring the most specific slug:
+Use type "paper" for academic papers, preprints and theses, "book" for books, and "skill" only for agent skills (SKILL.md) and prompt collections, never for apps or websites.
+Pick topics from this list, the most specific slugs, e.g. an AI design tool is "tech/ai" and "creative/design":
 ${categories.join(", ")}
 ${UNTRUSTED}${instructionsSection(instructions)}`;
 }

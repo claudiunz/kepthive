@@ -9,7 +9,12 @@ import {
   SAVE_STATUSES,
   save,
 } from "@/db/schema";
-import { approvedCategories, resolveCategory } from "./categories";
+import {
+  approvedCategories,
+  cleanTopics,
+  resolveTopics,
+  setItemTopics,
+} from "./categories";
 import type { listSaves } from "./saves";
 import { canonicalUrl, doiOf, domainOf } from "./urls";
 import { parseTags, slugify, UserError } from "./utils";
@@ -33,7 +38,9 @@ export const itemSchema = z.object({
     .nullish(),
   publisher: text(200).nullish(),
   doi: text(200).nullish(),
+  // The main topic, for instances that only know one category per item.
   category: text(100),
+  topics: z.array(text(100)).max(3).default([]),
   tags: z.array(text(50)).max(10).default([]),
 });
 
@@ -42,6 +49,8 @@ export const recordSchema = itemSchema.extend({
     status: z.enum(SAVE_STATUSES),
     note: text(2000).nullish(),
     tags: z.array(text(50)).max(10).default([]),
+    // The topics the person chose, if any.
+    topics: z.array(text(100)).max(3).default([]),
   }),
   project: z.object({ name: text(80).min(1) }).nullish(),
   privateSummary: text(2000).nullish(),
@@ -54,9 +63,10 @@ export const MAX_RECORDS = 100;
 type Row = Awaited<ReturnType<typeof listSaves>>[number];
 type Categories = Awaited<ReturnType<typeof approvedCategories>>;
 
+/** An item as a record, with its topic slugs, the main one first. */
 export function toItemRecord(
   i: typeof item.$inferSelect,
-  categorySlug: string,
+  topics: string[],
 ): ItemRecord {
   return {
     url: i.url,
@@ -68,21 +78,25 @@ export function toItemRecord(
     published: i.published,
     publisher: i.publisher,
     doi: i.doi,
-    category: categorySlug,
+    category: topics[0] ?? "other",
+    topics,
     tags: i.tags,
   };
 }
 
 export function toRecord({
   item: i,
-  category,
+  topics,
   save: s,
   project: p,
   summary,
 }: Row): SaveRecord {
   return {
-    ...toItemRecord(i, category.slug),
-    save: { status: s.status, note: s.note, tags: s.tags },
+    ...toItemRecord(
+      i,
+      topics.map((t) => t.slug),
+    ),
+    save: { status: s.status, note: s.note, tags: s.tags, topics: s.topics },
     project: p ? { name: p.name } : null,
     privateSummary: summary,
   };
@@ -107,7 +121,11 @@ export async function itemFromRecord(record: ItemRecord, cats: Categories) {
   const url = canonicalUrl(record.url);
   if (!url) throw new UserError("Not a web link.");
 
-  await db
+  const topics = resolveTopics(
+    record.topics.length ? record.topics : [record.category],
+    cats,
+  );
+  const [created] = await db
     .insert(item)
     .values({
       url,
@@ -122,10 +140,12 @@ export async function itemFromRecord(record: ItemRecord, cats: Categories) {
       published: record.published,
       publisher: record.publisher,
       doi: doiOf(record.doi ?? "") ?? doiOf(url),
-      categoryId: resolveCategory(record.category, cats),
+      categoryId: topics[0],
       tags: parseTags(record.tags.join(",")).slice(0, 5),
     })
-    .onConflictDoNothing({ target: item.url });
+    .onConflictDoNothing({ target: item.url })
+    .returning({ id: item.id });
+  if (created) await setItemTopics(created.id, topics);
   const [found] = await db
     .select({ id: item.id })
     .from(item)
@@ -145,6 +165,7 @@ export async function importRecord(
     status: record.save.status,
     note: record.save.note || null,
     tags: parseTags(record.save.tags.join(",")),
+    topics: cleanTopics(record.save.topics, cats),
     projectId: record.project
       ? await projectFor(userId, record.project.name)
       : null,

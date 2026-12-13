@@ -1,7 +1,21 @@
-import { and, asc, eq, isNull, or } from "drizzle-orm";
+import {
+  aliasedTable,
+  and,
+  asc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { category } from "@/db/schema";
+import { category, item, itemTopic } from "@/db/schema";
+
+// Its own name, so queries that already join category can still use it.
+const topic = aliasedTable(category, "topic");
+
 import { notify } from "./notifications";
 import { fields, slugify, UserError } from "./utils";
 
@@ -32,20 +46,95 @@ export async function getCategory(slug: string) {
   return found ?? null;
 }
 
+/** Most topics an item can have. */
+export const MAX_TOPICS = 3;
+
+// Slugs that were renamed, so older saves and instances still match.
+const ALIASES: Record<string, string> = { "tech/ai-tools": "tech/ai" };
+
 /** The category with this slug, its parent, or "other". */
 export function resolveCategory(
   slug: string,
   categories: { id: string; slug: string }[],
 ) {
   const bySlug = (s: string) => categories.find((c) => c.slug === s);
-  const found = bySlug(slug) ?? bySlug(slug.split("/")[0]) ?? bySlug("other");
+  const wanted = ALIASES[slug] ?? slug;
+  const found =
+    bySlug(wanted) ?? bySlug(wanted.split("/")[0]) ?? bySlug("other");
   if (!found) throw new Error("Category 'other' is missing");
   return found.id;
 }
 
-/** Matches a category and its subcategories, in a query joined on category. */
+/** Up to 3 category ids for these slugs, the main one first. */
+export function resolveTopics(
+  slugs: string[],
+  categories: { id: string; slug: string }[],
+) {
+  const ids = [
+    ...new Set(slugs.map((s) => resolveCategory(s, categories))),
+  ].slice(0, MAX_TOPICS);
+  return ids.length ? ids : [resolveCategory("other", categories)];
+}
+
+/** Slugs as the person chose them: known ones only, up to 3. */
+export function cleanTopics(slugs: string[], categories: { slug: string }[]) {
+  const known = new Set(categories.map((c) => c.slug));
+  return [...new Set(slugs.map((s) => ALIASES[s] ?? s))]
+    .filter((s) => known.has(s))
+    .slice(0, MAX_TOPICS);
+}
+
+export async function setItemTopics(itemId: string, categoryIds: string[]) {
+  if (!categoryIds.length) return;
+  await db
+    .insert(itemTopic)
+    .values(categoryIds.map((categoryId) => ({ itemId, categoryId })))
+    .onConflictDoNothing();
+}
+
+/** Each item's topics, the main one first. */
+export async function topicsOf(itemIds: string[]) {
+  const rows = itemIds.length
+    ? await db
+        .select({
+          itemId: itemTopic.itemId,
+          slug: category.slug,
+          name: category.name,
+          main: sql<boolean>`${category.id} = ${item.categoryId}`,
+        })
+        .from(itemTopic)
+        .innerJoin(category, eq(itemTopic.categoryId, category.id))
+        .innerJoin(item, eq(itemTopic.itemId, item.id))
+        .where(inArray(itemTopic.itemId, itemIds))
+        .orderBy(asc(category.name))
+    : [];
+  const byItem = new Map<string, { slug: string; name: string }[]>();
+  for (const { itemId, main, ...topic } of rows) {
+    const list = byItem.get(itemId) ?? [];
+    if (main) list.unshift(topic);
+    else list.push(topic);
+    byItem.set(itemId, list);
+  }
+  return byItem;
+}
+
+/**
+ * Matches items with a topic in this category or its subcategories, in a
+ * query on item.
+ */
 export function inCategory(id: string) {
-  return or(eq(category.id, id), eq(category.parentId, id));
+  return exists(
+    db
+      .select({ one: sql`1` })
+      .from(itemTopic)
+      .innerJoin(topic, eq(itemTopic.categoryId, topic.id))
+      .where(
+        and(
+          eq(itemTopic.itemId, item.id),
+          or(eq(topic.id, id), eq(topic.parentId, id)),
+        ),
+      ),
+  );
 }
 
 const suggestionSchema = z.object({

@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function ItemDetails({ params }: Pick<Props, "params">) {
   const found = await load(params);
   if (!found) notFound();
-  const { item, category, contributions, mentions, mentionedIn, user, saved } =
+  const { item, topics, contributions, mentions, mentionedIn, user, saved } =
     found;
   const hub = hubUrl();
   const picks = contributions.filter((c) => c.contribution.kind === "pick");
@@ -51,10 +51,12 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
             className="mb-6 aspect-[2/1] w-full rounded-xl bg-stone-100 object-cover dark:bg-neutral-900"
           />
         )}
-        <p className="flex items-center gap-2">
-          <Link href={`/c/${category.slug}`} className="pill">
-            {category.name}
-          </Link>
+        <p className="flex flex-wrap items-center gap-2">
+          {topics.map((t) => (
+            <Link key={t.slug} href={`/c/${t.slug}`} className="pill">
+              {t.name}
+            </Link>
+          ))}
           <span className="muted">{item.type}</span>
         </p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">

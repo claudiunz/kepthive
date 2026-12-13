@@ -7,6 +7,7 @@ import {
   contribution,
   follow,
   item,
+  itemTopic,
   save,
   vote,
 } from "@/db/schema";
@@ -96,19 +97,22 @@ export async function contribute(
   return created.id;
 }
 
-/** Notifies people who follow the author or the item's category instantly. */
+/** Notifies people who follow the author or one of the item's topics instantly. */
 async function notifyFollowers(
   actorId: string,
   target: typeof item.$inferSelect,
 ) {
-  const [cat] = await db
-    .select({ parentId: category.parentId })
-    .from(category)
-    .where(eq(category.id, target.categoryId));
-
-  const categoryIds = [target.categoryId, cat?.parentId].filter(
-    (id): id is string => !!id,
-  );
+  // Each of the item's topics, and their parent categories.
+  const topics = await db
+    .select({ id: category.id, parentId: category.parentId })
+    .from(itemTopic)
+    .innerJoin(category, eq(itemTopic.categoryId, category.id))
+    .where(eq(itemTopic.itemId, target.id));
+  const categoryIds = [
+    ...new Set(
+      topics.flatMap((t) => [t.id, t.parentId]).filter((id) => id !== null),
+    ),
+  ];
   const followers = await db
     .selectDistinct({ userId: follow.userId })
     .from(follow)

@@ -19,7 +19,13 @@ import {
   extractorName,
   summarise,
 } from "./ai";
-import { approvedCategories, resolveCategory } from "./categories";
+import {
+  approvedCategories,
+  cleanTopics,
+  resolveTopics,
+  setItemTopics,
+  topicsOf,
+} from "./categories";
 import { describeFromPage, firstLink } from "./describe";
 import { instructionsFor } from "./instructions";
 import { type Page, readPage } from "./pages";
@@ -32,22 +38,24 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const saveFormSchema = z.object({
   url: z.string().max(2000).optional(),
   text: z.string().max(5000).optional(),
-  category: z.string().max(100).optional(),
   tags: z.string().max(500).optional(),
 });
 
-/** What you save, plus the category and tags you chose, if any. */
-export type SaveInput = ExtractInput & { category?: string; tags?: string[] };
+/** What you save, plus the topics and tags you chose, if any. */
+export type SaveInput = ExtractInput & { topics?: string[]; tags?: string[] };
+
+/** The topic slugs picked in a form, in order, without blanks. */
+export const formTopics = (form: FormData) =>
+  form
+    .getAll("topic")
+    .filter((t): t is string => typeof t === "string" && t !== "")
+    .map((t) => t.slice(0, 100));
 
 export async function parseSaveForm(form: FormData): Promise<SaveInput> {
   const parsed = saveFormSchema.safeParse(fields(form));
   if (!parsed.success) throw new UserError("Check the link and text.");
-  const { tags, category, ...rest } = parsed.data;
-  const data = {
-    ...rest,
-    category: category || undefined,
-    tags: parseTags(tags),
-  };
+  const { tags, ...rest } = parsed.data;
+  const data = { ...rest, topics: formTopics(form), tags: parseTags(tags) };
 
   const file = form.get("image");
   if (!(file instanceof File) || file.size === 0) return data;
@@ -77,6 +85,7 @@ async function upsertItem(
   cats: Categories,
   page?: Page | null,
 ) {
+  const topics = resolveTopics(thing.topics, cats);
   const [created] = await db
     .insert(item)
     .values({
@@ -95,11 +104,12 @@ async function upsertItem(
         : null,
       publisher: thing.publisher?.slice(0, 200),
       doi: doiOf(thing.doi ?? "") ?? doiOf(page?.doi ?? "") ?? doiOf(url),
-      categoryId: resolveCategory(thing.category, cats),
+      categoryId: topics[0],
       tags: parseTags(thing.tags.join(",")).slice(0, 5),
     })
     .onConflictDoNothing({ target: item.url })
     .returning();
+  if (created) await setItemTopics(created.id, topics);
   return created ?? (await findItem(url));
 }
 
@@ -111,7 +121,7 @@ async function addSave(
   userId: string,
   itemId: string,
   projectId: string | null,
-  extra: { note?: string; tags?: string[] } = {},
+  extra: { note?: string; tags?: string[]; topics?: string[] } = {},
 ) {
   const [created] = await db
     .insert(save)
@@ -121,6 +131,7 @@ async function addSave(
       projectId,
       note: extra.note?.trim() || null,
       tags: extra.tags ?? [],
+      topics: extra.topics ?? [],
     })
     .onConflictDoNothing()
     .returning();
@@ -152,8 +163,13 @@ export async function createSave(
   const link = input.url || (ai ? undefined : firstLink(input.text));
   const url = link ? canonicalUrl(link) : null;
   if (link && !url) throw new UserError("That link doesn't look right.");
-  // Your caption or notes, and tags, stay on your save.
-  const mine = { note: input.text?.slice(0, 2000), tags: input.tags };
+  const cats = await approvedCategories();
+  // Your caption or notes, tags and topics stay on your save.
+  const mine = {
+    note: input.text?.slice(0, 2000),
+    tags: input.tags,
+    topics: cleanTopics(input.topics ?? [], cats),
+  };
 
   if (url) {
     const known = await findItem(url);
@@ -165,7 +181,6 @@ export async function createSave(
 
   // Read the page itself (as typed: some sites only answer on "www.").
   const page = link ? await readPage(link) : null;
-  const cats = await approvedCategories();
 
   let described: { output: Extraction; extractor: string } | null = null;
   if (ai) {
@@ -193,8 +208,14 @@ export async function createSave(
     },
     extractor: "kepthive/page",
   };
+  // Weaker models sometimes leave these blank: the page's own fill them.
+  if (described && url) {
+    const fromPage = describeFromPage(url, page, input.text);
+    output.item.title = output.item.title.trim() || fromPage.title;
+    output.item.summary = output.item.summary.trim() || fromPage.summary;
+  }
   // Your choices win over the AI's.
-  if (input.category) output.item.category = input.category;
+  if (mine.topics.length) output.item.topics = mine.topics;
   if (!described && input.tags?.length) output.item.tags = input.tags;
 
   const mentioned = [];
@@ -299,6 +320,9 @@ export async function updateSave(userId: string, id: string, form: FormData) {
       status: parsed.data.status,
       note: parsed.data.note ?? null,
       tags: parseTags(parsed.data.tags),
+      ...(form.has("topic") && {
+        topics: cleanTopics(formTopics(form), await approvedCategories()),
+      }),
       // Empty moves it to the general library.
       ...(form.has("project") && {
         projectId: await projectIdFor(userId, form.get("project")),
@@ -366,8 +390,10 @@ export async function listSaves(userId: string, projectId?: string | null) {
         .orderBy(desc(extraction.createdAt))
     : [];
 
+  const topics = await topicsOf(ids);
   return saves.map((s) => ({
     ...s,
+    topics: topics.get(s.item.id) ?? [],
     // Newest first, so the first match is the latest summary.
     summary: summaries.find((x) => x.saveId === s.save.id)?.content ?? null,
     mentions: mentions

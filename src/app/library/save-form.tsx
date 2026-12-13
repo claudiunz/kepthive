@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { type CategoryTree, TopicPicker } from "@/components/topic-picker";
 import { type FormState, saveAction } from "../actions";
 
 type Project = { id: string; name: string };
-type Category = { slug: string; name: string };
 
-/** A single "paste a link" bar; notes, category, tags and the rest open on demand. */
+/** A single "paste a link" bar; notes, topics, tags and the rest open on demand. */
 export function SaveForm({
   projects,
   projectId,
@@ -15,14 +15,14 @@ export function SaveForm({
 }: {
   projects: Project[];
   projectId: string | null;
-  categories: (Category & { children: Category[] })[];
-  // Without AI, you pick the category and tags yourself.
+  categories: CategoryTree;
+  // Without AI, you pick the topics and tags yourself.
   ai: boolean;
 }) {
   const [state, action, pending] = useActionState(saveAction, {} as FormState);
   const v = state.values;
   // Keep the extras open when a failed save brought back what you typed in them.
-  const extras = Boolean(v?.text || v?.category || v?.tags);
+  const extras = Boolean(v?.text || v?.topic || v?.tags);
 
   return (
     <form action={action} className="card p-2">
@@ -43,7 +43,7 @@ export function SaveForm({
 
       <details open={extras} className="group px-3 pb-1">
         <summary className="muted cursor-pointer list-none py-1 hover:text-stone-700 dark:hover:text-neutral-200">
-          <span className="group-open:hidden">+ Notes, category, tags</span>
+          <span className="group-open:hidden">+ Notes, topics, tags</span>
           <span className="hidden group-open:inline">− Fewer options</span>
         </summary>
         <div className="space-y-2 pt-2">
@@ -59,24 +59,11 @@ export function SaveForm({
             className="input"
           />
           <div className="flex flex-wrap gap-2">
-            <select
-              name="category"
-              defaultValue={v?.category ?? ""}
-              aria-label="Category"
-              className="input w-auto"
-            >
-              <option value="">{ai ? "Category: AI picks" : "Category"}</option>
-              {categories.map((c) => (
-                <optgroup key={c.slug} label={c.name}>
-                  <option value={c.slug}>{c.name}</option>
-                  {c.children.map((child) => (
-                    <option key={child.slug} value={child.slug}>
-                      {child.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <TopicPicker
+              categories={categories}
+              value={v?.topic ? [v.topic] : []}
+              empty={ai ? "Topic: AI picks" : "Topic"}
+            />
             <input
               name="tags"
               defaultValue={v?.tags}
