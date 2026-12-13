@@ -56,6 +56,12 @@ Open http://localhost:3000.
 
 ## Self-hosting
 
+Your own Kepthive is your private library: your database, your AI provider,
+your server. The community is in one place, the hub at
+[kepthive.app](https://kepthive.app). Connect your account there in Settings
+to share publicly and sync your saves; there's no separate public directory per
+instance. See [docs/architecture.md](docs/architecture.md).
+
 ### Docker
 
 ```bash
@@ -108,6 +114,14 @@ run:
 CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="$DATABASE_URL" pnpm preview
 ```
 
+To deploy on every push to `main`, use the **Deploy** workflow
+(`.github/workflows/deploy.yml`). It applies database migrations, then builds
+and deploys. In the repository's **Settings →
+Environments**, create a `production` environment with three secrets:
+`CLOUDFLARE_API_TOKEN` (from the "Edit Cloudflare Workers" token template),
+`CLOUDFLARE_ACCOUNT_ID` (from `pnpm wrangler whoami`) and `DATABASE_URL`
+(your database's direct URL). Forks without these secrets can't deploy.
+
 [opennext]: https://opennext.js.org/cloudflare
 [neon]: https://neon.com
 [hyperdrive]: https://developers.cloudflare.com/hyperdrive/
@@ -115,13 +129,22 @@ CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="$DATABASE_URL" pnpm pr
 ## API
 
 The web app and the API share the same logic in `src/lib`. Authenticate with
-the session cookie, or with the token from the `set-auth-token` header returned
-by `POST /api/auth/sign-in/email` (`Authorization: Bearer <token>`).
+an API key from Settings, sent as `Authorization: Bearer kh_…`. Keys are stored
+only as a hash, shown once when created, and can be revoked at any time. The
+session cookie also works, as does the token from the `set-auth-token` header
+returned by `POST /api/auth/sign-in/email`.
+
+```sh
+curl -H "Authorization: Bearer $KEPTHIVE_KEY" -F url=https://example.com \
+  https://your-instance/api/saves
+```
 
 | Method | Path                    | Description                                                      |
 | ------ | ----------------------- | ---------------------------------------------------------------- |
 | `POST` | `/api/saves`            | Save anything. Multipart form: `url`, `text` and/or `image`, optional `project`, `category`, `tags` |
 | `GET`  | `/api/saves?project=`   | Your library: everything, `general`, or a project slug           |
+| `POST` | `/api/saves/import`     | Add or update saves as they are, with no AI. JSON: `{ "saves": [record, …] }`, up to 100 |
+| `GET`  | `/api/saves/import`     | Who the key belongs to                                           |
 | `GET`  | `/api/items?q=`         | Search items people shared publicly                              |
 | `GET`  | `/api/feed`             | Your Following feed                                              |
 | `GET`  | `/api/news/{category}`  | Public news for a category, e.g. `/api/news/tech/ai-tools`       |
@@ -189,5 +212,8 @@ Bug reports, ideas and pull requests are welcome. See
 [AGPL-3.0](LICENSE). You can use, change and self-host Kepthive freely. If you
 run a modified version as a service for others, you must share your changes
 under the same license.
+
+The license covers the code, not the name. See [TRADEMARKS.md](TRADEMARKS.md)
+for how you can use "Kepthive" and its logo.
 
 
