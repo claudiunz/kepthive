@@ -106,7 +106,8 @@ export function itemDetails(
 ) {
   return {
     type: thing.type,
-    title: thing.title.slice(0, 200),
+    // The AI sometimes names a mention with nothing: the site will do.
+    title: (thing.title.trim() || domainOf(url)).slice(0, 200),
     summary: thing.summary.slice(0, 500),
     imageUrl: page?.imageUrl,
     authors: (thing.authors.length
