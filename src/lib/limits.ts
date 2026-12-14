@@ -59,12 +59,9 @@ async function limitFor(userId: string, action: Action) {
   return Math.max(1, Math.floor((limit * percent) / 100));
 }
 
-/**
- * Records that an account does something, or throws a LimitError if that
- * would take it over its limit. amount: e.g. how many saves are synced.
- */
-export async function use(userId: string, action: Action, amount = 1) {
-  if (!enabled()) return;
+/** How much more an account may do now: Infinity when limits are off. */
+export async function allowance(userId: string, action: Action) {
+  if (!enabled()) return Number.POSITIVE_INFINITY;
   const limit = await limitFor(userId, action);
   const since = new Date(Date.now() - ACTIONS[action].window);
   const [{ used }] = await db
@@ -77,7 +74,18 @@ export async function use(userId: string, action: Action, amount = 1) {
         gt(usage.createdAt, since),
       ),
     );
-  if (used + amount > limit) throw new LimitError(MESSAGES[action]);
+  return Math.max(0, limit - used);
+}
+
+/**
+ * Records that an account does something, or throws a LimitError if that
+ * would take it over its limit. amount: e.g. how many saves are synced.
+ */
+export async function use(userId: string, action: Action, amount = 1) {
+  if (!enabled()) return;
+  if ((await allowance(userId, action)) < amount) {
+    throw new LimitError(MESSAGES[action]);
+  }
 
   await db.insert(usage).values({ userId, action, amount });
   // Now and then, forget what's older than any limit.

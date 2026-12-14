@@ -10,6 +10,7 @@ import { getSyncTarget, hubUrl, unsynced } from "@/lib/sync";
 import { disconnectSyncAction, revokeApiKeyAction } from "../actions";
 import { ApiKeyForm } from "./api-key-form";
 import { ConnectForm } from "./connect-form";
+import { ImportForm } from "./import-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -152,6 +153,15 @@ async function Settings() {
   return (
     <div className="space-y-6">
       <Ai instructions={user.instructions ?? null} />
+      <section className="card space-y-3">
+        <h2 className="font-medium">Import</h2>
+        <p className="muted">
+          Bring your links from a browser or another app. Export your bookmarks
+          as HTML, or Pocket, Raindrop or Karakeep as CSV, HTML or JSON. Folders
+          become projects, and links you already saved are skipped.
+        </p>
+        <ImportForm />
+      </section>
       <ApiKeys userId={user.id} />
       <Sync userId={user.id} />
     </div>

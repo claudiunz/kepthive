@@ -1,11 +1,22 @@
-import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 import { after } from "next/server";
 import { db } from "@/db";
-import { item, itemTopic } from "@/db/schema";
+import { item, itemTopic, save } from "@/db/schema";
 import { aiEnabled, extract } from "./ai";
 import { approvedCategories, resolveTopics, setItemTopics } from "./categories";
 import { describeFromPage } from "./describe";
-import { use } from "./limits";
+import { LimitError, use } from "./limits";
 import { readPage } from "./pages";
 import { itemDetails } from "./saves";
 import { canonicalUrl, domainOf } from "./urls";
@@ -65,8 +76,12 @@ export async function itemForLink(link: string, userId?: string) {
 /**
  * Describes a placeholder from its page, with this instance's own AI and
  * neutral prompt. context: what the person sharing it wrote, if public.
+ * Returns whether it was described.
  */
-export async function describeItem(id: string, context?: string) {
+export async function describeItem(
+  id: string,
+  context?: string,
+): Promise<boolean> {
   // Claim it, so two requests don't describe the same item at once.
   const [claimed] = await db
     .update(item)
@@ -79,7 +94,7 @@ export async function describeItem(id: string, context?: string) {
       ),
     )
     .returning();
-  if (!claimed) return;
+  if (!claimed) return false;
 
   const page = await readPage(claimed.url);
   const cats = await approvedCategories();
@@ -97,11 +112,11 @@ export async function describeItem(id: string, context?: string) {
       };
     } catch (error) {
       // Without the page or the AI, try again later.
-      if (!page) return;
+      if (!page) return false;
       console.error("AI failed, describing from the page instead", error);
     }
   } else if (!page) {
-    return;
+    return false;
   }
 
   const topics = resolveTopics(thing.topics, cats);
@@ -115,6 +130,7 @@ export async function describeItem(id: string, context?: string) {
     .where(eq(item.id, id));
   await db.delete(itemTopic).where(eq(itemTopic.itemId, id));
   await setItemTopics(id, topics);
+  return true;
 }
 
 /**
@@ -144,4 +160,98 @@ export function describeLater(first?: { id: string; context?: string }) {
       console.error("Describing placeholders failed", error);
     }
   });
+}
+
+/**
+ * Placeholders for many links at once, e.g. from an imported file. A title
+ * from the file is shown until it's described. Returns each link's item id.
+ */
+export async function placeholdersFor(
+  links: { url: string; title?: string }[],
+) {
+  const ids = new Map<string, string>();
+  if (!links.length) return ids;
+  const cats = await approvedCategories();
+  const [other] = resolveTopics(["other"], cats);
+  const created = await db
+    .insert(item)
+    .values(
+      links.map(({ url, title }) => {
+        const { hostname, pathname } = new URL(url);
+        return {
+          url,
+          domain: domainOf(url),
+          type: "other" as const,
+          title: (
+            title?.trim() || `${hostname}${pathname}`.replace(/\/$/, "")
+          ).slice(0, 200),
+          summary: "",
+          categoryId: other,
+          describedAt: null,
+        };
+      }),
+    )
+    .onConflictDoNothing({ target: item.url })
+    .returning({ id: item.id });
+  if (created.length) {
+    await db
+      .insert(itemTopic)
+      .values(created.map(({ id }) => ({ itemId: id, categoryId: other })))
+      .onConflictDoNothing();
+  }
+  const found = await db
+    .select({ id: item.id, url: item.url })
+    .from(item)
+    .where(
+      inArray(
+        item.url,
+        links.map((l) => l.url),
+      ),
+    );
+  for (const { id, url } of found) ids.set(url, id);
+  return ids;
+}
+
+/** Placeholders in someone's library that can be tried now. */
+function waitingFor(userId: string) {
+  return and(
+    isNull(item.describedAt),
+    or(isNull(item.describeTriedAt), lt(item.describeTriedAt, RETRY_AFTER)),
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(save)
+        .where(and(eq(save.itemId, item.id), eq(save.userId, userId))),
+    ),
+  );
+}
+
+/**
+ * Describes a few placeholders in someone's library now, e.g. while the
+ * import page is open. Each counts towards their new-links limit.
+ */
+export async function describeSome(userId: string, max = 3) {
+  const next = await db
+    .select({ id: item.id })
+    .from(item)
+    .where(waitingFor(userId))
+    .orderBy(asc(item.createdAt))
+    .limit(max);
+  let described = 0;
+  let limited: string | null = null;
+  for (const { id } of next) {
+    try {
+      await use(userId, "describe");
+    } catch (error) {
+      if (!(error instanceof LimitError)) throw error;
+      limited = error.message;
+      break;
+    }
+    if (await describeItem(id)) described++;
+  }
+  const [{ left }] = await db
+    .select({ left: count() })
+    .from(item)
+    .where(waitingFor(userId));
+  return { described, left, limited };
 }

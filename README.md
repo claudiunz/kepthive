@@ -150,6 +150,8 @@ curl -H "Authorization: Bearer $KEPTHIVE_KEY" -F url=https://example.com \
 | `GET`  | `/api/saves?project=`   | Your library: everything, `general`, or a project slug           |
 | `POST` | `/api/saves/import`     | Add or update saves as they are, with no AI. JSON: `{ "saves": [record, …] }`, up to 100 |
 | `GET`  | `/api/saves/import`     | Who the key belongs to                                           |
+| `POST` | `/api/imports`          | Import a file of links: browser bookmarks (HTML), or a Pocket, Raindrop or Karakeep export. Multipart: `file`, up to 10 MB and 5,000 links |
+| `POST` | `/api/imports/describe` | Describe a few imported links now. Returns `{ described, left, limited }` |
 | `GET`  | `/api/items?q=`         | Search items people shared publicly                              |
 | `POST` | `/api/related`          | What people shared alongside some links: `{ urls: [...] }`       |
 | `GET`  | `/api/feed`             | Your Following feed                                              |

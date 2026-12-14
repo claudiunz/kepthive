@@ -100,7 +100,7 @@ export function toRecord({
   };
 }
 
-async function projectFor(userId: string, name: string) {
+export async function projectFor(userId: string, name: string) {
   const slug = slugify(name);
   if (!slug) return null;
   await db.insert(project).values({ userId, slug, name }).onConflictDoNothing();
