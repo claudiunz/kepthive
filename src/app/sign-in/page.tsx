@@ -2,7 +2,6 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { LogoMark } from "@/components/logo";
 import { captchaSiteKey } from "@/lib/captcha";
-import { localPath } from "@/lib/utils";
 import { SignIn } from "./auth-form";
 
 // The captcha key is read when the page is served, not when it's built.
@@ -12,7 +11,7 @@ async function Form({ searchParams }: PageProps<"/sign-in">) {
   return (
     <SignIn
       captchaKey={captchaSiteKey()}
-      next={localPath(next, "") || undefined}
+      next={typeof next === "string" ? next : undefined}
     />
   );
 }

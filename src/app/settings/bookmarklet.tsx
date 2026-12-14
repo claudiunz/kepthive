@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { isPlainHost } from "@/lib/urls";
 
 /**
  * The bookmarklet: opens /save in a small window with the page's link, title
@@ -9,14 +8,7 @@ import { isPlainHost } from "@/lib/urls";
  * goes to /save.
  */
 export function bookmarkletCode(origin: string) {
-  // Only a plain web address goes into the code: letters, digits, dots,
-  // dashes and a port, so there's nothing for a script to hide in.
-  const site = new URL(origin);
-  if (!/^https?:$/.test(site.protocol) || !isPlainHost(site.host)) {
-    throw new Error("The bookmarklet needs a plain http or https address.");
-  }
-  const target = JSON.stringify(`${site.origin}/save?`);
-  const script = `(()=>{const q=new URLSearchParams({url:location.href,title:document.title,text:String(getSelection()).slice(0,2000)});const u=${target}+q;window.open(u,"kepthive","width=520,height=640")||(location.href=u)})()`;
+  const script = `(()=>{const q=new URLSearchParams({url:location.href,title:document.title,text:String(getSelection()).slice(0,2000)});const u=${JSON.stringify(`${origin}/save?`)}+q;window.open(u,"kepthive","width=520,height=640")||(location.href=u)})()`;
   return `javascript:${encodeURIComponent(script)}`;
 }
 
