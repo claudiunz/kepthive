@@ -1,0 +1,50 @@
+name: CI
+
+# Runs on every pull request, and on main after a merge. The `check` job is
+# required by the main branch rule, so keep its name. It needs no secrets,
+# so it runs the same on forks.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint and format
+        run: pnpm lint
+
+      - name: Types
+        run: pnpm typecheck
+
+      # Fails when src/db/schema.ts changed but the migration wasn't
+      # generated and committed. Generating needs no database.
+      - name: Migrations match the schema
+        run: |
+          pnpm db:generate
+          if [ -n "$(git status --porcelain -- drizzle)" ]; then
+            git status --short -- drizzle
+            echo "::error::The schema changed without a migration. Run pnpm db:generate and commit the files in drizzle/."
+            exit 1
+          fi
+
+      - name: Build
+        run: pnpm build
