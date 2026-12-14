@@ -91,3 +91,8 @@ export function doiOf(input: string) {
   const match = input.match(/\b(10\.\d{4,9}\/[^\s"<>]+)/);
   return match ? match[1].replace(/[.,;]$/, "").toLowerCase() : null;
 }
+
+/** A host name or IP address, with an optional port, and nothing else. */
+export function isPlainHost(host: string) {
+  return /^([a-z0-9-]+(\.[a-z0-9-]+)*|\[[0-9a-f:.]+\])(:\d{1,5})?$/i.test(host);
+}

@@ -8,6 +8,7 @@ import { aiEnabled } from "@/lib/ai";
 import { listApiKeys } from "@/lib/api-keys";
 import { getUser } from "@/lib/auth";
 import { getSyncTarget, hubUrl, unsynced } from "@/lib/sync";
+import { isPlainHost } from "@/lib/urls";
 import { disconnectSyncAction, revokeApiKeyAction } from "../actions";
 import { ApiKeyForm } from "./api-key-form";
 import { Bookmarklet } from "./bookmarklet";
@@ -149,16 +150,24 @@ function Ai({ instructions }: { instructions: string | null }) {
 }
 
 /** This site's public address, for links that work from other sites. */
+/** This site's address: from BETTER_AUTH_URL, or else the request's own. */
 async function siteOrigin() {
   const configured = process.env.BETTER_AUTH_URL;
   if (configured) return new URL(configured).origin;
   const from = await headers();
   const host = from.get("x-forwarded-host") ?? from.get("host");
-  const proto = from.get("x-forwarded-proto") ?? "https";
-  return `${proto}://${host}`;
+  const proto = from.get("x-forwarded-proto") === "http" ? "http" : "https";
+  try {
+    const site = new URL(`${proto}://${host}`);
+    // Headers can say anything: keep only a bare host, nothing tacked on.
+    return host && isPlainHost(host) ? site.origin : null;
+  } catch {
+    return null;
+  }
 }
 
 async function SaveAnywhere() {
+  const origin = await siteOrigin();
   return (
     <section className="card space-y-3">
       <h2 className="font-medium">Save from anywhere</h2>
@@ -167,7 +176,13 @@ async function SaveAnywhere() {
         to save the page to your library. Select some text first to add it as a
         note.
       </p>
-      <Bookmarklet origin={await siteOrigin()} />
+      {origin ? (
+        <Bookmarklet origin={origin} />
+      ) : (
+        <p className="muted text-sm">
+          Set BETTER_AUTH_URL to this site's address to get the button.
+        </p>
+      )}
       <p className="muted text-sm">
         Can't see the bookmarks bar? Press Ctrl+Shift+B, or ⌘+Shift+B on a Mac.
       </p>
