@@ -40,25 +40,31 @@ async function Results({ query }: { query: string }) {
 function HubPanel({ hub }: { hub: string }) {
   const host = new URL(hub).host;
   return (
-    <div className="card space-y-3 p-6">
-      <p className="font-medium">
-        This is your own Kepthive. The community lives at {host}.
-      </p>
-      <p className="muted">
-        Your library stays here. What you share publicly, and what others keep,
-        review and recommend, is at {host}. Connect your account there in
-        Settings to sync your saves and share.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <a href={hub} className="button">
-          Open {host} ↗
-        </a>
-        <Link href="/library" className="button-outline">
-          Your library
-        </Link>
-        <Link href="/settings" className="button-outline">
-          Connect
-        </Link>
+    <div className="border-[1.5px] border-ink bg-card shadow-[6px_6px_0_var(--kh-ink)]">
+      <div className="flex items-center justify-between border-b-[1.5px] border-ink bg-honey px-5 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[#17140f]">
+        <span>Self-hosted instance</span>
+        <span>Connected to {host}</span>
+      </div>
+      <div className="space-y-4 p-6">
+        <p className="font-serif text-3xl leading-tight">
+          This is your own Kepthive. The commons lives at {host}.
+        </p>
+        <p className="text-ink-2">
+          Your library stays here. What you share publicly, and what others
+          keep, review and recommend, is at {host}. Connect your account there
+          in Settings to sync your saves and share.
+        </p>
+        <div className="flex flex-wrap gap-3 pt-1">
+          <a href={hub} className="button">
+            Open {host} ↗
+          </a>
+          <Link href="/library" className="button-outline">
+            Your library
+          </Link>
+          <Link href="/settings" className="button-outline">
+            Connect
+          </Link>
+        </div>
       </div>
     </div>
   );
@@ -75,15 +81,24 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
 
   return (
     <>
-      <form className="mb-8">
+      <form className="mb-10 flex max-w-2xl border-[1.5px] border-ink bg-card shadow-[6px_6px_0_var(--kh-ink)]">
+        <span className="label hidden items-center border-r-[1.5px] border-dashed border-rule px-4 sm:flex">
+          Search
+        </span>
         <input
           name="q"
           type="search"
           defaultValue={query}
-          placeholder="Search what people kept, e.g. video editing"
+          placeholder="What people kept, e.g. video editing"
           aria-label="Search"
-          className="input py-3 text-base"
+          className="min-w-0 flex-1 bg-transparent px-4 py-4 text-base outline-none placeholder:text-ink-3"
         />
+        <button
+          type="submit"
+          className="border-l-[1.5px] border-ink bg-stamp px-5 font-mono text-xs uppercase tracking-[0.08em] text-white"
+        >
+          Find
+        </button>
       </form>
 
       {query ? (
@@ -91,16 +106,16 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
       ) : (
         <>
           {user && (
-            <nav className="mb-4 inline-flex gap-1 rounded-lg bg-stone-100 p-1 dark:bg-neutral-900">
+            <nav className="mb-6 flex gap-6 border-b border-rule">
               <Link
                 href="/"
-                className={`nav-item ${following ? "nav-item-active bg-white dark:bg-neutral-800" : ""}`}
+                className={`masthead-link -mb-px ${following ? "masthead-link-active" : ""}`}
               >
                 Following
               </Link>
               <Link
                 href="/?tab=latest"
-                className={`nav-item ${following ? "" : "nav-item-active bg-white dark:bg-neutral-800"}`}
+                className={`masthead-link -mb-px ${following ? "" : "masthead-link-active"}`}
               >
                 Latest
               </Link>
@@ -122,23 +137,87 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   );
 }
 
+const PRINCIPLES = [
+  {
+    no: "01",
+    title: "Save from anywhere",
+    body: "A link, a caption or a screenshot. Kepthive reads the page and files it.",
+  },
+  {
+    no: "02",
+    title: "One page per thing",
+    body: "Five reels about the same tool become one item with five reviews.",
+  },
+  {
+    no: "03",
+    title: "See what others kept",
+    body: "What people tried, kept or dropped, and why.",
+  },
+];
+
+/** Three specimen cards, fanned out like they were just pulled from a drawer. */
+function Specimens() {
+  const tilt = [
+    "rotate-[3deg] translate-x-14",
+    "-rotate-[2deg]",
+    "rotate-[1.5deg] translate-x-8",
+  ];
+  return (
+    <div aria-hidden="true" className="relative hidden lg:block">
+      <div className="flex flex-col gap-0 pt-2">
+        {PRINCIPLES.map((p, i) => (
+          <div
+            key={p.no}
+            className={`relative -mb-3 w-80 border-[1.5px] border-ink bg-card p-5 shadow-[0_18px_30px_-18px_rgb(23_20_15/0.45)] ${tilt[i]}`}
+          >
+            <div className="label flex justify-between border-b border-dashed border-rule pb-2.5">
+              <span>Nº KH-{p.no}</span>
+              <span>Principle</span>
+            </div>
+            <p className="mt-3 font-serif text-[26px] leading-[1.05]">
+              {p.title}
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-2">{p.body}</p>
+            {i === 1 && (
+              <span className="stamp absolute -top-3 right-4 bg-card text-sm">
+                Kept
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Page({ searchParams }: PageProps<"/">) {
   return (
-    <>
-      <section className="py-10">
-        <h1 className="text-4xl font-semibold tracking-tight">
-          Everything you kept,
-          <br />
-          in <span className="text-accent">one hive</span>.
-        </h1>
-        <p className="mt-3 max-w-xl text-stone-600 dark:text-neutral-400">
-          Save posts, pages and tools from anywhere. Follow people and topics to
-          see what they keep.
-        </p>
+    <div className="wide">
+      <section className="grid gap-12 pb-14 lg:grid-cols-[1.3fr_1fr]">
+        <div>
+          <p className="label flex items-center gap-4">
+            <span className="h-[1.5px] w-10 bg-ink" />
+            The commons of things worth keeping
+          </p>
+          <h1 className="mt-6 text-6xl leading-[0.92] tracking-[-0.035em] sm:text-8xl">
+            What people
+            <br />
+            actually <span className="highlight">kept</span>
+            <span className="text-stamp">.</span>
+          </h1>
+          <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink-2">
+            Not what was liked, or saved and forgotten. What people tried, kept
+            or dropped, and why. Save posts, pages and tools from anywhere, and
+            follow people and drawers to see what they keep.
+          </p>
+        </div>
+        <Specimens />
       </section>
-      <Suspense fallback={<p className="muted">Loading…</p>}>
-        <Home searchParams={searchParams} />
-      </Suspense>
-    </>
+      <div className="max-w-3xl">
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <Home searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </div>
   );
 }

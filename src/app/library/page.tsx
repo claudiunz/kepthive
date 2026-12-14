@@ -68,6 +68,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
   return (
     <div className="wide grid gap-8 lg:grid-cols-[13rem_1fr]">
       <aside className="lg:sticky lg:top-6 lg:self-start">
+        <p className="label mb-3 hidden px-3 lg:block">Your shelves</p>
         <nav className="-mx-1 flex gap-1 overflow-x-auto pb-1 lg:mx-0 lg:flex-col lg:overflow-visible">
           <NavItem href="/library" active={!slug}>
             General
@@ -115,9 +116,12 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
       </aside>
 
       <section className="min-w-0">
-        <header className="mb-4 flex flex-wrap items-start justify-between gap-2">
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-2 border-b-[1.5px] border-ink pb-5">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <p className="label text-stamp">
+              {current ? "Project" : "Library"} · {saves.length} kept
+            </p>
+            <h1 className="mt-2 text-5xl tracking-[-0.03em]">
               {title}
               {current?.archivedAt && (
                 <span className="muted font-normal"> · archived</span>
@@ -185,15 +189,15 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
         )}
 
         {saves.length === 0 ? (
-          <div className="mt-10 rounded-xl border border-dashed border-stone-300 p-10 text-center dark:border-neutral-800">
-            <p className="font-medium">Nothing kept here yet</p>
+          <div className="mt-10 border-[1.5px] border-dashed border-ink-3 p-10 text-center">
+            <p className="font-serif text-2xl">Nothing kept here yet</p>
             <p className="muted mt-1">
               Paste a link above: a post, an article, a paper, a repo or a
               video.
             </p>
           </div>
         ) : (
-          <ul className="mt-6 space-y-3">
+          <ul className="mt-6 space-y-5">
             {saves.map((row) => (
               <SaveCard
                 key={row.save.id}

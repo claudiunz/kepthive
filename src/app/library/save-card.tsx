@@ -13,6 +13,14 @@ import {
   updateSaveAction,
 } from "../actions";
 
+// Statuses are rubber stamps: red for kept, moss for done, faded for the rest.
+const STAMP_STYLES: Record<Row["save"]["status"], string> = {
+  kept: "",
+  done: "rotate-3 border-moss text-moss",
+  later: "-rotate-2 border-ink-3 text-ink-3",
+  dropped: "rotate-2 border-ink-3 text-ink-3 line-through",
+};
+
 type Row = Awaited<ReturnType<typeof listSaves>>[number];
 type Project = { id: string; name: string };
 
@@ -47,12 +55,12 @@ export function SaveCard({
           <div className="flex items-start justify-between gap-3">
             <Link
               href={`/items/${item.id}`}
-              className="font-medium leading-snug hover:underline"
+              className="font-serif text-[22px] leading-[1.1] hover:underline"
             >
               {item.title}
             </Link>
             <span
-              className={`pill shrink-0 ${save.status === "kept" ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" : ""}`}
+              className={`stamp mt-1 shrink-0 ${STAMP_STYLES[save.status]}`}
             >
               {STATUS_LABELS[save.status]}
             </span>
@@ -60,7 +68,7 @@ export function SaveCard({
           <p className="mt-1 line-clamp-2 text-sm text-stone-600 dark:text-neutral-300">
             {item.summary}
           </p>
-          <p className="muted mt-1 truncate text-xs">{meta.join(" · ")}</p>
+          <p className="label mt-1.5 truncate">{meta.join(" · ")}</p>
           <TopicList topics={topics} />
           {(save.tags.length > 0 || save.note) && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -70,7 +78,7 @@ export function SaveCard({
                 </span>
               ))}
               {save.note && (
-                <span className="muted truncate text-xs italic">
+                <span className="truncate border-l-[3px] border-honey bg-honey-soft px-2 py-1 text-xs italic">
                   {save.note}
                 </span>
               )}
@@ -114,7 +122,7 @@ export function SaveCard({
         </details>
       )}
 
-      <div className="mt-3 flex items-center gap-4 border-t border-stone-100 pt-3 text-sm dark:border-neutral-800">
+      <div className="mt-3 flex items-center gap-4 border-t border-dashed border-rule pt-3 text-sm">
         <details className="group w-full">
           <summary className="flex cursor-pointer list-none items-center gap-4">
             <span className="muted hover:text-stone-900 dark:hover:text-neutral-100">

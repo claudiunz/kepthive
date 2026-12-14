@@ -8,7 +8,7 @@ export function Thumb({
   domain: string;
   className?: string;
 }) {
-  const box = `${className} shrink-0 overflow-hidden rounded-lg bg-stone-100 dark:bg-neutral-800`;
+  const box = `${className} shrink-0 overflow-hidden border border-ink bg-paper-2`;
 
   if (imageUrl)
     return (
@@ -26,7 +26,7 @@ export function Thumb({
   return (
     <div
       aria-hidden="true"
-      className={`${box} flex items-center justify-center text-lg font-semibold uppercase text-stone-400 dark:text-neutral-500`}
+      className={`${box} flex items-center justify-center font-serif text-2xl uppercase text-ink-3`}
     >
       {domain.replace(/^www\./, "").charAt(0)}
     </div>

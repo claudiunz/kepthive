@@ -20,7 +20,7 @@ export function Feed({
   if (entries.length === 0)
     return (
       empty && (
-        <p className="muted rounded-xl border border-dashed border-stone-300 p-8 text-center dark:border-neutral-800">
+        <p className="muted border-[1.5px] border-dashed border-ink-3 p-8 text-center">
           {empty}
         </p>
       )
@@ -40,18 +40,20 @@ export function Feed({
               </Link>{" "}
               {KIND_LABELS[c.kind]}
               {c.rating && (
-                <span className="text-accent"> {"★".repeat(c.rating)}</span>
+                <span className="text-honey"> {"★".repeat(c.rating)}</span>
               )}
             </p>
 
             {showItem && (
               <Link
                 href={`/items/${item.id}`}
-                className="mt-3 flex gap-4 rounded-lg border border-stone-200 p-3 transition-colors hover:border-stone-400 dark:border-neutral-800 dark:hover:border-neutral-600"
+                className="mt-3 flex gap-4 border border-rule bg-paper p-3 transition-colors hover:border-ink"
               >
                 <Thumb imageUrl={item.imageUrl} domain={item.domain} />
                 <div className="min-w-0">
-                  <p className="font-medium leading-snug">{item.title}</p>
+                  <p className="font-serif text-xl leading-[1.1]">
+                    {item.title}
+                  </p>
                   <p className="mt-1 line-clamp-2 text-sm text-stone-600 dark:text-neutral-300">
                     {item.summary}
                   </p>
