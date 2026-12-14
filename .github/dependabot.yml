@@ -1,5 +1,10 @@
 # Weekly, grouped dependency updates, so there are few pull requests to review.
-# Security updates are separate and arrive as soon as a fix is published.
+# Security updates are separate: they arrive as soon as a fix is published,
+# major versions included, because the ignore rules below only apply to
+# routine updates.
+#
+# Major versions are upgraded by hand, in their own pull request, after
+# checking the release notes.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -8,6 +13,13 @@ updates:
     groups:
       dependencies: { patterns: ["*"], update-types: [minor, patch] }
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # Types follow the Node version the app runs on (24, as in CI and the Dockerfile).
+      # Move this with them.
+      - dependency-name: "@types/node"
+        versions: [">=25"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -15,6 +27,10 @@ updates:
     groups:
       actions: { patterns: ["*"] }
 
+  # The Node image moves with CI, by hand.
   - package-ecosystem: docker
     directory: /
     schedule: { interval: monthly }
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
