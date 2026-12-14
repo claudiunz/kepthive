@@ -3,14 +3,14 @@
 Kepthive has two sides with separate jobs. Keep them apart: a change to one
 should never make the other harder to use.
 
-| | Your library | The commons |
-| --- | --- | --- |
-| **For** | Saving what you visit and research, finding it again, organising it per project | A shared map of what real people actually use and recommend, for anything on the internet |
-| **Where** | Any instance: kepthive.app or self-hosted | Only on kepthive.app |
-| **Organised by** | You: projects, tags, notes, status. No curation, no approval | Curated topics owned by the hub, set by the AI and by what people share |
-| **Search** | Your saves, notes and summaries | Public items, ranked by real use: how many people kept, picked and reviewed them |
-| **Grows through** | Integrations: save from any platform, import from other tools, export anywhere | Sharing: picks, reviews, tips and guides |
-| **Visible to** | Only you | Everyone |
+|                   | Your library                                                                    | The commons                                                                               |
+| ----------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **For**           | Saving what you visit and research, finding it again, organising it per project | A shared map of what real people actually use and recommend, for anything on the internet |
+| **Where**         | Any instance: kepthive.app or self-hosted                                       | Only on kepthive.app                                                                      |
+| **Organised by**  | You: projects, tags, notes, status. No curation, no approval                    | Curated topics owned by the hub, set by the AI and by what people share                   |
+| **Search**        | Your saves, notes and summaries                                                 | Public items, ranked by real use: how many people kept, picked and reviewed them          |
+| **Grows through** | Integrations: save from any platform, import from other tools, export anywhere  | Sharing: picks, reviews, tips and guides                                                  |
+| **Visible to**    | Only you                                                                        | Everyone                                                                                  |
 
 **The commons is what makes the library more useful.** When you save
 something, Kepthive shows what the community kept alongside it: other tools for
@@ -40,7 +40,7 @@ not stored). Anything in the list can be saved into the project in one click.
 
 ### Topics belong to the commons
 
-An item's public topics (up to 3, e.g. *AI* and *Design* for an AI design tool)
+An item's public topics (up to 3, e.g. _AI_ and _Design_ for an AI design tool)
 are set by the AI when the hub first sees it, and by the topics people suggest
 when they share it. One person's choice never decides alone. In your library
 you organise things your own way instead, with projects and tags.
@@ -81,9 +81,9 @@ home page points to the hub, and sharing publicly asks you to connect first.
 
 ## What is shared
 
-| Sent to the hub                                | Stays on your instance           |
-| ---------------------------------------------- | -------------------------------- |
-| What you share publicly: picks, reviews, tips and guides, with the item's link | Your AI keys and database |
+| Sent to the hub                                                                      | Stays on your instance                   |
+| ------------------------------------------------------------------------------------ | ---------------------------------------- |
+| What you share publicly: picks, reviews, tips and guides, with the item's link       | Your AI keys and database                |
 | Your saves, only when you sync them: status, note, tags, project and private summary | Saves you don't sync, source screenshots |
 
 ## Hub API
@@ -91,15 +91,15 @@ home page points to the hub, and sharing publicly asks you to connect first.
 An API key authenticates as your kepthive.app user, so a share from an
 instance is stored exactly like one made on kepthive.app.
 
-| Method   | Path                      | Description                                        |
-| -------- | ------------------------- | -------------------------------------------------- |
-| `POST`   | `/api/contributions`      | Share a pick, review, tip or guide on a link       |
-| `DELETE` | `/api/contributions/{id}` | Delete a share                                     |
-| `POST`   | `/api/saves/import`       | Sync saves, as they are                            |
-| `GET`    | `/api/saves/import`       | Check a key: who it belongs to                     |
-| `GET`    | `/api/items?q=`           | Search public items                                |
-| `POST`   | `/api/related`            | What people shared alongside some links (public)   |
-| `GET`    | `/api/news/{category}`    | Public news for a category                         |
+| Method   | Path                      | Description                                      |
+| -------- | ------------------------- | ------------------------------------------------ |
+| `POST`   | `/api/contributions`      | Share a pick, review, tip or guide on a link     |
+| `DELETE` | `/api/contributions/{id}` | Delete a share                                   |
+| `POST`   | `/api/saves/import`       | Sync saves, as they are                          |
+| `GET`    | `/api/saves/import`       | Check a key: who it belongs to                   |
+| `GET`    | `/api/items?q=`           | Search public items                              |
+| `POST`   | `/api/related`            | What people shared alongside some links (public) |
+| `GET`    | `/api/news/{category}`    | Public news for a category                       |
 
 The instance keeps a copy of each share with its hub id, so you can see and
 delete it from your instance. Picks and reviews are one per user per item, so
@@ -156,12 +156,12 @@ adding, replacing or removing one doesn't touch the rest of the app.
 
 Planned adapters, roughly in order:
 
-| Adapter          | What it gives you                                                      |
-| ---------------- | ---------------------------------------------------------------------- |
-| Markdown export  | Your saves as a folder of `.md` files: an LLM-readable knowledge base or agent memory, also usable in Obsidian |
-| MCP server       | Claude, ChatGPT and agents can search and save to your Kepthive       |
-| Feeds            | RSS / JSON feed of a public collection                                 |
-| Webhooks         | Notify other apps (Zapier, n8n, your scripts) when you save something  |
+| Adapter         | What it gives you                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| Markdown export | Your saves as a folder of `.md` files: an LLM-readable knowledge base or agent memory, also usable in Obsidian |
+| MCP server      | Claude, ChatGPT and agents can search and save to your Kepthive                                                |
+| Feeds           | RSS / JSON feed of a public collection                                                                         |
+| Webhooks        | Notify other apps (Zapier, n8n, your scripts) when you save something                                          |
 
 Other agent protocols can be added the same way as they appear.
 

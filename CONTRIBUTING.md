@@ -15,9 +15,9 @@ Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 ## How features get picked
 
 1. Anyone posts an idea in **Discussions → Ideas**.
-2. People **upvote** the ideas they want. Sort by *Top* to see the most wanted.
+2. People **upvote** the ideas they want. Sort by _Top_ to see the most wanted.
 3. Each month, the most wanted ideas that fit Kepthive move to the public
-   **[Roadmap](../../projects)** board as issues: *Next*, *In progress*, *Done*.
+   **[Roadmap](../../projects)** board as issues: _Next_, _In progress_, _Done_.
 4. Issues labelled `good first issue` or `help wanted` are open for
    contributors to pick up. Comment on one before starting, so two people
    don't build the same thing.
@@ -42,13 +42,13 @@ Every change, the maintainer's included, goes through a pull request:
 
 Short, with a prefix for the kind of change:
 
-| Prefix      | For                               | Example                    |
-| ----------- | --------------------------------- | -------------------------- |
-| `feature/`  | Something new for users           | `feature/bookmarklet`      |
-| `fix/`      | A bug                             | `fix/duplicate-youtube`    |
-| `design/`   | Look and feel                     | `design/archive-identity`  |
-| `docs/`     | Documentation only                | `docs/self-hosting`        |
-| `chore/`    | Tooling, dependencies, clean-ups  | `chore/biome-2-5`          |
+| Prefix     | For                              | Example                   |
+| ---------- | -------------------------------- | ------------------------- |
+| `feature/` | Something new for users          | `feature/bookmarklet`     |
+| `fix/`     | A bug                            | `fix/duplicate-youtube`   |
+| `design/`  | Look and feel                    | `design/archive-identity` |
+| `docs/`    | Documentation only               | `docs/self-hosting`       |
+| `chore/`   | Tooling, dependencies, clean-ups | `chore/biome-2-5`         |
 
 ### Pull request titles
 
@@ -56,9 +56,9 @@ The title becomes the commit message on `main`, so write it for someone
 reading the history a year from now: one sentence on what changes and, if it
 isn't obvious, why. No prefix like `feat:`.
 
-- Good: *Import bookmarks and Pocket, Raindrop and Karakeep exports*
-- Good: *Keep products from the same shop as separate items*
-- Not: *fix bug*, *updates*, *feat: overhaul styles*
+- Good: _Import bookmarks and Pocket, Raindrop and Karakeep exports_
+- Good: _Keep products from the same shop as separate items_
+- Not: _fix bug_, _updates_, _feat: overhaul styles_
 
 ### Keep pull requests small
 

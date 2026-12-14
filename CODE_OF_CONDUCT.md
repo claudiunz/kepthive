@@ -16,7 +16,7 @@ In short:
 
 If someone breaks these rules, email **conduct@kepthive.app**. Only the
 maintainers read it, and reports are kept private. You can also use GitHub's
-*Report content* option on any comment.
+_Report content_ option on any comment.
 
 Maintainers can edit or remove comments, lock conversations, and block people
 from the project, following the covenant's

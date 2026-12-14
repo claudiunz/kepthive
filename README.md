@@ -147,19 +147,19 @@ curl -H "Authorization: Bearer $KEPTHIVE_KEY" -F url=https://example.com \
   https://your-instance/api/saves
 ```
 
-| Method | Path                    | Description                                                      |
-| ------ | ----------------------- | ---------------------------------------------------------------- |
-| `POST` | `/api/saves`            | Save anything. Multipart form: `url`, `text` and/or `image`, optional `project`, `category`, `tags` |
-| `GET`  | `/api/saves?project=`   | Your library: everything, `general`, or a project slug           |
-| `POST` | `/api/saves/import`     | Add or update saves as they are, with no AI. JSON: `{ "saves": [record, …] }`, up to 100 |
-| `GET`  | `/api/saves/import`     | Who the key belongs to                                           |
+| Method | Path                    | Description                                                                                                                                |
+| ------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST` | `/api/saves`            | Save anything. Multipart form: `url`, `text` and/or `image`, optional `project`, `category`, `tags`                                        |
+| `GET`  | `/api/saves?project=`   | Your library: everything, `general`, or a project slug                                                                                     |
+| `POST` | `/api/saves/import`     | Add or update saves as they are, with no AI. JSON: `{ "saves": [record, …] }`, up to 100                                                   |
+| `GET`  | `/api/saves/import`     | Who the key belongs to                                                                                                                     |
 | `POST` | `/api/imports`          | Import a file of links: browser bookmarks (HTML), or a Pocket, Raindrop or Karakeep export. Multipart: `file`, up to 10 MB and 5,000 links |
-| `POST` | `/api/imports/describe` | Describe a few imported links now. Returns `{ described, left, limited }` |
-| `GET`  | `/api/items?q=`         | Search items people shared publicly                              |
-| `POST` | `/api/related`          | What people shared alongside some links: `{ urls: [...] }`       |
-| `GET`  | `/api/feed`             | Your Following feed                                              |
-| `GET`  | `/api/news/{category}`  | Public news for a category, e.g. `/api/news/tech/ai`       |
-| `*`    | `/api/auth/*`           | Sign up, sign in, sign out ([Better Auth][better-auth])          |
+| `POST` | `/api/imports/describe` | Describe a few imported links now. Returns `{ described, left, limited }`                                                                  |
+| `GET`  | `/api/items?q=`         | Search items people shared publicly                                                                                                        |
+| `POST` | `/api/related`          | What people shared alongside some links: `{ urls: [...] }`                                                                                 |
+| `GET`  | `/api/feed`             | Your Following feed                                                                                                                        |
+| `GET`  | `/api/news/{category}`  | Public news for a category, e.g. `/api/news/tech/ai`                                                                                       |
+| `*`    | `/api/auth/*`           | Sign up, sign in, sign out ([Better Auth][better-auth])                                                                                    |
 
 [better-auth]: https://www.better-auth.com/docs
 
@@ -226,5 +226,3 @@ under the same license.
 
 The license covers the code, not the name. See [TRADEMARKS.md](TRADEMARKS.md)
 for how you can use "Kepthive" and its logo.
-
-
