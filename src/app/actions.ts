@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createApiKey, revokeApiKey } from "@/lib/api-keys";
 import { auth, getUser, isModerator } from "@/lib/auth";
+import { checkCaptcha } from "@/lib/captcha";
 import { reviewCategory, suggestCategory } from "@/lib/categories";
 import { toggleVote } from "@/lib/contributions";
 import { toggleFollow } from "@/lib/follows";
@@ -279,6 +280,11 @@ export async function authenticate(
       const name = String(form.get("name"));
       const email = String(form.get("email"));
       const username = String(form.get("username"));
+      const from = await headers();
+      await checkCaptcha(
+        form.get("cf-turnstile-response"),
+        from.get("cf-connecting-ip") ?? from.get("x-forwarded-for"),
+      );
       await auth.api.signUpEmail({ body: { name, email, password, username } });
     } else {
       // Sign in with an email or a username.

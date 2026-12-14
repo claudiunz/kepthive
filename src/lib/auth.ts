@@ -1,12 +1,13 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { bearer, username } from "better-auth/plugins";
+import { bearer, captcha, username } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { isApiKey, userIdForApiKey } from "./api-keys";
+import { captchaSiteKey } from "./captcha";
 
 export type Role = "user" | "moderator" | "admin";
 
@@ -24,8 +25,23 @@ export const auth = betterAuth({
   // username: public hive URLs, e.g. /hive/ana
   // bearer: lets the mobile app call the API with a session token. Share
   // shortcuts and scripts use API keys from settings instead (see getUser).
+  // captcha: Turnstile on the sign-up API, when its keys are set. The sign-up
+  // form checks it itself (see authenticate), as server calls skip this.
   // nextCookies must stay last so Server Actions can set cookies.
-  plugins: [username(), bearer(), nextCookies()],
+  plugins: [
+    username(),
+    bearer(),
+    ...(captchaSiteKey()
+      ? [
+          captcha({
+            provider: "cloudflare-turnstile",
+            secretKey: process.env.TURNSTILE_SECRET_KEY ?? "",
+            endpoints: ["/sign-up/email"],
+          }),
+        ]
+      : []),
+    nextCookies(),
+  ],
 });
 
 /**

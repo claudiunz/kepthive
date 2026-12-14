@@ -129,7 +129,9 @@ app shows it; an instance syncing shows the hub's message too.
 | Synced saves                     | 1000/day | `LIMIT_SYNCED_PER_DAY`    |
 
 An account's first day gets 20% of each (`LIMIT_NEW_ACCOUNT_PERCENT`), so
-throwaway accounts are of little use. Saving a link that's already known
+throwaway accounts are of little use. Sign-up has a Cloudflare Turnstile check
+when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set, on the form and
+the sign-up API alike. Saving a link that's already known
 costs nothing. Limits are on by default on the hub and off on a self-hosted
 instance; `LIMITS=on` or `off` changes that.
 
