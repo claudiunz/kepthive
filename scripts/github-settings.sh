@@ -10,12 +10,13 @@ set -euo pipefail
 
 repo="${1:-claudiunz/kepthive}"
 
-echo "General: Discussions on, squash merges only, delete merged branches"
+echo "General: Discussions on, squash merges only (titled by the pull request), delete merged branches"
 gh api -X PATCH "repos/$repo" --silent \
   -F has_discussions=true -F has_wiki=false -F has_projects=true \
   -F allow_squash_merge=true -F allow_merge_commit=false \
   -F allow_rebase_merge=false -F delete_branch_on_merge=true \
-  -F allow_update_branch=true
+  -F allow_update_branch=true \
+  -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
 
 echo "Security: Dependabot alerts and fixes, private vulnerability reports"
 gh api -X PUT "repos/$repo/vulnerability-alerts" --silent
