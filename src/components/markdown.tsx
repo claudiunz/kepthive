@@ -73,6 +73,7 @@ export function Markdown({ children }: { children: string }) {
             className={`space-y-1 pl-5 ${b.kind === "ul" ? "list-disc" : "list-decimal"} marker:text-stone-400`}
           >
             {b.items.map((item, j) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: static text that never reorders, and items can repeat
               <li key={`${j}-${item}`}>{inline(item)}</li>
             ))}
           </List>

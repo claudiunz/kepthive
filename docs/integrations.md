@@ -13,11 +13,11 @@ All of this is planned; nothing here is built yet.
 open-source, self-hosted bookmark managers. Both have a REST API with a
 personal token:
 
-|       | Karakeep                                                            | Linkwarden                                              |
-| ----- | ------------------------------------------------------------------- | ------------------------------------------------------- |
-| API   | `<server>/api/v1`, e.g. `GET /bookmarks`, `POST /bookmarks`         | `<server>/api/v1`, e.g. `GET /links`, `POST /links`     |
-| Token | Bearer API key from Settings → API Keys                             | Bearer access token                                     |
-| Docs  | [API](https://docs.karakeep.app/api/karakeep-api)                   | [API](https://docs.linkwarden.app/api/api-introduction) |
+|       | Karakeep                                                    | Linkwarden                                              |
+| ----- | ----------------------------------------------------------- | ------------------------------------------------------- |
+| API   | `<server>/api/v1`, e.g. `GET /bookmarks`, `POST /bookmarks` | `<server>/api/v1`, e.g. `GET /links`, `POST /links`     |
+| Token | Bearer API key from Settings → API Keys                     | Bearer access token                                     |
+| Docs  | [API](https://docs.karakeep.app/api/karakeep-api)           | [API](https://docs.linkwarden.app/api/api-introduction) |
 
 1. **Connect** in Settings: your server's address and a token. The token is
    stored encrypted. The address must be public (the same check as reading
