@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { InstructionsForm } from "@/components/instructions-form";
@@ -9,6 +10,7 @@ import { getUser } from "@/lib/auth";
 import { getSyncTarget, hubUrl, unsynced } from "@/lib/sync";
 import { disconnectSyncAction, revokeApiKeyAction } from "../actions";
 import { ApiKeyForm } from "./api-key-form";
+import { Bookmarklet } from "./bookmarklet";
 import { ConnectForm } from "./connect-form";
 import { ImportForm } from "./import-form";
 
@@ -146,12 +148,40 @@ function Ai({ instructions }: { instructions: string | null }) {
   );
 }
 
+/** This site's public address, for links that work from other sites. */
+async function siteOrigin() {
+  const configured = process.env.BETTER_AUTH_URL;
+  if (configured) return new URL(configured).origin;
+  const from = await headers();
+  const host = from.get("x-forwarded-host") ?? from.get("host");
+  const proto = from.get("x-forwarded-proto") ?? "https";
+  return `${proto}://${host}`;
+}
+
+async function SaveAnywhere() {
+  return (
+    <section className="card space-y-3">
+      <h2 className="font-medium">Save from anywhere</h2>
+      <p className="muted">
+        Drag this button to your browser's bookmarks bar. On any page, click it
+        to save the page to your library. Select some text first to add it as a
+        note.
+      </p>
+      <Bookmarklet origin={await siteOrigin()} />
+      <p className="muted text-sm">
+        Can't see the bookmarks bar? Press Ctrl+Shift+B, or ⌘+Shift+B on a Mac.
+      </p>
+    </section>
+  );
+}
+
 async function Settings() {
   const user = await getUser();
   if (!user) redirect("/sign-in");
 
   return (
     <div className="space-y-6">
+      <SaveAnywhere />
       <Ai instructions={user.instructions ?? null} />
       <section className="card space-y-3">
         <h2 className="font-medium">Import</h2>
