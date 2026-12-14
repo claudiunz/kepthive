@@ -1,49 +1,181 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-geist-sans);
-  --color-accent: var(--color-amber-500);
+/*
+ * Kepthive's identity: an archive, not a feed. Warm paper, near-black ink,
+ * a red stamp for actions and statuses, honey for highlights.
+ *
+ * The --kh-* tokens switch with the colour scheme. The stone and neutral
+ * scales are remapped onto the same paper and ink, so every existing
+ * stone-* (light) and neutral-* (dark) utility follows the identity too.
+ */
+:root {
+  --kh-paper: #f1ebdf;
+  --kh-paper-2: #e8e0cf;
+  --kh-card: #fbf8f1;
+  --kh-ink: #17140f;
+  --kh-ink-2: #4a4338;
+  --kh-ink-3: #7d7466;
+  --kh-rule: #cfc5b2;
+  --kh-stamp: #d23a1e;
+  --kh-honey: #f2b33d;
+  --kh-honey-soft: #f7dfa6;
+  --kh-moss: #3e5a3a;
+  --kh-dot: rgb(23 20 15 / 0.04);
 }
 
-/* Pages are narrow for reading; a page marked .wide (the library) gets the full width. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --kh-paper: #141210;
+    --kh-paper-2: #1d1a16;
+    --kh-card: #1d1a16;
+    --kh-ink: #f1ebdf;
+    --kh-ink-2: #cbc2b2;
+    --kh-ink-3: #968d7e;
+    --kh-rule: #3b362e;
+    --kh-stamp: #ef5a3c;
+    --kh-honey: #f2b33d;
+    --kh-honey-soft: #3a2d14;
+    --kh-moss: #8fb38a;
+    --kh-dot: rgb(241 235 223 / 0.035);
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-plex-sans);
+  --font-serif: var(--font-gloock);
+  --font-mono: var(--font-plex-mono);
+
+  --color-paper: var(--kh-paper);
+  --color-paper-2: var(--kh-paper-2);
+  --color-card: var(--kh-card);
+  --color-ink: var(--kh-ink);
+  --color-ink-2: var(--kh-ink-2);
+  --color-ink-3: var(--kh-ink-3);
+  --color-rule: var(--kh-rule);
+  --color-stamp: var(--kh-stamp);
+  --color-honey: var(--kh-honey);
+  --color-honey-soft: var(--kh-honey-soft);
+  --color-moss: var(--kh-moss);
+  --color-accent: var(--kh-stamp);
+}
+
+@theme {
+  /* Light mode: paper to ink. */
+  --color-stone-50: #f1ebdf;
+  --color-stone-100: #e8e0cf;
+  --color-stone-200: #dcd2bf;
+  --color-stone-300: #cfc5b2;
+  --color-stone-400: #a89e8c;
+  --color-stone-500: #7d7466;
+  --color-stone-600: #4a4338;
+  --color-stone-700: #3b352c;
+  --color-stone-800: #2a251e;
+  --color-stone-900: #17140f;
+  --color-stone-950: #0e0c09;
+
+  /* Dark mode: ink to paper. */
+  --color-neutral-100: #f1ebdf;
+  --color-neutral-200: #e2dacb;
+  --color-neutral-300: #cbc2b2;
+  --color-neutral-400: #a39a8b;
+  --color-neutral-500: #7d7568;
+  --color-neutral-600: #565046;
+  --color-neutral-700: #3b362e;
+  --color-neutral-800: #2b2721;
+  --color-neutral-900: #1d1a16;
+  --color-neutral-950: #141210;
+
+  /* Honey, and the stamp red for errors and deletes. */
+  --color-amber-50: #fbf0d4;
+  --color-amber-100: #f7dfa6;
+  --color-amber-300: #f7cb6e;
+  --color-amber-400: #f5c15a;
+  --color-amber-500: #f2b33d;
+  --color-amber-800: #7a4e0b;
+  --color-red-600: #c2361b;
+}
+
+body {
+  background-color: var(--kh-paper);
+  background-image: radial-gradient(var(--kh-dot) 1px, transparent 1px);
+  background-size: 4px 4px;
+  color: var(--kh-ink);
+}
+
+/* Headings are set in the display serif. Unlayered, so they win over font-semibold. */
+h1,
+h2.display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+::selection {
+  background: var(--kh-honey);
+  color: #17140f;
+}
+
+/* Pages are narrow for reading; a page marked .wide gets the full width. */
 main:not(:has(> .wide)) {
   @apply mx-auto max-w-3xl;
 }
 
 @layer components {
+  .label {
+    @apply font-mono text-xs uppercase tracking-[0.06em] text-ink-3;
+  }
+
   .input {
-    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-stone-400 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:border-neutral-700 dark:bg-neutral-900 dark:placeholder:text-neutral-500;
+    @apply w-full border-[1.5px] border-ink bg-card px-3 py-2.5 text-sm text-ink outline-none transition-shadow placeholder:text-ink-3 focus:shadow-[3px_3px_0_var(--kh-stamp)];
   }
 
   .button {
-    @apply inline-flex items-center justify-center rounded-lg bg-amber-500 px-4 py-2 text-sm font-medium text-neutral-950 transition-colors hover:bg-amber-400 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 border-[1.5px] border-ink bg-ink px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.08em] text-paper shadow-[3px_3px_0_var(--kh-stamp)] transition-[transform,box-shadow] hover:-translate-x-px hover:-translate-y-px hover:shadow-[4px_4px_0_var(--kh-stamp)] active:translate-x-px active:translate-y-px active:shadow-[1px_1px_0_var(--kh-stamp)] disabled:opacity-50;
   }
 
   .button-outline {
-    @apply inline-flex items-center justify-center rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium transition-colors hover:border-stone-500 dark:border-neutral-700 dark:hover:border-neutral-500;
+    @apply inline-flex items-center justify-center gap-2 border-[1.5px] border-ink bg-transparent px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-paper;
   }
 
   .card {
-    @apply rounded-xl border border-stone-200 bg-white p-4 shadow-sm shadow-stone-900/5 dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none;
+    @apply border-[1.5px] border-ink bg-card p-4;
   }
 
   .card-link {
-    @apply transition-colors hover:border-stone-400 dark:hover:border-neutral-600;
+    @apply transition-[transform,box-shadow] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_var(--kh-ink)];
   }
 
   .muted {
-    @apply text-sm text-stone-500 dark:text-neutral-400;
+    @apply text-sm text-ink-3;
   }
 
   .pill {
-    @apply inline-flex items-center rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600 dark:bg-neutral-800 dark:text-neutral-300;
+    @apply inline-flex items-center border border-ink bg-paper px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-ink;
+  }
+
+  /* A rubber stamp: statuses like Kept, Done and Dropped. */
+  .stamp {
+    @apply inline-flex -rotate-6 items-center rounded-[3px] border-2 border-stamp px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-stamp;
   }
 
   .nav-item {
-    @apply flex shrink-0 items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-sm text-stone-600 transition-colors hover:bg-stone-100 dark:text-neutral-400 dark:hover:bg-neutral-900;
+    @apply relative flex shrink-0 items-center justify-between gap-3 border-[1.5px] border-transparent px-3 py-2 text-sm text-ink-2 transition-colors hover:text-ink;
   }
 
   .nav-item-active {
-    @apply bg-stone-200/70 font-medium text-stone-900 dark:bg-neutral-800 dark:text-neutral-100;
+    @apply border-ink bg-card font-medium text-ink before:absolute before:-inset-y-[1.5px] before:-left-[1.5px] before:w-1.5 before:bg-stamp;
+  }
+
+  .masthead-link {
+    @apply border-b-2 border-transparent py-1 font-mono text-xs uppercase tracking-[0.08em] text-ink-2 transition-colors hover:text-ink;
+  }
+
+  .masthead-link-active {
+    @apply border-stamp text-ink;
+  }
+
+  .highlight {
+    @apply relative inline-block isolate after:absolute after:inset-x-[-0.06em] after:bottom-[0.08em] after:-z-10 after:h-[0.3em] after:-rotate-1 after:bg-honey;
   }
 }

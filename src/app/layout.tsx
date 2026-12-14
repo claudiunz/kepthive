@@ -1,12 +1,28 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Gloock, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LogoMark } from "@/components/logo";
+import { NavLink } from "@/components/nav-link";
 import { getUser, isModerator } from "@/lib/auth";
 import { signOut } from "./actions";
 import "./globals.css";
 
-const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const gloock = Gloock({
+  variable: "--font-gloock",
+  weight: "400",
+  subsets: ["latin"],
+});
+const plexSans = IBM_Plex_Sans({
+  variable: "--font-plex-sans",
+  weight: ["400", "500", "600"],
+  subsets: ["latin"],
+});
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  weight: ["400", "500"],
+  subsets: ["latin"],
+});
 
 // Every page shows the signed-in user, so render per request and never query
 // the database at build time.
@@ -14,43 +30,26 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: { default: "Kepthive", template: "%s · Kepthive" },
-  description: "Everything you kept, in one hive.",
+  description: "What people actually kept.",
 };
-
-function Logo() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-6 text-accent" aria-hidden="true">
-      <path
-        d="M12 2.5 20.5 7.25v9.5L12 21.5l-8.5-4.75v-9.5Z"
-        fill="currentColor"
-      />
-      <path
-        d="M12 8.5 15 10.25v3.5L12 15.5l-3-1.75v-3.5Z"
-        className="fill-stone-50 dark:fill-neutral-950"
-      />
-    </svg>
-  );
-}
 
 async function Account() {
   const user = await getUser();
   if (!user)
     return (
-      <Link href="/sign-in" className="button-outline py-1.5">
-        Sign in
-      </Link>
+      <div className="flex items-center gap-3">
+        <Link href="/sign-in" className="button-outline py-2">
+          Sign in
+        </Link>
+      </div>
     );
 
   return (
-    <form
-      action={signOut}
-      className="flex flex-wrap items-center gap-x-4 gap-y-1 text-stone-600 dark:text-neutral-400"
-    >
-      <Link href="/library">Library</Link>
-      <Link href="/notifications">Notifications</Link>
-      <Link href="/settings">Settings</Link>
-      {isModerator(user) && <Link href="/admin/categories">Admin</Link>}
-      <button type="submit" className="muted">
+    <form action={signOut} className="flex items-center gap-4">
+      {isModerator(user) && <NavLink href="/admin/categories">Admin</NavLink>}
+      <NavLink href="/notifications">Notices</NavLink>
+      <NavLink href="/settings">Settings</NavLink>
+      <button type="submit" className="masthead-link">
         Sign out
       </button>
     </form>
@@ -61,32 +60,36 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geist.variable} bg-stone-50 text-stone-900 antialiased dark:bg-neutral-950 dark:text-neutral-100`}
+      className={`${gloock.variable} ${plexSans.variable} ${plexMono.variable} antialiased`}
     >
-      <body className="mx-auto max-w-5xl px-4 font-sans">
-        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-6 text-sm">
-          <nav className="flex items-center gap-5">
-            <Link
-              href="/"
-              className="flex items-center gap-2 text-lg font-semibold tracking-tight"
-            >
-              <Logo />
-              <span>
-                Kept<span className="text-accent">hive</span>
+      <body className="flex min-h-dvh flex-col font-sans">
+        <header className="border-b-[1.5px] border-ink">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4 sm:px-6">
+            <Link href="/" className="flex items-center gap-2.5">
+              <LogoMark />
+              <span className="font-serif text-[28px] leading-none tracking-[-0.01em]">
+                kepthive
               </span>
             </Link>
-            <Link
-              href="/categories"
-              className="text-stone-600 dark:text-neutral-400"
-            >
-              Categories
-            </Link>
-          </nav>
-          <Suspense>
-            <Account />
-          </Suspense>
+            <nav className="order-last flex w-full gap-6 overflow-x-auto sm:order-none sm:w-auto">
+              <NavLink href="/">Commons</NavLink>
+              <NavLink href="/categories">Drawers</NavLink>
+              <NavLink href="/library">Library</NavLink>
+            </nav>
+            <Suspense>
+              <Account />
+            </Suspense>
+          </div>
         </header>
-        <main className="pb-16">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-20 sm:px-6">
+          {children}
+        </main>
+        <footer className="border-t border-rule">
+          <div className="label mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-5 sm:px-6">
+            <span>Kepthive · open source · self-hostable</span>
+            <span>Your library is private by default</span>
+          </div>
+        </footer>
       </body>
     </html>
   );

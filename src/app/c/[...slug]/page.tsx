@@ -32,26 +32,29 @@ async function CategoryNews({ params }: Pick<Props, "params">) {
 
   return (
     <>
-      <header className="mb-8 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{found.name}</h1>
+      <header className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b-[1.5px] border-ink pb-6">
+        <div>
+          <p className="label text-stamp">Drawer</p>
+          <h1 className="mt-3 text-5xl tracking-[-0.03em]">{found.name}</h1>
+        </div>
         <FollowButton type="category" id={found.id} viewerId={user?.id} />
       </header>
 
       {top.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 font-medium">Most kept this month</h2>
-          <ol className="list-decimal space-y-1 pl-5 text-sm">
+          <h2 className="label mb-3">Most kept this month</h2>
+          <ol className="list-decimal space-y-1 pl-5 font-serif text-lg marker:font-mono marker:text-xs marker:text-ink-3">
             {top.map(({ item, picks }) => (
               <li key={item.id}>
                 <Link href={`/items/${item.id}`}>{item.title}</Link>{" "}
-                <span className="muted">· {picks} kept</span>
+                <span className="label">· {picks} kept</span>
               </li>
             ))}
           </ol>
         </section>
       )}
 
-      <h2 className="mb-3 font-medium">New</h2>
+      <h2 className="label mb-3">New</h2>
       <Feed entries={feed} empty="Nothing shared in this category yet." />
     </>
   );

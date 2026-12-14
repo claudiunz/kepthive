@@ -30,7 +30,7 @@ export function ApiKeyForm() {
       </form>
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
       {key && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-500/40 dark:bg-amber-500/10">
+        <div className="border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-500/40 dark:bg-amber-500/10">
           <p className="font-medium">
             Copy your key now. You won't see it again.
           </p>
