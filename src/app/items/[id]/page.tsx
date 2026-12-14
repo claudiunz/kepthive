@@ -56,7 +56,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
             src={item.imageUrl}
             alt=""
             referrerPolicy="no-referrer"
-            className="mb-6 aspect-[2/1] w-full rounded-xl bg-stone-100 object-cover dark:bg-neutral-900"
+            className="mb-6 aspect-[2/1] w-full border-[1.5px] border-ink bg-paper-2 object-cover"
           />
         )}
         <p className="flex flex-wrap items-center gap-2">
