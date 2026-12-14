@@ -126,6 +126,9 @@ To deploy on every push to `main`, connect the repository in the worker's
 - **Build variables**: `DATABASE_URL` (your database's direct URL, as a
   secret, for migrations) and `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`
   (any Postgres URL; the build only needs it to be set)
+- **Non-production branch builds**: off. The build command migrates the
+  database, so a branch build would change production's schema before the
+  pull request is merged. CI checks pull requests instead.
 
 [opennext]: https://opennext.js.org/cloudflare
 [neon]: https://neon.com
