@@ -33,7 +33,7 @@ import {
 } from "@/lib/saves";
 import { share, unshare } from "@/lib/sharing";
 import { connect, disconnect, push } from "@/lib/sync";
-import { fields, formList, UserError } from "@/lib/utils";
+import { fields, formList, localPath, UserError } from "@/lib/utils";
 
 export type FormState = {
   message?: string;
@@ -300,7 +300,7 @@ export async function authenticate(
       state.error = "That username is taken. If it's yours, sign in instead.";
     return state;
   }
-  redirect("/library");
+  redirect(localPath(form.get("next")));
 }
 
 export async function signOut() {
