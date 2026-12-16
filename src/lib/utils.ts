@@ -19,6 +19,17 @@ export function fields(form: FormData) {
   );
 }
 
+/**
+ * Where to go after signing in: a path on this site, never another site, so a
+ * link can't use sign-in to send people elsewhere.
+ */
+export function localPath(value: unknown) {
+  if (typeof value !== "string" || !value.startsWith("/")) return "/library";
+  // "//evil.com" and "/\evil.com" are other sites to a browser.
+  if (value.startsWith("//") || value.startsWith("/\\")) return "/library";
+  return value;
+}
+
 /** "AI, Video editing , ai" -> ["ai", "video editing"] */
 export function parseTags(input: unknown) {
   if (typeof input !== "string") return [];

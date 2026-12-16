@@ -1,0 +1,101 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useEffect } from "react";
+import { type FormState, saveAction } from "../actions";
+
+type Project = { id: string; name: string };
+
+/** The link, ready to save with one press; a note, tags and project if you want. */
+export function QuickSave({
+  url,
+  title,
+  note,
+  projects,
+}: {
+  url: string;
+  title: string;
+  note: string;
+  projects: Project[];
+}) {
+  const [state, action, pending] = useActionState(saveAction, {} as FormState);
+  const v = state.values;
+
+  // Opened by the bookmarklet as a small window: close it once saved.
+  useEffect(() => {
+    if (!state.message || !window.opener) return;
+    const timer = setTimeout(() => window.close(), 1500);
+    return () => clearTimeout(timer);
+  }, [state.message]);
+
+  if (state.message) {
+    return (
+      <div className="card space-y-3 text-center">
+        <p className="text-lg">{state.message}</p>
+        <Link href="/library" className="muted underline">
+          Open your library
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <form action={action} className="card space-y-3">
+      <div>
+        <h1 className="text-2xl">Save to Kepthive</h1>
+        {title && <p className="muted mt-1 line-clamp-2">{title}</p>}
+      </div>
+      <input
+        name="url"
+        type="text"
+        inputMode="url"
+        defaultValue={v?.url ?? url}
+        placeholder="Link"
+        aria-label="Link"
+        className="input"
+      />
+      <textarea
+        name="text"
+        rows={3}
+        defaultValue={v?.text ?? note}
+        placeholder="Notes (optional)"
+        aria-label="Notes"
+        className="input"
+      />
+      <div className="flex flex-wrap gap-2">
+        <input
+          name="tags"
+          defaultValue={v?.tags}
+          placeholder="Your tags, comma separated"
+          aria-label="Tags"
+          className="input min-w-40 flex-1"
+        />
+        {projects.length > 0 && (
+          <select
+            name="project"
+            defaultValue={v?.project ?? ""}
+            aria-label="Project"
+            className="input w-auto"
+          >
+            <option value="">General</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
+      <button
+        type="submit"
+        disabled={pending}
+        // biome-ignore lint/a11y/noAutofocus: this page exists to press Save; Enter does it.
+        autoFocus
+        className="button w-full"
+      >
+        {pending ? "Saving…" : "Save"}
+      </button>
+    </form>
+  );
+}

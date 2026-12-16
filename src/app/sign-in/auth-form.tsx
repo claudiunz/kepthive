@@ -10,10 +10,12 @@ function AuthForm({
   mode,
   onSwitch,
   captchaKey,
+  next,
 }: {
   mode: Mode;
   onSwitch: () => void;
   captchaKey: string | null;
+  next?: string;
 }) {
   const [state, action, pending] = useActionState(
     authenticate,
@@ -39,6 +41,7 @@ function AuthForm({
           {signUp ? "Get a library card" : "Sign in"}
         </h1>
         <input type="hidden" name="mode" value={mode} />
+        {next && <input type="hidden" name="next" value={next} />}
         {signUp ? (
           <>
             <input
@@ -114,8 +117,17 @@ function AuthForm({
   );
 }
 
-/** captchaKey: the Turnstile site key, when sign-up has a captcha. */
-export function SignIn({ captchaKey }: { captchaKey: string | null }) {
+/**
+ * captchaKey: the Turnstile site key, when sign-up has a captcha.
+ * next: the page to return to afterwards, such as a link being saved.
+ */
+export function SignIn({
+  captchaKey,
+  next,
+}: {
+  captchaKey: string | null;
+  next?: string;
+}) {
   const [mode, setMode] = useState<Mode>("sign-in");
   // A new form per mode, so an error from one never shows on the other.
   return (
@@ -123,6 +135,7 @@ export function SignIn({ captchaKey }: { captchaKey: string | null }) {
       key={mode}
       mode={mode}
       captchaKey={captchaKey}
+      next={next}
       onSwitch={() => setMode(mode === "sign-in" ? "sign-up" : "sign-in")}
     />
   );

@@ -5,12 +5,18 @@ import { captchaSiteKey } from "@/lib/captcha";
 import { SignIn } from "./auth-form";
 
 // The captcha key is read when the page is served, not when it's built.
-async function Form() {
+async function Form({ searchParams }: PageProps<"/sign-in">) {
   await connection();
-  return <SignIn captchaKey={captchaSiteKey()} />;
+  const { next } = await searchParams;
+  return (
+    <SignIn
+      captchaKey={captchaSiteKey()}
+      next={typeof next === "string" ? next : undefined}
+    />
+  );
 }
 
-export default function SignInPage() {
+export default function SignInPage(props: PageProps<"/sign-in">) {
   return (
     <div className="wide grid items-center gap-12 lg:grid-cols-2">
       <section className="relative hidden overflow-hidden border-[1.5px] border-ink bg-[#17140f] p-12 text-[#f1ebdf] lg:block">
@@ -25,7 +31,7 @@ export default function SignInPage() {
       </section>
       <div className="py-6">
         <Suspense>
-          <Form />
+          <Form {...props} />
         </Suspense>
       </div>
     </div>
