@@ -27,7 +27,6 @@ import {
   aiEnabled,
   type ExtractedThing,
   type ExtractInput,
-  type Extraction,
   extract,
   extractorName,
   summarise,
@@ -45,6 +44,15 @@ import { use } from "./limits";
 import { type Page, readPage } from "./pages";
 import { MAX_IMAGE_BYTES, TOO_LARGE } from "./pictures";
 import { projectIdFor } from "./projects";
+import {
+  isAbout,
+  LinkNeeded,
+  nameOf,
+  openRead,
+  type Read,
+  sealRead,
+  suggestSite,
+} from "./unlinked";
 import { addressOf, canonicalUrl, doiOf, domainOf, homeOf } from "./urls";
 import { fields, parseTags, UserError } from "./utils";
 
@@ -65,19 +73,30 @@ const CONTENT_TYPES = new Set<ItemType>([
 const FROM_PAGE = "kepthive/page";
 
 const saveFormSchema = z.object({
+  // From a form that asked for a link (see unlinked.ts).
+  read: z.string().max(50_000).optional(),
+  suggested: z.string().max(2000).optional(),
   url: z.string().max(2000).optional(),
   text: z.string().max(5000).optional(),
   tags: z.string().max(500).optional(),
 });
 
 /** What you save, plus the tags you chose, if any. */
-export type SaveInput = ExtractInput & { tags?: string[] };
+export type SaveInput = ExtractInput & {
+  tags?: string[];
+  // What the AI read last time, when it needed a link.
+  read?: string;
+};
 
 export async function parseSaveForm(form: FormData): Promise<SaveInput> {
   const parsed = saveFormSchema.safeParse(fields(form));
   if (!parsed.success) throw new UserError("Check the link and text.");
-  const { tags, ...rest } = parsed.data;
-  const data = { ...rest, tags: parseTags(tags) };
+  const { tags, suggested, ...rest } = parsed.data;
+  const data = {
+    ...rest,
+    url: suggested ?? rest.url,
+    tags: parseTags(tags),
+  };
 
   const file = form.get("image");
   if (!(file instanceof File) || file.size === 0) return data;
@@ -202,6 +221,11 @@ export async function createSave(
   input: SaveInput,
   projectId: string | null = null,
 ) {
+  // A new picture is something else to read.
+  const read = input.image ? null : await openRead(userId, input.read);
+  if (!input.url && read) {
+    throw new LinkNeeded(nameOf(read.output.item.title), input.read as string);
+  }
   if (!input.url && !input.text && !input.image) {
     throw new UserError("Add a link, some text or a screenshot.");
   }
@@ -246,11 +270,15 @@ export async function createSave(
     if (known) return addKnown(known);
   }
 
-  let described: { output: Extraction; extractor: string } | null = null;
-  if (ai) {
+  // What the AI read already, unless the link turns out to be something else.
+  let described: Read | null =
+    read && (!page || isAbout(page, nameOf(read.output.item.title)))
+      ? read
+      : null;
+  if (ai && !described) {
     try {
       described = await extract(
-        { ...input, page },
+        { url: input.url, text: input.text, image: input.image, page },
         cats.map((c) => c.slug),
         { instructions: await instructionsFor(userId, projectId) },
       );
@@ -301,7 +329,13 @@ export async function createSave(
   const main = ownUrl
     ? await upsertItem(ownUrl, output.item, cats, filed ? page : null)
     : mentioned.shift();
-  if (!main) throw new UserError("Couldn't find a link for that. Add one.");
+  if (!main) {
+    throw new LinkNeeded(
+      nameOf(output.item.title),
+      await sealRead(userId, { output, extractor }),
+      isContent ? undefined : await suggestSite(output),
+    );
+  }
 
   if (mentioned.length) {
     await db

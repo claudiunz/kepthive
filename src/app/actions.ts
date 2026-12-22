@@ -34,6 +34,7 @@ import {
 } from "@/lib/saves";
 import { share, unshare } from "@/lib/sharing";
 import { connect, disconnect, push } from "@/lib/sync";
+import { LinkNeeded, type Suggestion } from "@/lib/unlinked";
 import { fields, formList, localPath, UserError } from "@/lib/utils";
 
 export type FormState = {
@@ -41,6 +42,8 @@ export type FormState = {
   error?: string;
   // Submitted values, so a failed form keeps what the user typed.
   values?: Record<string, string>;
+  // The AI read it, but it needs a link: what to send back with one.
+  ask?: { read: string; suggestion?: Suggestion };
 };
 
 async function requireUser() {
@@ -83,7 +86,10 @@ export async function saveAction(
     refresh();
     return { message: `Saved ${saved.title}.` };
   } catch (error) {
-    return failed(error, form);
+    const state = failed(error, form);
+    if (!(error instanceof LinkNeeded)) return state;
+    const { read, suggestion } = error;
+    return { ...state, ask: { read, suggestion } };
   }
 }
 

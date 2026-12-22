@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { AskLink } from "@/components/ask-link";
 import { MAX_IMAGE_BYTES, shrinkPicture, TOO_LARGE } from "@/lib/pictures";
 import { type FormState, saveAction } from "../actions";
 
@@ -118,7 +119,9 @@ export function SaveForm({
 
       {state.message && <p className="px-3 pb-2 text-sm">{state.message}</p>}
       {state.error && (
-        <p className="px-3 pb-2 text-sm text-red-600">{state.error}</p>
+        <div className="px-3 pb-2">
+          <AskLink state={state} pending={pending} />
+        </div>
       )}
     </form>
   );
