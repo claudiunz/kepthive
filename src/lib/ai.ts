@@ -48,7 +48,7 @@ function explain(error: unknown) {
   if (isHub()) return "The AI isn't available right now. Try again later.";
   const cause = RetryError.isInstance(error) ? error.lastError : error;
   if (NoObjectGeneratedError.isInstance(cause))
-    return "The model didn't return a usable answer. Try again, or use another model for this task.";
+    return "The AI's answer came back incomplete. Try again in a moment.";
   if (!APICallError.isInstance(cause))
     return `The AI call failed: ${(cause as Error)?.message ?? "unknown error"}`;
   switch (cause.statusCode) {
@@ -66,10 +66,17 @@ function explain(error: unknown) {
   }
 }
 
-/** Runs an AI call. If it fails, the details are logged and the user told why. */
+/**
+ * Runs an AI call. An answer that can't be read, e.g. one cut short, gets a
+ * second try. If it fails, the details are logged and the user told why.
+ */
 async function ask<T>(call: () => Promise<T>) {
   try {
-    return await call();
+    return await call().catch((error) => {
+      if (!NoObjectGeneratedError.isInstance(error)) throw error;
+      console.warn("Couldn't read the AI's answer, trying once more");
+      return call();
+    });
   } catch (error) {
     console.error(error);
     throw new UserError(explain(error));
