@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CommunityFinds, FindsList } from "@/components/community-finds";
+import { DescribeButton } from "@/components/describe-button";
 import { Feed } from "@/components/feed";
+import { aiEnabled } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
 import { categoryTree } from "@/lib/categories";
 import { describeLater } from "@/lib/describing";
@@ -114,6 +116,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
               ✓ In your library
             </Link>
           )}
+          {saved && aiEnabled() && <DescribeButton itemId={item.id} />}
         </div>
       </header>
 
@@ -163,6 +166,8 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
 
       {user && (
         <ContributeForm
+          // Start again from the new topics when they change.
+          key={topics.map((t) => t.slug).join()}
           itemId={item.id}
           hub={hub && new URL(hub).host}
           categories={await categoryTree()}

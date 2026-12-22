@@ -38,7 +38,7 @@ export function SaveCard({
   const meta = [
     item.authors.join(", "),
     item.published?.slice(0, 4),
-    item.publisher ?? item.domain,
+    item.publisher || item.domain,
     showProject && project?.name,
   ].filter(Boolean);
 

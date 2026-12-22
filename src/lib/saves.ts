@@ -5,7 +5,6 @@ import {
   inArray,
   isNotNull,
   isNull,
-  ne,
   notExists,
   type SQL,
   sql,
@@ -134,7 +133,7 @@ export function itemDetails(
     published: /^\d{4}(-\d{2}){0,2}$/.test(thing.published ?? "")
       ? thing.published
       : null,
-    publisher: thing.publisher?.slice(0, 200),
+    publisher: thing.publisher?.trim().slice(0, 200) || null,
     doi: doiOf(thing.doi ?? "") ?? doiOf(page?.doi ?? "") ?? doiOf(url),
     tags: parseTags(thing.tags.join(",")).slice(0, 5),
   };
@@ -341,8 +340,9 @@ export async function createSave(
 }
 
 /**
- * Items in your library that were only described from their page, because the
- * AI was off or failing: filed under "other", with no details from an AI.
+ * Items in your library the AI could describe better: filed under "other", and
+ * not yet described by the current model. The AI was off or failing when they
+ * were saved, or another model couldn't place them.
  */
 export async function basicItems(userId: string, itemId?: string) {
   // Anyone's save of the item, as items are shared.
@@ -368,7 +368,7 @@ export async function basicItems(userId: string, itemId?: string) {
               and(
                 eq(described.itemId, item.id),
                 eq(extraction.kind, "metadata"),
-                ne(extraction.extractor, FROM_PAGE),
+                eq(extraction.extractor, extractorName("extract")),
               ),
             ),
         ),
@@ -379,8 +379,8 @@ export async function basicItems(userId: string, itemId?: string) {
 }
 
 /**
- * Describes an item in your library again, with AI. For items that only have
- * basic details (see basicItems); others are left as they are.
+ * Describes an item in your library again, with AI. Items are shared, so on the
+ * hub nothing of yours goes into the description.
  */
 export async function describeAgain(userId: string, itemId: string) {
   if (!aiEnabled()) throw new UserError("This needs AI on this instance.");
@@ -390,20 +390,25 @@ export async function describeAgain(userId: string, itemId: string) {
     .innerJoin(item, eq(save.itemId, item.id))
     .where(and(eq(save.itemId, itemId), eq(save.userId, userId)));
   if (!found) throw new UserError("Save not found.");
-  if (!(await basicItems(userId, itemId)).length) return found.item;
 
   await use(userId, "describe");
+  const hub = isHub();
   const { url } = found.item;
   const page = await readPage(url);
   const cats = await approvedCategories();
   const { output, extractor } = await extract(
-    // On the hub an item is public, so your private note stays out of it.
-    { url, page, text: (!isHub() && found.save.note) || undefined },
+    { url, page, text: (!hub && found.save.note) || undefined },
     cats.map((c) => c.slug),
-    await instructionsFor(userId, found.save.projectId),
+    hub ? undefined : await instructionsFor(userId, found.save.projectId),
   );
 
+  const isOther = (id: string) =>
+    cats.find((c) => c.id === id)?.slug === "other";
   const topics = resolveTopics(output.item.topics, cats);
+  // Topics the AI can't improve on stay, and on the hub so do those already
+  // there: people who shared the item may have picked them.
+  const keepTopics =
+    isOther(topics[0]) || (hub && !isOther(found.item.categoryId));
   const details = itemDetails(url, output.item, page);
   const [updated] = await db
     .update(item)
@@ -411,13 +416,15 @@ export async function describeAgain(userId: string, itemId: string) {
       ...details,
       title: output.item.title.trim() ? details.title : found.item.title,
       summary: details.summary.trim() || found.item.summary,
-      categoryId: topics[0],
+      ...(!keepTopics && { categoryId: topics[0] }),
       describedAt: new Date(),
     })
     .where(eq(item.id, itemId))
     .returning();
-  await db.delete(itemTopic).where(eq(itemTopic.itemId, itemId));
-  await setItemTopics(itemId, topics);
+  if (!keepTopics) {
+    await db.delete(itemTopic).where(eq(itemTopic.itemId, itemId));
+    await setItemTopics(itemId, topics);
+  }
 
   for (const thing of output.mentions.slice(0, 3)) {
     const mentionUrl = thing.url && canonicalUrl(thing.url);

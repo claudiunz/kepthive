@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { describeAgainAction } from "@/app/actions";
 
-/** Describes saves again that only have basic details, one at a time. */
+/** Describes saves again that have no topic yet, one at a time. */
 export function DescribeAgain({ itemIds }: { itemIds: string[] }) {
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,8 +38,8 @@ export function DescribeAgain({ itemIds }: { itemIds: string[] }) {
     <div className="card mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
       <div>
         <p>
-          {itemIds.length} {one ? "save has" : "saves have"} only basic details,
-          because the AI was off or failing.
+          {itemIds.length} {one ? "save has" : "saves have"} no topic yet. The
+          AI can fill in the missing details.
         </p>
         {error && (
           <p className="mt-1 text-red-600" role="alert">

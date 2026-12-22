@@ -172,13 +172,13 @@ export async function summariseAction(id: string): Promise<FormState> {
   }
 }
 
-/** Describes a save with AI that only has basic details. */
+/** Describes an item in your library again, with AI. */
 export async function describeAgainAction(itemId: string): Promise<FormState> {
   const user = await requireUser();
   try {
     await describeAgain(user.id, itemId);
     refresh();
-    return {};
+    return { message: "Updated." };
   } catch (error) {
     return failed(error);
   }

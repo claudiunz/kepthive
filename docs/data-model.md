@@ -184,7 +184,10 @@ modes. Summaries and suggested instructions only appear with AI.
 
 Once the AI works, the library offers to describe those basic saves again, and
 adding such a link again does the same. They are the items filed under `other`
-with no `metadata` extraction from an AI (`basicItems` in `src/lib/saves.ts`).
+with no `metadata` extraction from the current model (`basicItems` in
+`src/lib/saves.ts`), so after changing the model, items an earlier one couldn't
+place are offered too. **Describe with AI** on an item's page does it for any
+item in your library.
 
 **Private summaries.** Besides the short, neutral `item.summary` that everyone
 sees, each new save gets a `summary` extraction: the key points, written for
