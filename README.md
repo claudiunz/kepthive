@@ -134,6 +134,29 @@ To deploy on every push to `main`, connect the repository in the worker's
   database, so a branch build would change production's schema before the
   pull request is merged. CI checks pull requests instead.
 
+#### Editing the AI prompts
+
+The wording of the AI prompts can be changed without a deploy. In the
+Cloudflare dashboard, open **Storage & databases → Workers KV**, then
+`kepthive-prompts` (created by the first deploy, bound to the worker as
+`PROMPTS`), and add an entry with one of these keys:
+
+| Key       | Wording for                                                   |
+| --------- | ------------------------------------------------------------- |
+| `extract` | Describing a saved link, text or screenshot                   |
+| `summary` | What a private summary looks like, for new saves and rewrites |
+| `suggest` | Suggesting instructions from what someone saved               |
+
+Start from the defaults in [`src/lib/prompts.ts`](src/lib/prompts.ts). Edits
+take about a minute to reach everywhere. Delete an entry to go back to the
+default. Summaries are cut at 2,000 characters whatever the prompt says.
+
+To try a prompt in `pnpm preview` first, store it locally:
+
+```bash
+pnpm wrangler kv key put --binding PROMPTS --local summary "Three short bullet points"
+```
+
 [opennext]: https://opennext.js.org/cloudflare
 [neon]: https://neon.com
 [hyperdrive]: https://developers.cloudflare.com/hyperdrive/
@@ -191,6 +214,7 @@ src/
   db/             Drizzle schema and client (auth-schema.ts is generated)
   lib/
     ai.ts         provider setup and tool extraction
+    prompts.ts    AI prompt wording, editable on Cloudflare
     auth.ts       Better Auth config
     saves.ts      saving and reviewing tools
     tools.ts      public directory queries

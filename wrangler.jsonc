@@ -20,6 +20,9 @@
       "id": "7c090c6c0cce4e56af7e81368bc751e1"
     }
   ],
+  // Optional wording for the AI prompts (see the README). Without an id, the
+  // first deploy creates the namespace.
+  "kv_namespaces": [{ "binding": "PROMPTS" }],
   // The hub's address. Cloudflare creates the DNS record and certificate.
   "routes": [{ "pattern": "kepthive.app", "custom_domain": true }],
   // Run the worker near the database: a page makes several queries.
