@@ -26,6 +26,7 @@ import { findsFor, type Related } from "@/lib/related";
 import {
   createSave,
   deleteSave,
+  describeAgain,
   parseSaveForm,
   saveItem,
   summariseSave,
@@ -160,14 +161,27 @@ export async function updateSaveAction(id: string, form: FormData) {
   refresh();
 }
 
-export async function summariseAction(id: string) {
+export async function summariseAction(id: string): Promise<FormState> {
   const user = await requireUser();
   try {
     await summariseSave(user.id, id);
+    refresh();
+    return {};
   } catch (error) {
-    console.error(error);
+    return failed(error);
   }
-  refresh();
+}
+
+/** Describes a save with AI that only has basic details. */
+export async function describeAgainAction(itemId: string): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await describeAgain(user.id, itemId);
+    refresh();
+    return {};
+  } catch (error) {
+    return failed(error);
+  }
 }
 
 /** Saves summary instructions for your account, or for one of your projects. */

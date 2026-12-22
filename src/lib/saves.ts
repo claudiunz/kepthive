@@ -1,4 +1,16 @@
-import { and, desc, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  notExists,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -6,6 +18,7 @@ import {
   extraction,
   type ItemType,
   item,
+  itemTopic,
   mention,
   project,
   SAVE_STATUSES,
@@ -27,6 +40,7 @@ import {
   topicsOf,
 } from "./categories";
 import { describeFromPage, firstLink } from "./describe";
+import { isHub } from "./hub";
 import { instructionsFor } from "./instructions";
 import { use } from "./limits";
 import { type Page, readPage } from "./pages";
@@ -46,6 +60,9 @@ const CONTENT_TYPES = new Set<ItemType>([
   "repo",
   "skill",
 ]);
+
+// The extractor of saves built from the page alone, without AI.
+const FROM_PAGE = "kepthive/page";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -197,16 +214,26 @@ export async function createSave(
   if (link && !url) throw new UserError("That link doesn't look right.");
   // Your caption or notes, and tags, stay on your save.
   const mine = { note: input.text?.slice(0, 2000), tags: input.tags };
+  const pasted = (found: { url: string }) =>
+    url && url !== found.url ? url : null;
+  const addKnown = async (known: typeof item.$inferSelect) => {
+    await addSave(userId, known.id, projectId, {
+      ...mine,
+      sourceUrl: pasted(known),
+    });
+    if (!ai || !(await basicItems(userId, known.id)).length) return known;
+    // It was saved while the AI was off or failing: describe it now.
+    try {
+      return await describeAgain(userId, known.id);
+    } catch (error) {
+      console.error("Describing it again failed, keeping it as it is", error);
+      return known;
+    }
+  };
 
   if (url) {
     const known = await findByLink(url);
-    if (known) {
-      await addSave(userId, known.id, projectId, {
-        ...mine,
-        sourceUrl: known.url !== url ? url : null,
-      });
-      return known;
-    }
+    if (known) return addKnown(known);
   }
 
   // Something new to read and describe: that costs, so it counts.
@@ -216,17 +243,9 @@ export async function createSave(
   const cats = await approvedCategories();
   // The same page under another address: after redirects, or its main one.
   const address = url && addressOf(url, page);
-  const pasted = (found: { url: string }) =>
-    url && url !== found.url ? url : null;
   if (address && address !== url) {
     const known = await findItem(address);
-    if (known) {
-      await addSave(userId, known.id, projectId, {
-        ...mine,
-        sourceUrl: pasted(known),
-      });
-      return known;
-    }
+    if (known) return addKnown(known);
   }
 
   let described: { output: Extraction; extractor: string } | null = null;
@@ -253,7 +272,7 @@ export async function createSave(
       mentions: [],
       privateSummary: "",
     },
-    extractor: "kepthive/page",
+    extractor: FROM_PAGE,
   };
   // Weaker models sometimes leave these blank: the page's own fill them.
   if (described && url) {
@@ -319,6 +338,116 @@ export async function createSave(
     ]);
   }
   return main;
+}
+
+/**
+ * Items in your library that were only described from their page, because the
+ * AI was off or failing: filed under "other", with no details from an AI.
+ */
+export async function basicItems(userId: string, itemId?: string) {
+  // Anyone's save of the item, as items are shared.
+  const described = alias(save, "described");
+  const rows = await db
+    .select({ id: item.id })
+    .from(save)
+    .innerJoin(item, eq(save.itemId, item.id))
+    .innerJoin(category, eq(item.categoryId, category.id))
+    .where(
+      and(
+        eq(save.userId, userId),
+        itemId ? eq(item.id, itemId) : undefined,
+        // Placeholders are described in the background (see describing.ts).
+        isNotNull(item.describedAt),
+        eq(category.slug, "other"),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(extraction)
+            .innerJoin(described, eq(described.id, extraction.saveId))
+            .where(
+              and(
+                eq(described.itemId, item.id),
+                eq(extraction.kind, "metadata"),
+                ne(extraction.extractor, FROM_PAGE),
+              ),
+            ),
+        ),
+      ),
+    )
+    .orderBy(desc(save.createdAt));
+  return rows.map((r) => r.id);
+}
+
+/**
+ * Describes an item in your library again, with AI. For items that only have
+ * basic details (see basicItems); others are left as they are.
+ */
+export async function describeAgain(userId: string, itemId: string) {
+  if (!aiEnabled()) throw new UserError("This needs AI on this instance.");
+  const [found] = await db
+    .select({ save, item })
+    .from(save)
+    .innerJoin(item, eq(save.itemId, item.id))
+    .where(and(eq(save.itemId, itemId), eq(save.userId, userId)));
+  if (!found) throw new UserError("Save not found.");
+  if (!(await basicItems(userId, itemId)).length) return found.item;
+
+  await use(userId, "describe");
+  const { url } = found.item;
+  const page = await readPage(url);
+  const cats = await approvedCategories();
+  const { output, extractor } = await extract(
+    // On the hub an item is public, so your private note stays out of it.
+    { url, page, text: (!isHub() && found.save.note) || undefined },
+    cats.map((c) => c.slug),
+    await instructionsFor(userId, found.save.projectId),
+  );
+
+  const topics = resolveTopics(output.item.topics, cats);
+  const details = itemDetails(url, output.item, page);
+  const [updated] = await db
+    .update(item)
+    .set({
+      ...details,
+      title: output.item.title.trim() ? details.title : found.item.title,
+      summary: details.summary.trim() || found.item.summary,
+      categoryId: topics[0],
+      describedAt: new Date(),
+    })
+    .where(eq(item.id, itemId))
+    .returning();
+  await db.delete(itemTopic).where(eq(itemTopic.itemId, itemId));
+  await setItemTopics(itemId, topics);
+
+  for (const thing of output.mentions.slice(0, 3)) {
+    const mentionUrl = thing.url && canonicalUrl(thing.url);
+    if (!mentionUrl || mentionUrl === url) continue;
+    const mentioned = await upsertItem(mentionUrl, thing, cats);
+    await db
+      .insert(mention)
+      .values({ itemId, mentionedId: mentioned.id })
+      .onConflictDoNothing();
+  }
+
+  const saveId = found.save.id;
+  await db.insert(extraction).values({
+    saveId,
+    kind: "metadata",
+    content: JSON.stringify(output),
+    extractor,
+  });
+  const summary = output.privateSummary.trim().slice(0, 2000);
+  const [summarised] = await db
+    .select({ id: extraction.id })
+    .from(extraction)
+    .where(and(eq(extraction.saveId, saveId), eq(extraction.kind, "summary")))
+    .limit(1);
+  if (summary && !summarised) {
+    await db
+      .insert(extraction)
+      .values({ saveId, kind: "summary", content: summary, extractor });
+  }
+  return updated;
 }
 
 /**

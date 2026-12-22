@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import { db } from "@/db";
 import { save, syncTarget } from "@/db/schema";
 import type { ContributionInput } from "./contributions";
+import { hubUrl } from "./hub";
 import { listSaves } from "./saves";
 import { MAX_RECORDS, toRecord } from "./transfer";
 import { UserError } from "./utils";
@@ -9,24 +10,9 @@ import { UserError } from "./utils";
 // Sends your saves from your own instance to your account on the hub
 // (kepthive.app, or HUB_URL), with an API key from your settings there.
 
+export { hubUrl, isHub } from "./hub";
+
 const TIMEOUT_MS = 20_000;
-
-const origin = (url: string | undefined) => {
-  try {
-    return url ? new URL(url).origin : null;
-  } catch {
-    return null;
-  }
-};
-
-/** Whether this instance is the hub: where public sharing happens. */
-export const isHub = () => hubUrl() === null;
-
-/** The hub's address, or null on the hub itself, where there's nothing to sync to. */
-export function hubUrl() {
-  const hub = origin(process.env.HUB_URL || "https://kepthive.app");
-  return hub && hub !== origin(process.env.BETTER_AUTH_URL) ? hub : null;
-}
 
 /** Calls the other instance's import API and explains what went wrong. */
 async function call(
