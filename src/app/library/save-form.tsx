@@ -1,9 +1,28 @@
 "use client";
 
 import { useActionState } from "react";
+import { MAX_IMAGE_BYTES, shrinkPicture, TOO_LARGE } from "@/lib/pictures";
 import { type FormState, saveAction } from "../actions";
 
 type Project = { id: string; name: string };
+
+/** Shrinks the screenshot, if there is one, before sending the form. */
+async function shrinkAndSave(
+  state: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const image = form.get("image");
+  if (image instanceof File && image.size > 0) {
+    const small = await shrinkPicture(image);
+    if (small.size > MAX_IMAGE_BYTES) {
+      form.delete("image");
+      const values = [...form].map(([name, value]) => [name, String(value)]);
+      return { error: TOO_LARGE, values: Object.fromEntries(values) };
+    }
+    form.set("image", small);
+  }
+  return saveAction(state, form);
+}
 
 /** A single "paste a link" bar; notes, tags and the rest open on demand. */
 export function SaveForm({
@@ -16,7 +35,10 @@ export function SaveForm({
   // Without AI, you add tags yourself.
   ai: boolean;
 }) {
-  const [state, action, pending] = useActionState(saveAction, {} as FormState);
+  const [state, action, pending] = useActionState(
+    shrinkAndSave,
+    {} as FormState,
+  );
   const v = state.values;
   // Keep the extras open when a failed save brought back what you typed in them.
   const extras = Boolean(v?.text || v?.tags);

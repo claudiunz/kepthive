@@ -43,6 +43,7 @@ import { isHub } from "./hub";
 import { instructionsFor } from "./instructions";
 import { use } from "./limits";
 import { type Page, readPage } from "./pages";
+import { MAX_IMAGE_BYTES, TOO_LARGE } from "./pictures";
 import { projectIdFor } from "./projects";
 import { addressOf, canonicalUrl, doiOf, domainOf, homeOf } from "./urls";
 import { fields, parseTags, UserError } from "./utils";
@@ -63,8 +64,6 @@ const CONTENT_TYPES = new Set<ItemType>([
 // The extractor of saves built from the page alone, without AI.
 const FROM_PAGE = "kepthive/page";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-
 const saveFormSchema = z.object({
   url: z.string().max(2000).optional(),
   text: z.string().max(5000).optional(),
@@ -83,7 +82,7 @@ export async function parseSaveForm(form: FormData): Promise<SaveInput> {
   const file = form.get("image");
   if (!(file instanceof File) || file.size === 0) return data;
   if (!file.type.startsWith("image/")) throw new UserError("Upload an image.");
-  if (file.size > MAX_IMAGE_BYTES) throw new UserError("Image is over 5 MB.");
+  if (file.size > MAX_IMAGE_BYTES) throw new UserError(TOO_LARGE);
 
   return {
     ...data,
