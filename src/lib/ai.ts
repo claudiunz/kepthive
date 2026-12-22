@@ -42,7 +42,7 @@ function modelId(task: Task) {
   return id;
 }
 
-/** An answer that should have been JSON but isn't, or not the JSON asked for. */
+/** An answer that isn't the JSON asked for, or has nothing in it. */
 class UnreadableError extends Error {}
 
 /** What went wrong with an AI call, for whoever can do something about it. */
@@ -54,7 +54,7 @@ function explain(error: unknown) {
     NoObjectGeneratedError.isInstance(cause) ||
     cause instanceof UnreadableError
   )
-    return "The AI got stuck and didn't finish its answer, so nothing was changed. Try again later.";
+    return "The AI got stuck and didn't give a full answer, so nothing was changed. Try again later.";
   if (!APICallError.isInstance(cause))
     return `The AI call failed: ${(cause as Error)?.message ?? "unknown error"}`;
   switch (cause.statusCode) {
@@ -292,7 +292,6 @@ export async function extract(
     : extractionSchema.omit({ privateSummary: true });
   const request = {
     model: getModel("extract"),
-    maxOutputTokens: tokenLimit("extract", summary ? 1600 : 1000),
     messages: content(input),
   };
   const system = systemPrompt(categories, instructions);
@@ -301,28 +300,41 @@ export async function extract(
     try {
       const { output } = await generateText({
         ...request,
+        // Room for a usual answer. A longer one gets more on the second try.
+        maxOutputTokens: tokenLimit("extract", summary ? 1000 : 600),
         system,
         output: Output.object({ schema }),
       });
-      return output;
+      return notBlank(output);
     } catch (error) {
-      if (!NoObjectGeneratedError.isInstance(error)) throw error;
+      if (
+        !NoObjectGeneratedError.isInstance(error) &&
+        !(error instanceof UnreadableError)
+      )
+        throw error;
       // Being held to a schema can send a model in circles. The same again
       // would likely do the same, so ask for the JSON in words instead.
       console.warn("Couldn't read the AI's answer, asking in another way");
       const { text } = await generateText({
         ...request,
+        maxOutputTokens: tokenLimit("extract", summary ? 1600 : 1000),
         system: `${system}
 Reply with one JSON object and nothing else. It must have every field in this JSON Schema:
 ${JSON.stringify(z.toJSONSchema(schema))}`,
       });
-      return readJson(text, schema);
+      return notBlank(readJson(text, schema));
     }
   });
   return {
     output: { privateSummary: "", ...output },
     extractor: extractorName("extract"),
   };
+}
+
+/** Some models fill in the right fields with nothing in them. */
+function notBlank<T extends { item: ExtractedThing }>(output: T) {
+  if (!output.item.title.trim()) throw new UnreadableError("Blank answer");
+  return output;
 }
 
 /** The JSON object in a text answer, checked against the schema. */
