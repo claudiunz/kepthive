@@ -104,6 +104,8 @@ export async function describeItem(
       const { output } = await extract(
         { url: claimed.url, text: context, page },
         cats.map((c) => c.slug),
+        // No one's in particular, so there's no private summary to write.
+        { summary: false },
       );
       thing = {
         ...output.item,

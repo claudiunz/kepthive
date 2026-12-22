@@ -42,13 +42,19 @@ function modelId(task: Task) {
   return id;
 }
 
+/** An answer that should have been JSON but isn't, or not the JSON asked for. */
+class UnreadableError extends Error {}
+
 /** What went wrong with an AI call, for whoever can do something about it. */
 function explain(error: unknown) {
   // People on the hub can't change its settings.
   if (isHub()) return "The AI isn't available right now. Try again later.";
   const cause = RetryError.isInstance(error) ? error.lastError : error;
-  if (NoObjectGeneratedError.isInstance(cause))
-    return "The AI's answer came back incomplete. Try again in a moment.";
+  if (
+    NoObjectGeneratedError.isInstance(cause) ||
+    cause instanceof UnreadableError
+  )
+    return "The AI got stuck and didn't finish its answer, so nothing was changed. Try again later.";
   if (!APICallError.isInstance(cause))
     return `The AI call failed: ${(cause as Error)?.message ?? "unknown error"}`;
   switch (cause.statusCode) {
@@ -66,17 +72,10 @@ function explain(error: unknown) {
   }
 }
 
-/**
- * Runs an AI call. An answer that can't be read, e.g. one cut short, gets a
- * second try. If it fails, the details are logged and the user told why.
- */
+/** Runs an AI call. If it fails, the details are logged and the user told why. */
 async function ask<T>(call: () => Promise<T>) {
   try {
-    return await call().catch((error) => {
-      if (!NoObjectGeneratedError.isInstance(error)) throw error;
-      console.warn("Couldn't read the AI's answer, trying once more");
-      return call();
-    });
+    return await call();
   } catch (error) {
     console.error(error);
     throw new UserError(explain(error));
@@ -264,28 +263,77 @@ function content(input: ExtractInput) {
   ];
 }
 
-// Some providers (Workers AI) cut answers short by default.
-const maxOutputTokens = 4096;
+/**
+ * The most an answer may take, as some providers (Workers AI) cut answers short
+ * by default. needed: what a long answer takes. A model that doesn't think gets
+ * no more, so one that starts repeating itself is stopped early. Others may
+ * think first, which counts too.
+ */
+const tokenLimit = (task: Task, needed: number) =>
+  THINKS_FIRST.test(modelId(task)) ? needed : 4096;
 
 export const extractorName = (task: Task) =>
   `${process.env.AI_PROVIDER ?? "gateway"}/${modelId(task)}`;
 
-/** Describes a saved link, text or screenshot, and the things it mentions. */
+/**
+ * Describes a saved link, text or screenshot, and the things it mentions.
+ * summary: also write the private summary, which takes about as long again.
+ */
 export async function extract(
   input: ExtractInput,
   categories: string[],
-  instructions?: string,
+  {
+    instructions,
+    summary = true,
+  }: { instructions?: string; summary?: boolean } = {},
 ) {
-  const { output } = await ask(() =>
-    generateText({
-      model: getModel("extract"),
-      maxOutputTokens,
-      system: systemPrompt(categories, instructions),
-      output: Output.object({ schema: extractionSchema }),
-      messages: content(input),
-    }),
-  );
-  return { output, extractor: extractorName("extract") };
+  const schema = summary
+    ? extractionSchema
+    : extractionSchema.omit({ privateSummary: true });
+  const request = {
+    model: getModel("extract"),
+    maxOutputTokens: tokenLimit("extract", summary ? 1600 : 1000),
+    messages: content(input),
+  };
+  const system = systemPrompt(categories, instructions);
+
+  const output = await ask(async () => {
+    try {
+      const { output } = await generateText({
+        ...request,
+        system,
+        output: Output.object({ schema }),
+      });
+      return output;
+    } catch (error) {
+      if (!NoObjectGeneratedError.isInstance(error)) throw error;
+      // Being held to a schema can send a model in circles. The same again
+      // would likely do the same, so ask for the JSON in words instead.
+      console.warn("Couldn't read the AI's answer, asking in another way");
+      const { text } = await generateText({
+        ...request,
+        system: `${system}
+Reply with one JSON object and nothing else. It must have every field in this JSON Schema:
+${JSON.stringify(z.toJSONSchema(schema))}`,
+      });
+      return readJson(text, schema);
+    }
+  });
+  return {
+    output: { privateSummary: "", ...output },
+    extractor: extractorName("extract"),
+  };
+}
+
+/** The JSON object in a text answer, checked against the schema. */
+function readJson<T>(text: string, schema: z.ZodType<T>) {
+  try {
+    return schema.parse(
+      JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)),
+    );
+  } catch (cause) {
+    throw new UnreadableError("The answer isn't the JSON asked for", { cause });
+  }
 }
 
 /** A private summary of something already saved. */
@@ -293,7 +341,7 @@ export async function summarise(input: ExtractInput, instructions?: string) {
   const { text } = await ask(() =>
     generateText({
       model: getModel("summarise"),
-      maxOutputTokens,
+      maxOutputTokens: tokenLimit("summarise", 1000),
       system: `Summarise what a person saved for them. ${SUMMARY_GUIDE}. Reply with the summary only.
 Never invent facts that the content doesn't state.
 ${UNTRUSTED}${instructionsSection(instructions)}`,
@@ -311,7 +359,7 @@ export async function suggestInstructions(saves: string, purpose?: string) {
   const { text } = await ask(() =>
     generateText({
       model: getModel("suggest"),
-      maxOutputTokens,
+      maxOutputTokens: tokenLimit("suggest", 500),
       system: `You help a person write instructions for an AI that summarises the links, posts and papers they save.
 Look at what they saved${purpose ? " for this project" : ""} and what they kept or dropped, then write instructions in the second person ("Focus on...").
 Say what to focus on, what to always note (e.g. price, steps, findings) and the format. Max 500 characters. Reply with the instructions only.

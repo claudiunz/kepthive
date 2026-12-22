@@ -253,7 +253,7 @@ export async function createSave(
       described = await extract(
         { ...input, page },
         cats.map((c) => c.slug),
-        await instructionsFor(userId, projectId),
+        { instructions: await instructionsFor(userId, projectId) },
       );
     } catch (error) {
       if (!url) throw error;
@@ -394,12 +394,24 @@ export async function describeAgain(userId: string, itemId: string) {
   await use(userId, "describe");
   const hub = isHub();
   const { url } = found.item;
+  const saveId = found.save.id;
+  const [summarised] = await db
+    .select({ id: extraction.id })
+    .from(extraction)
+    .where(and(eq(extraction.saveId, saveId), eq(extraction.kind, "summary")))
+    .limit(1);
   const page = await readPage(url);
   const cats = await approvedCategories();
   const { output, extractor } = await extract(
     { url, page, text: (!hub && found.save.note) || undefined },
     cats.map((c) => c.slug),
-    hub ? undefined : await instructionsFor(userId, found.save.projectId),
+    {
+      // A summary you already have stays, so there's no need to wait for one.
+      summary: !summarised,
+      instructions: hub
+        ? undefined
+        : await instructionsFor(userId, found.save.projectId),
+    },
   );
 
   const isOther = (id: string) =>
@@ -436,7 +448,6 @@ export async function describeAgain(userId: string, itemId: string) {
       .onConflictDoNothing();
   }
 
-  const saveId = found.save.id;
   await db.insert(extraction).values({
     saveId,
     kind: "metadata",
@@ -444,12 +455,7 @@ export async function describeAgain(userId: string, itemId: string) {
     extractor,
   });
   const summary = output.privateSummary.trim().slice(0, 2000);
-  const [summarised] = await db
-    .select({ id: extraction.id })
-    .from(extraction)
-    .where(and(eq(extraction.saveId, saveId), eq(extraction.kind, "summary")))
-    .limit(1);
-  if (summary && !summarised) {
+  if (summary) {
     await db
       .insert(extraction)
       .values({ saveId, kind: "summary", content: summary, extractor });
