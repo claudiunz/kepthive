@@ -14,14 +14,27 @@ import type { Page } from "./pages";
 export const aiEnabled = () =>
   process.env.AI_PROVIDER !== "none" && Boolean(process.env.AI_MODEL);
 
+type Task = "extract" | "summarise" | "suggest";
+
+/** The model for a task: its own setting, or AI_MODEL for all of them. */
+function modelId(task: Task) {
+  const own = {
+    extract: process.env.AI_MODEL_EXTRACT,
+    summarise: process.env.AI_MODEL_SUMMARISE,
+    suggest: process.env.AI_MODEL_SUGGEST,
+  }[task];
+  const id = own || process.env.AI_MODEL;
+  if (!id) throw new Error("AI_MODEL is not set");
+  return id;
+}
+
 /**
  * Picks the model from env, so self-hosters can bring their own provider:
  * gateway (AI Gateway), anthropic, openai, google (Gemini), or any OpenAI-compatible API
  * (Ollama, Cloudflare AI Gateway, OpenRouter, ...).
  */
-function getModel(): LanguageModel {
-  const id = process.env.AI_MODEL;
-  if (!id) throw new Error("AI_MODEL is not set");
+function getModel(task: Task): LanguageModel {
+  const id = modelId(task);
 
   switch (process.env.AI_PROVIDER ?? "gateway") {
     case "gateway":
@@ -35,10 +48,14 @@ function getModel(): LanguageModel {
     case "openai-compatible": {
       const baseURL = process.env.AI_BASE_URL;
       if (!baseURL) throw new Error("AI_BASE_URL is not set");
+      const gatewayId = process.env.CLOUDFLARE_AI_GATEWAY_ID;
       return createOpenAICompatible({
         name: "custom",
         baseURL,
         apiKey: process.env.AI_API_KEY,
+        // Cloudflare's API sends the call through this AI Gateway, where model
+        // aliases (custom/<name>) are set.
+        headers: gatewayId ? { "cf-aig-gateway-id": gatewayId } : undefined,
         // Send the JSON schema itself, for servers that support it (Workers AI,
         // OpenRouter); otherwise the model is only asked for JSON.
         supportsStructuredOutputs: process.env.AI_STRUCTURED_OUTPUTS === "true",
@@ -186,8 +203,8 @@ function content(input: ExtractInput) {
 // Some providers (Workers AI) cut answers short by default.
 const maxOutputTokens = 4096;
 
-export const extractorName = () =>
-  `${process.env.AI_PROVIDER ?? "gateway"}/${process.env.AI_MODEL}`;
+export const extractorName = (task: Task) =>
+  `${process.env.AI_PROVIDER ?? "gateway"}/${modelId(task)}`;
 
 /** Describes a saved link, text or screenshot, and the things it mentions. */
 export async function extract(
@@ -196,19 +213,19 @@ export async function extract(
   instructions?: string,
 ) {
   const { output } = await generateText({
-    model: getModel(),
+    model: getModel("extract"),
     maxOutputTokens,
     system: systemPrompt(categories, instructions),
     output: Output.object({ schema: extractionSchema }),
     messages: content(input),
   });
-  return { output, extractor: extractorName() };
+  return { output, extractor: extractorName("extract") };
 }
 
 /** A private summary of something already saved. */
 export async function summarise(input: ExtractInput, instructions?: string) {
   const { text } = await generateText({
-    model: getModel(),
+    model: getModel("summarise"),
     maxOutputTokens,
     system: `Summarise what a person saved for them. ${SUMMARY_GUIDE}. Reply with the summary only.
 Never invent facts that the content doesn't state.
@@ -224,7 +241,7 @@ ${UNTRUSTED}${instructionsSection(instructions)}`,
  */
 export async function suggestInstructions(saves: string, purpose?: string) {
   const { text } = await generateText({
-    model: getModel(),
+    model: getModel("suggest"),
     maxOutputTokens,
     system: `You help a person write instructions for an AI that summarises the links, posts and papers they save.
 Look at what they saved${purpose ? " for this project" : ""} and what they kept or dropped, then write instructions in the second person ("Focus on...").

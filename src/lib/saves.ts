@@ -347,9 +347,12 @@ export async function summariseSave(userId: string, saveId: string) {
     await instructionsFor(userId, found.save.projectId),
   );
   if (!content) throw new UserError("Couldn't summarise that. Try again.");
-  await db
-    .insert(extraction)
-    .values({ saveId, kind: "summary", content, extractor: extractorName() });
+  await db.insert(extraction).values({
+    saveId,
+    kind: "summary",
+    content,
+    extractor: extractorName("summarise"),
+  });
 }
 
 /** Saves a known item, e.g. a tool mentioned in a post you saved. */
