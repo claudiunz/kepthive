@@ -7,6 +7,7 @@ import {
   gateway,
   generateText,
   type LanguageModel,
+  NoObjectGeneratedError,
   Output,
   RetryError,
 } from "ai";
@@ -46,6 +47,8 @@ function explain(error: unknown) {
   // People on the hub can't change its settings.
   if (isHub()) return "The AI isn't available right now. Try again later.";
   const cause = RetryError.isInstance(error) ? error.lastError : error;
+  if (NoObjectGeneratedError.isInstance(cause))
+    return "The model didn't return a usable answer. Try again, or use another model for this task.";
   if (!APICallError.isInstance(cause))
     return `The AI call failed: ${(cause as Error)?.message ?? "unknown error"}`;
   switch (cause.statusCode) {
@@ -72,6 +75,11 @@ async function ask<T>(call: () => Promise<T>) {
     throw new UserError(explain(error));
   }
 }
+
+// Models on Cloudflare Workers AI that think before they answer, unless told
+// not to. These tasks don't need it: it takes several times longer, and can use
+// up the whole answer. Only for these, as other models may refuse the setting.
+const THINKS_FIRST = /^@cf\/(google\/gemma-4|zai-org\/glm)-/;
 
 /**
  * Picks the model from env, so self-hosters can bring their own provider:
@@ -101,6 +109,10 @@ function getModel(task: Task): LanguageModel {
         // Cloudflare's API sends the call through this AI Gateway, where model
         // aliases (custom/<name>) are set.
         headers: gatewayId ? { "cf-aig-gateway-id": gatewayId } : undefined,
+        transformRequestBody: (body) =>
+          THINKS_FIRST.test(id)
+            ? { ...body, chat_template_kwargs: { enable_thinking: false } }
+            : body,
         // Send the JSON schema itself, for servers that support it (Workers AI,
         // OpenRouter); otherwise the model is only asked for JSON.
         supportsStructuredOutputs: process.env.AI_STRUCTURED_OUTPUTS === "true",
