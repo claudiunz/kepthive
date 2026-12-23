@@ -27,7 +27,19 @@ async function Drafts() {
           {drafts.length} waiting
           {oldest && ` · oldest added ${waited(oldest.createdAt)}`}
         </p>
-        <h1 className="mt-2 text-5xl tracking-[-0.03em]">Drafts</h1>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+          <h1 className="text-5xl tracking-[-0.03em]">Drafts</h1>
+          {drafts.length > 0 && (
+            <a
+              href="/api/drafts"
+              download
+              title="Links and full notes in one Markdown file, e.g. for an AI on your computer"
+              className="button-outline"
+            >
+              Download all
+            </a>
+          )}
+        </div>
         <p className="muted mt-2">
           Drop links and notes here now and sort them later. Nothing is read or
           described until you move it to your library.
