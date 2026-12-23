@@ -2,7 +2,7 @@ import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { user } from "@/db/auth-schema";
 import { usage } from "@/db/schema";
-import { isHub } from "./sync";
+import { isHub } from "./hub";
 import { UserError } from "./utils";
 
 // Per-account limits on what costs the instance: AI calls, page reads and

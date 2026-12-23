@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect } from "react";
+import { AskLink } from "@/components/ask-link";
 import { type FormState, saveAction } from "../actions";
 
 type Project = { id: string; name: string };
@@ -86,7 +87,7 @@ export function QuickSave({
           </select>
         )}
       </div>
-      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
+      <AskLink state={state} pending={pending} />
       <button
         type="submit"
         disabled={pending}

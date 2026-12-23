@@ -31,7 +31,7 @@
     // AI_PROVIDER "none" runs without AI. This uses Cloudflare Workers AI's
     // free daily allowance: AI_BASE_URL and AI_API_KEY are secrets.
     "AI_PROVIDER": "openai-compatible",
-    "AI_MODEL": "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
     "AI_STRUCTURED_OUTPUTS": "true"
   }
 }

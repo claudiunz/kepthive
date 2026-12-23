@@ -1,17 +1,12 @@
 import Link from "next/link";
 import { Markdown } from "@/components/markdown";
-import { SubmitButton } from "@/components/submit-button";
+import { SummariseButton } from "@/components/summarise-button";
 import { SyncButton } from "@/components/sync-button";
 import { Thumb } from "@/components/thumb";
 import { SAVE_STATUSES } from "@/db/schema";
 import { STATUS_LABELS } from "@/lib/labels";
 import type { listSaves } from "@/lib/saves";
-import {
-  removeSaveAction,
-  saveItemAction,
-  summariseAction,
-  updateSaveAction,
-} from "../actions";
+import { removeSaveAction, saveItemAction, updateSaveAction } from "../actions";
 
 // Statuses are rubber stamps: red for kept, moss for done, faded for the rest.
 const STAMP_STYLES: Record<Row["save"]["status"], string> = {
@@ -43,7 +38,7 @@ export function SaveCard({
   const meta = [
     item.authors.join(", "),
     item.published?.slice(0, 4),
-    item.publisher ?? item.domain,
+    item.publisher || item.domain,
     showProject && project?.name,
   ].filter(Boolean);
 
@@ -216,17 +211,12 @@ export function SaveCard({
             </div>
           ))}
         {ai && (
-          <form
-            action={summariseAction.bind(null, save.id)}
-            className="shrink-0 self-start"
-          >
-            <SubmitButton
-              pending="Summarising…"
-              className="muted hover:text-stone-900 dark:hover:text-neutral-100"
-            >
-              {summary ? "Summarise again" : "Summarise"}
-            </SubmitButton>
-          </form>
+          <div className="shrink-0 self-start">
+            <SummariseButton
+              saveId={save.id}
+              label={summary ? "Summarise again" : "Summarise"}
+            />
+          </div>
         )}
       </div>
     </li>

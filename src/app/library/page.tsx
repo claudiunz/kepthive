@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CommunityFinds } from "@/components/community-finds";
+import { DescribeAgain } from "@/components/describe-again";
 import { InstructionsForm } from "@/components/instructions-form";
 import { aiEnabled } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
 import { getProject, listProjects } from "@/lib/projects";
-import { listSaves } from "@/lib/saves";
+import { basicItems, listSaves } from "@/lib/saves";
 import { getSyncTarget, hubUrl } from "@/lib/sync";
 import { archiveProjectAction, deleteProjectAction } from "../actions";
 import { ProjectForm } from "./project-form";
@@ -51,10 +52,11 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
   if (slug && !showAll && !current) notFound();
 
   const ai = aiEnabled();
-  const [projects, saves, target] = await Promise.all([
+  const [projects, saves, target, basic] = await Promise.all([
     listProjects(user.id),
     listSaves(user.id, showAll ? undefined : (current?.id ?? null)),
     getSyncTarget(user.id),
+    ai ? basicItems(user.id) : [],
   ]);
   const sync = target !== null;
   const hub = hubUrl();
@@ -176,6 +178,8 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
           projectId={current?.id ?? null}
           ai={ai}
         />
+
+        {basic.length > 0 && <DescribeAgain itemIds={basic} />}
 
         {!showAll && saves.length > 0 && (
           <div className="mt-4">

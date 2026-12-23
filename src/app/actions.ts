@@ -26,6 +26,7 @@ import { findsFor, type Related } from "@/lib/related";
 import {
   createSave,
   deleteSave,
+  describeAgain,
   parseSaveForm,
   saveItem,
   summariseSave,
@@ -33,6 +34,7 @@ import {
 } from "@/lib/saves";
 import { share, unshare } from "@/lib/sharing";
 import { connect, disconnect, push } from "@/lib/sync";
+import { LinkNeeded, type Suggestion } from "@/lib/unlinked";
 import { fields, formList, localPath, UserError } from "@/lib/utils";
 
 export type FormState = {
@@ -40,6 +42,8 @@ export type FormState = {
   error?: string;
   // Submitted values, so a failed form keeps what the user typed.
   values?: Record<string, string>;
+  // The AI read it, but it needs a link: what to send back with one.
+  ask?: { read: string; suggestion?: Suggestion };
 };
 
 async function requireUser() {
@@ -82,7 +86,10 @@ export async function saveAction(
     refresh();
     return { message: `Saved ${saved.title}.` };
   } catch (error) {
-    return failed(error, form);
+    const state = failed(error, form);
+    if (!(error instanceof LinkNeeded)) return state;
+    const { read, suggestion } = error;
+    return { ...state, ask: { read, suggestion } };
   }
 }
 
@@ -160,14 +167,27 @@ export async function updateSaveAction(id: string, form: FormData) {
   refresh();
 }
 
-export async function summariseAction(id: string) {
+export async function summariseAction(id: string): Promise<FormState> {
   const user = await requireUser();
   try {
     await summariseSave(user.id, id);
+    refresh();
+    return {};
   } catch (error) {
-    console.error(error);
+    return failed(error);
   }
-  refresh();
+}
+
+/** Describes an item in your library again, with AI. */
+export async function describeAgainAction(itemId: string): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await describeAgain(user.id, itemId);
+    refresh();
+    return { message: "Updated." };
+  } catch (error) {
+    return failed(error);
+  }
 }
 
 /** Saves summary instructions for your account, or for one of your projects. */

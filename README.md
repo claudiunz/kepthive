@@ -17,7 +17,8 @@ Kepthive is two things that help each other:
   five reviews, not five bookmarks.
 - **AI optional**: without it, saves are built from the page itself. With it,
   bring your own: Anthropic, OpenAI, Gemini, Vercel AI Gateway, or any
-  OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway).
+  OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway). Use one
+  model for everything, or a different one per task (see `.env.example`).
 - **Self-hostable**: run it with your own database, AI provider and URL.
 - **Connected**: share to the commons on [kepthive.app](https://kepthive.app)
   and see what others kept, from your own instance too.

@@ -17,6 +17,7 @@
   --kh-ink-3: #7d7466;
   --kh-rule: #cfc5b2;
   --kh-stamp: #d23a1e;
+  --kh-error: #c2361b;
   --kh-honey: #f2b33d;
   --kh-honey-soft: #f7dfa6;
   --kh-moss: #3e5a3a;
@@ -33,6 +34,7 @@
     --kh-ink-3: #968d7e;
     --kh-rule: #3b362e;
     --kh-stamp: #ef5a3c;
+    --kh-error: #ffa08a;
     --kh-honey: #f2b33d;
     --kh-honey-soft: #3a2d14;
     --kh-moss: #8fb38a;
@@ -57,6 +59,8 @@
   --color-honey-soft: var(--kh-honey-soft);
   --color-moss: var(--kh-moss);
   --color-accent: var(--kh-stamp);
+  /* Errors and deletes: lighter in the dark, so small text stays readable. */
+  --color-red-600: var(--kh-error);
 }
 
 @theme {
@@ -85,14 +89,13 @@
   --color-neutral-900: #1d1a16;
   --color-neutral-950: #141210;
 
-  /* Honey, and the stamp red for errors and deletes. */
+  /* Honey. */
   --color-amber-50: #fbf0d4;
   --color-amber-100: #f7dfa6;
   --color-amber-300: #f7cb6e;
   --color-amber-400: #f5c15a;
   --color-amber-500: #f2b33d;
   --color-amber-800: #7a4e0b;
-  --color-red-600: #c2361b;
 }
 
 body {

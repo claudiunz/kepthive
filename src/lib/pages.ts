@@ -28,14 +28,17 @@ export type Page = {
   text: string;
 };
 
-export async function readPage(input: string): Promise<Page | null> {
+export async function readPage(
+  input: string,
+  timeout = TIMEOUT_MS,
+): Promise<Page | null> {
   try {
     let url = new URL(input.includes("://") ? input : `https://${input}`);
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       await assertPublic(url);
       const response = await fetch(url, {
         redirect: "manual",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeout),
         headers: {
           accept: "text/html,application/xhtml+xml",
           "user-agent":

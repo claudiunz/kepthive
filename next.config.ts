@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   // https://github.com/opennextjs/opennextjs-cloudflare/pull/1318
   // Pages depend on the signed-in user, so they render per request either way.
   cacheComponents: false,
+  experimental: {
+    // Room for a 5 MB screenshot (MAX_IMAGE_BYTES) and the rest of the form.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

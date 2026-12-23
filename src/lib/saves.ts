@@ -1,4 +1,15 @@
-import { and, desc, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notExists,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -6,6 +17,7 @@ import {
   extraction,
   type ItemType,
   item,
+  itemTopic,
   mention,
   project,
   SAVE_STATUSES,
@@ -15,7 +27,6 @@ import {
   aiEnabled,
   type ExtractedThing,
   type ExtractInput,
-  type Extraction,
   extract,
   extractorName,
   summarise,
@@ -27,10 +38,21 @@ import {
   topicsOf,
 } from "./categories";
 import { describeFromPage, firstLink } from "./describe";
+import { isHub } from "./hub";
 import { instructionsFor } from "./instructions";
 import { use } from "./limits";
 import { type Page, readPage } from "./pages";
+import { MAX_IMAGE_BYTES, TOO_LARGE } from "./pictures";
 import { projectIdFor } from "./projects";
+import {
+  isAbout,
+  LinkNeeded,
+  nameOf,
+  openRead,
+  type Read,
+  sealRead,
+  suggestSite,
+} from "./unlinked";
 import { addressOf, canonicalUrl, doiOf, domainOf, homeOf } from "./urls";
 import { fields, parseTags, UserError } from "./utils";
 
@@ -47,27 +69,39 @@ const CONTENT_TYPES = new Set<ItemType>([
   "skill",
 ]);
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+// The extractor of saves built from the page alone, without AI.
+const FROM_PAGE = "kepthive/page";
 
 const saveFormSchema = z.object({
+  // From a form that asked for a link (see unlinked.ts).
+  read: z.string().max(50_000).optional(),
+  suggested: z.string().max(2000).optional(),
   url: z.string().max(2000).optional(),
   text: z.string().max(5000).optional(),
   tags: z.string().max(500).optional(),
 });
 
 /** What you save, plus the tags you chose, if any. */
-export type SaveInput = ExtractInput & { tags?: string[] };
+export type SaveInput = ExtractInput & {
+  tags?: string[];
+  // What the AI read last time, when it needed a link.
+  read?: string;
+};
 
 export async function parseSaveForm(form: FormData): Promise<SaveInput> {
   const parsed = saveFormSchema.safeParse(fields(form));
   if (!parsed.success) throw new UserError("Check the link and text.");
-  const { tags, ...rest } = parsed.data;
-  const data = { ...rest, tags: parseTags(tags) };
+  const { tags, suggested, ...rest } = parsed.data;
+  const data = {
+    ...rest,
+    url: suggested ?? rest.url,
+    tags: parseTags(tags),
+  };
 
   const file = form.get("image");
   if (!(file instanceof File) || file.size === 0) return data;
   if (!file.type.startsWith("image/")) throw new UserError("Upload an image.");
-  if (file.size > MAX_IMAGE_BYTES) throw new UserError("Image is over 5 MB.");
+  if (file.size > MAX_IMAGE_BYTES) throw new UserError(TOO_LARGE);
 
   return {
     ...data,
@@ -117,7 +151,7 @@ export function itemDetails(
     published: /^\d{4}(-\d{2}){0,2}$/.test(thing.published ?? "")
       ? thing.published
       : null,
-    publisher: thing.publisher?.slice(0, 200),
+    publisher: thing.publisher?.trim().slice(0, 200) || null,
     doi: doiOf(thing.doi ?? "") ?? doiOf(page?.doi ?? "") ?? doiOf(url),
     tags: parseTags(thing.tags.join(",")).slice(0, 5),
   };
@@ -187,6 +221,11 @@ export async function createSave(
   input: SaveInput,
   projectId: string | null = null,
 ) {
+  // A new picture is something else to read.
+  const read = input.image ? null : await openRead(userId, input.read);
+  if (!input.url && read) {
+    throw new LinkNeeded(nameOf(read.output.item.title), input.read as string);
+  }
   if (!input.url && !input.text && !input.image) {
     throw new UserError("Add a link, some text or a screenshot.");
   }
@@ -197,16 +236,26 @@ export async function createSave(
   if (link && !url) throw new UserError("That link doesn't look right.");
   // Your caption or notes, and tags, stay on your save.
   const mine = { note: input.text?.slice(0, 2000), tags: input.tags };
+  const pasted = (found: { url: string }) =>
+    url && url !== found.url ? url : null;
+  const addKnown = async (known: typeof item.$inferSelect) => {
+    await addSave(userId, known.id, projectId, {
+      ...mine,
+      sourceUrl: pasted(known),
+    });
+    if (!ai || !(await basicItems(userId, known.id)).length) return known;
+    // It was saved while the AI was off or failing: describe it now.
+    try {
+      return await describeAgain(userId, known.id);
+    } catch (error) {
+      console.error("Describing it again failed, keeping it as it is", error);
+      return known;
+    }
+  };
 
   if (url) {
     const known = await findByLink(url);
-    if (known) {
-      await addSave(userId, known.id, projectId, {
-        ...mine,
-        sourceUrl: known.url !== url ? url : null,
-      });
-      return known;
-    }
+    if (known) return addKnown(known);
   }
 
   // Something new to read and describe: that costs, so it counts.
@@ -216,26 +265,22 @@ export async function createSave(
   const cats = await approvedCategories();
   // The same page under another address: after redirects, or its main one.
   const address = url && addressOf(url, page);
-  const pasted = (found: { url: string }) =>
-    url && url !== found.url ? url : null;
   if (address && address !== url) {
     const known = await findItem(address);
-    if (known) {
-      await addSave(userId, known.id, projectId, {
-        ...mine,
-        sourceUrl: pasted(known),
-      });
-      return known;
-    }
+    if (known) return addKnown(known);
   }
 
-  let described: { output: Extraction; extractor: string } | null = null;
-  if (ai) {
+  // What the AI read already, unless the link turns out to be something else.
+  let described: Read | null =
+    read && (!page || isAbout(page, nameOf(read.output.item.title)))
+      ? read
+      : null;
+  if (ai && !described) {
     try {
       described = await extract(
-        { ...input, page },
+        { url: input.url, text: input.text, image: input.image, page },
         cats.map((c) => c.slug),
-        await instructionsFor(userId, projectId),
+        { instructions: await instructionsFor(userId, projectId) },
       );
     } catch (error) {
       if (!url) throw error;
@@ -253,7 +298,7 @@ export async function createSave(
       mentions: [],
       privateSummary: "",
     },
-    extractor: "kepthive/page",
+    extractor: FROM_PAGE,
   };
   // Weaker models sometimes leave these blank: the page's own fill them.
   if (described && url) {
@@ -284,7 +329,13 @@ export async function createSave(
   const main = ownUrl
     ? await upsertItem(ownUrl, output.item, cats, filed ? page : null)
     : mentioned.shift();
-  if (!main) throw new UserError("Couldn't find a link for that. Add one.");
+  if (!main) {
+    throw new LinkNeeded(
+      nameOf(output.item.title),
+      await sealRead(userId, { output, extractor }),
+      isContent ? undefined : await suggestSite(output),
+    );
+  }
 
   if (mentioned.length) {
     await db
@@ -322,6 +373,130 @@ export async function createSave(
 }
 
 /**
+ * Items in your library the AI could describe better: filed under "other", and
+ * not yet described by the current model. The AI was off or failing when they
+ * were saved, or another model couldn't place them.
+ */
+export async function basicItems(userId: string, itemId?: string) {
+  // Anyone's save of the item, as items are shared.
+  const described = alias(save, "described");
+  const rows = await db
+    .select({ id: item.id })
+    .from(save)
+    .innerJoin(item, eq(save.itemId, item.id))
+    .innerJoin(category, eq(item.categoryId, category.id))
+    .where(
+      and(
+        eq(save.userId, userId),
+        itemId ? eq(item.id, itemId) : undefined,
+        // Placeholders are described in the background (see describing.ts).
+        isNotNull(item.describedAt),
+        eq(category.slug, "other"),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(extraction)
+            .innerJoin(described, eq(described.id, extraction.saveId))
+            .where(
+              and(
+                eq(described.itemId, item.id),
+                eq(extraction.kind, "metadata"),
+                eq(extraction.extractor, extractorName("extract")),
+              ),
+            ),
+        ),
+      ),
+    )
+    .orderBy(desc(save.createdAt));
+  return rows.map((r) => r.id);
+}
+
+/**
+ * Describes an item in your library again, with AI. Items are shared, so on the
+ * hub nothing of yours goes into the description.
+ */
+export async function describeAgain(userId: string, itemId: string) {
+  if (!aiEnabled()) throw new UserError("This needs AI on this instance.");
+  const [found] = await db
+    .select({ save, item })
+    .from(save)
+    .innerJoin(item, eq(save.itemId, item.id))
+    .where(and(eq(save.itemId, itemId), eq(save.userId, userId)));
+  if (!found) throw new UserError("Save not found.");
+
+  await use(userId, "describe");
+  const hub = isHub();
+  const { url } = found.item;
+  const saveId = found.save.id;
+  const [summarised] = await db
+    .select({ id: extraction.id })
+    .from(extraction)
+    .where(and(eq(extraction.saveId, saveId), eq(extraction.kind, "summary")))
+    .limit(1);
+  const page = await readPage(url);
+  const cats = await approvedCategories();
+  const { output, extractor } = await extract(
+    { url, page, text: (!hub && found.save.note) || undefined },
+    cats.map((c) => c.slug),
+    {
+      // A summary you already have stays, so there's no need to wait for one.
+      summary: !summarised,
+      instructions: hub
+        ? undefined
+        : await instructionsFor(userId, found.save.projectId),
+    },
+  );
+
+  const isOther = (id: string) =>
+    cats.find((c) => c.id === id)?.slug === "other";
+  const topics = resolveTopics(output.item.topics, cats);
+  // Topics the AI can't improve on stay, and on the hub so do those already
+  // there: people who shared the item may have picked them.
+  const keepTopics =
+    isOther(topics[0]) || (hub && !isOther(found.item.categoryId));
+  const details = itemDetails(url, output.item, page);
+  const [updated] = await db
+    .update(item)
+    .set({
+      ...details,
+      title: output.item.title.trim() ? details.title : found.item.title,
+      summary: details.summary.trim() || found.item.summary,
+      ...(!keepTopics && { categoryId: topics[0] }),
+      describedAt: new Date(),
+    })
+    .where(eq(item.id, itemId))
+    .returning();
+  if (!keepTopics) {
+    await db.delete(itemTopic).where(eq(itemTopic.itemId, itemId));
+    await setItemTopics(itemId, topics);
+  }
+
+  for (const thing of output.mentions.slice(0, 3)) {
+    const mentionUrl = thing.url && canonicalUrl(thing.url);
+    if (!mentionUrl || mentionUrl === url) continue;
+    const mentioned = await upsertItem(mentionUrl, thing, cats);
+    await db
+      .insert(mention)
+      .values({ itemId, mentionedId: mentioned.id })
+      .onConflictDoNothing();
+  }
+
+  await db.insert(extraction).values({
+    saveId,
+    kind: "metadata",
+    content: JSON.stringify(output),
+    extractor,
+  });
+  const summary = output.privateSummary.trim().slice(0, 2000);
+  if (summary) {
+    await db
+      .insert(extraction)
+      .values({ saveId, kind: "summary", content: summary, extractor });
+  }
+  return updated;
+}
+
+/**
  * Writes (or rewrites) your private summary of a save, following your
  * instructions. Used for links that were already known, and older saves.
  */
@@ -347,9 +522,12 @@ export async function summariseSave(userId: string, saveId: string) {
     await instructionsFor(userId, found.save.projectId),
   );
   if (!content) throw new UserError("Couldn't summarise that. Try again.");
-  await db
-    .insert(extraction)
-    .values({ saveId, kind: "summary", content, extractor: extractorName() });
+  await db.insert(extraction).values({
+    saveId,
+    kind: "summary",
+    content,
+    extractor: extractorName("summarise"),
+  });
 }
 
 /** Saves a known item, e.g. a tool mentioned in a post you saved. */
