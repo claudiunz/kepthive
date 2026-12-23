@@ -31,8 +31,10 @@ async function ApiKeys({ userId }: { userId: string }) {
         <h2 className="font-medium">API keys</h2>
         <p className="muted mt-1">
           For share shortcuts and scripts. Send a key as{" "}
-          <code>Authorization: Bearer kh_…</code> to the API. Anyone with a key
-          can read and add to your library, so revoke keys you no longer use.
+          <code>Authorization: Bearer kh_…</code> to the API. Anyone with a full
+          access key can read, add to and share from your account. One that can
+          only save adds links and sees your project names, nothing else. Revoke
+          keys you no longer use.
         </p>
       </div>
       <ApiKeyForm />
@@ -50,6 +52,7 @@ async function ApiKeys({ userId }: { userId: string }) {
                   {k.lastUsedAt
                     ? `last used ${date(k.lastUsedAt)}`
                     : "never used"}
+                  {k.access === "save" && " · can only save"}
                 </p>
               </div>
               <form action={revokeApiKeyAction.bind(null, k.id)}>
@@ -172,6 +175,39 @@ function SaveAnywhere() {
   );
 }
 
+function Assistants() {
+  const site = process.env.BETTER_AUTH_URL;
+  if (!site) return null;
+  const address = `${new URL(site).origin}/mcp`;
+  return (
+    <section className="card space-y-3">
+      <h2 className="font-medium">Save from an AI assistant</h2>
+      <p className="muted">
+        Let Muse, or another assistant that supports MCP, save links for you
+        with what they're about. It can add to your Inbox or a project, and see
+        your project names. It can't read or delete your saves.
+      </p>
+      <ol className="muted list-decimal space-y-1 pl-5">
+        <li>
+          Under API keys below, create a key that <strong>can only save</strong>
+          .
+        </li>
+        <li>
+          Send your assistant this message:
+          <span className="mt-1 block select-all border-l-[3px] border-honey bg-honey-soft px-2 py-1">
+            Create a custom connector called Kepthive. It's a remote MCP server
+            at {address} using streamable HTTP, with a bearer token. Ask me for
+            the token securely, then list its tools.
+          </span>
+        </li>
+        <li>
+          Paste the key only where it asks for a credential, never in the chat.
+        </li>
+      </ol>
+    </section>
+  );
+}
+
 async function Settings() {
   const user = await getUser();
   if (!user) redirect("/sign-in");
@@ -189,6 +225,7 @@ async function Settings() {
         </p>
         <ImportForm />
       </section>
+      <Assistants />
       <ApiKeys userId={user.id} />
       <Sync userId={user.id} />
     </div>

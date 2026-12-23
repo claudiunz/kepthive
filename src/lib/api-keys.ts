@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { apiKey } from "@/db/schema";
+import { apiKey, KEY_ACCESS, type KeyAccess } from "@/db/schema";
 import { UserError } from "./utils";
 
 // Keys look like kh_ followed by 43 random characters. They are random enough
@@ -16,12 +16,22 @@ async function hash(key: string) {
   return Buffer.from(digest).toString("hex");
 }
 
-export const isApiKey = (token: string) => token.startsWith(PREFIX);
+/** The API key a request was sent with (`Authorization: Bearer kh_…`), if any. */
+export function apiKeyIn(headers?: Headers) {
+  const token = headers?.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  return token?.startsWith(PREFIX) ? token : null;
+}
 
 /** Creates a key and returns it. It is shown once and can't be read again. */
-export async function createApiKey(userId: string, name: unknown) {
+export async function createApiKey(
+  userId: string,
+  name: unknown,
+  access: unknown,
+) {
   const label = typeof name === "string" ? name.trim().slice(0, 80) : "";
   if (!label) throw new UserError("Name the key, e.g. iPhone shortcut.");
+  const allowed = KEY_ACCESS.find((a) => a === access);
+  if (!allowed) throw new UserError("Choose what the key can do.");
 
   const keys = await db
     .select({ id: apiKey.id })
@@ -40,6 +50,7 @@ export async function createApiKey(userId: string, name: unknown) {
     name: label,
     start: key.slice(0, PREFIX.length + 4),
     hash: await hash(key),
+    access: allowed,
   });
   return key;
 }
@@ -50,6 +61,7 @@ export function listApiKeys(userId: string) {
       id: apiKey.id,
       name: apiKey.name,
       start: apiKey.start,
+      access: apiKey.access,
       lastUsedAt: apiKey.lastUsedAt,
       createdAt: apiKey.createdAt,
     })
@@ -64,12 +76,14 @@ export async function revokeApiKey(userId: string, id: string) {
     .where(and(eq(apiKey.id, id), eq(apiKey.userId, userId)));
 }
 
-/** The id of the user a key belongs to, or null if there is no such key. */
-export async function userIdForApiKey(key: string) {
+/** Who a key belongs to and what it can do, or null if there is no such key. */
+export async function findApiKey(
+  key: string,
+): Promise<{ userId: string; access: KeyAccess } | null> {
   const [found] = await db
     .update(apiKey)
     .set({ lastUsedAt: new Date() })
     .where(eq(apiKey.hash, await hash(key)))
-    .returning({ userId: apiKey.userId });
-  return found?.userId ?? null;
+    .returning({ userId: apiKey.userId, access: apiKey.access });
+  return found ?? null;
 }

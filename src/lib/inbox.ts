@@ -78,6 +78,37 @@ export async function addToInbox(userId: string, form: FormData) {
   return { added, known: rows.length - added };
 }
 
+/**
+ * Saves one link with what it's about, e.g. from an AI assistant that can see
+ * posts Kepthive can't. It goes through the Inbox, so if filing it in the
+ * project fails, or there's no project, it waits there with its details.
+ */
+export async function saveLink(
+  userId: string,
+  { url, title, about }: { url: string; title?: string; about: string },
+  projectId: string | null,
+) {
+  const form = new FormData();
+  form.set("url", url);
+  form.set("title", title ?? "");
+  form.set("text", about);
+  const [found, ...more] = linksIn(url).keys();
+  if (!found || more.length) throw new UserError("Send one web link.");
+  await addToInbox(userId, form);
+  if (!projectId) return null;
+
+  const [waiting] = await db
+    .select({ id: inboxLink.id })
+    .from(inboxLink)
+    .where(and(eq(inboxLink.userId, userId), eq(inboxLink.url, found)));
+  try {
+    return (waiting && (await keepLink(userId, waiting.id, projectId))) ?? null;
+  } catch (error) {
+    if (!(error instanceof UserError)) throw error;
+    throw new UserError(`${error.message} The link is waiting in the Inbox.`);
+  }
+}
+
 /** Your waiting links, newest first. */
 export function listInbox(userId: string) {
   return db
@@ -97,7 +128,7 @@ export async function countInbox(userId: string) {
 
 /**
  * Turns an Inbox link into a normal save, in a project or the general library.
- * If saving fails, the link stays in the Inbox.
+ * If saving fails, the link stays in the Inbox. Returns the saved item.
  */
 export async function keepLink(
   userId: string,
@@ -128,6 +159,7 @@ export async function keepLink(
       );
   }
   await dismissLink(userId, id);
+  return saved;
 }
 
 export async function dismissLink(userId: string, id: string) {

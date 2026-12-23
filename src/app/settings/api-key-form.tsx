@@ -14,7 +14,7 @@ export function ApiKeyForm() {
 
   return (
     <div className="space-y-3">
-      <form action={action} className="flex gap-2">
+      <form action={action} className="flex flex-wrap gap-2 sm:flex-nowrap">
         <input
           name="name"
           required
@@ -24,6 +24,17 @@ export function ApiKeyForm() {
           aria-label="Key name"
           className="input"
         />
+        <select
+          name="access"
+          // Remounted after an error, or it would go back to the first one.
+          key={state.values?.access}
+          defaultValue={state.values?.access ?? "full"}
+          aria-label="What the key can do"
+          className="input w-auto"
+        >
+          <option value="full">Full access</option>
+          <option value="save">Can only save</option>
+        </select>
         <button type="submit" disabled={pending} className="button shrink-0">
           {pending ? "Creating…" : "Create key"}
         </button>

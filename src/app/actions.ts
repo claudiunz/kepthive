@@ -382,7 +382,11 @@ export async function createApiKeyAction(
 ): Promise<FormState> {
   const user = await requireUser();
   try {
-    const key = await createApiKey(user.id, form.get("name"));
+    const key = await createApiKey(
+      user.id,
+      form.get("name"),
+      form.get("access"),
+    );
     refresh();
     return { values: { key } };
   } catch (error) {
