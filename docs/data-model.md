@@ -83,6 +83,21 @@ about, and lets five reels lead to one tool page.
 | `source_url`         | Where you found it, if different from the item        |
 | `remind_at`          | Optional reminder                                     |
 
+### `inbox_link`: waiting to be sorted (private)
+
+A link you dropped in the Inbox without deciding where it belongs. It has its
+own table rather than being a save, so nothing is fetched, described by the AI,
+added to the shared `item` table or synced until you keep it. Keeping it makes a
+normal save and deletes the row; dismissing it only deletes the row.
+
+| Field     | Notes                                                                |
+| --------- | -------------------------------------------------------------------- |
+| `user_id` | An account can have up to 1,000 links waiting                        |
+| `link`    | As you dropped it                                                    |
+| `url`     | Its canonical URL, unique per user, so the same link waits only once |
+| `title`   | The page's title, when the bookmarklet or share sheet sent one       |
+| `note`    | Text you selected or typed. It becomes the save's note               |
+
 ### `project`: a private workspace
 
 Research for a paper, a trip, a renovation. Each save is in **one project or

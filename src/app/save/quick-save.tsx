@@ -3,9 +3,13 @@
 import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { AskLink } from "@/components/ask-link";
-import { type FormState, saveAction } from "../actions";
+import { type FormState, inboxAction, saveAction } from "../actions";
 
 type Project = { id: string; name: string };
+
+/** Save files it now; the Inbox button only drops the link, to sort later. */
+const submit = (state: FormState, form: FormData) =>
+  form.has("inbox") ? inboxAction(state, form) : saveAction(state, form);
 
 /** The link, ready to save with one press; a note, tags and project if you want. */
 export function QuickSave({
@@ -19,7 +23,7 @@ export function QuickSave({
   note: string;
   projects: Project[];
 }) {
-  const [state, action, pending] = useActionState(saveAction, {} as FormState);
+  const [state, action, pending] = useActionState(submit, {} as FormState);
   const v = state.values;
 
   // Opened by the bookmarklet as a small window: close it once saved.
@@ -33,8 +37,11 @@ export function QuickSave({
     return (
       <div className="card space-y-3 text-center">
         <p className="text-lg">{state.message}</p>
-        <Link href="/library" className="muted underline">
-          Open your library
+        <Link
+          href={state.inbox ? "/library/inbox" : "/library"}
+          className="muted underline"
+        >
+          {state.inbox ? "Open your Inbox" : "Open your library"}
         </Link>
       </div>
     );
@@ -97,6 +104,19 @@ export function QuickSave({
       >
         {pending ? "Saving…" : "Save"}
       </button>
+      <input type="hidden" name="title" value={title} />
+      <button
+        type="submit"
+        name="inbox"
+        value="1"
+        disabled={pending}
+        className="button-outline w-full"
+      >
+        Add to Inbox
+      </button>
+      <p className="muted text-center">
+        The Inbox keeps the link and note, to sort later.
+      </p>
     </form>
   );
 }

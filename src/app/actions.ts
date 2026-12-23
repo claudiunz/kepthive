@@ -10,6 +10,7 @@ import { checkCaptcha } from "@/lib/captcha";
 import { reviewCategory, suggestCategory } from "@/lib/categories";
 import { toggleVote } from "@/lib/contributions";
 import { toggleFollow } from "@/lib/follows";
+import { addToInbox, dismissLink, keepLink } from "@/lib/inbox";
 import {
   proposeInstructions,
   setProjectInstructions,
@@ -40,6 +41,8 @@ import { fields, formList, localPath, UserError } from "@/lib/utils";
 export type FormState = {
   message?: string;
   error?: string;
+  // It went to the Inbox, not the library.
+  inbox?: boolean;
   // Submitted values, so a failed form keeps what the user typed.
   values?: Record<string, string>;
   // The AI read it, but it needs a link: what to send back with one.
@@ -91,6 +94,50 @@ export async function saveAction(
     const { read, suggestion } = error;
     return { ...state, ask: { read, suggestion } };
   }
+}
+
+/** Drops one or more links in the Inbox, to sort later. */
+export async function inboxAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    const { added, known } = await addToInbox(user.id, form);
+    refresh();
+    const message = !added
+      ? "Already in your Inbox."
+      : added === 1
+        ? "Added to your Inbox."
+        : `Added ${added} links to your Inbox.`;
+    const rest = added && known ? ` ${known} already there.` : "";
+    return { message: message + rest, inbox: true };
+  } catch (error) {
+    return failed(error, form);
+  }
+}
+
+/** Moves an Inbox link to a project or the general library. */
+export async function keepLinkAction(
+  id: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    const projectId = await projectIdFor(user.id, form.get("project"));
+    await keepLink(user.id, id, projectId);
+  } catch (error) {
+    return failed(error, form);
+  }
+  refresh();
+  return {};
+}
+
+export async function dismissLinkAction(id: string) {
+  const user = await requireUser();
+  await dismissLink(user.id, id);
+  refresh();
 }
 
 export async function saveItemAction(
