@@ -74,8 +74,8 @@ async function ApiKeys({ userId }: { userId: string }) {
         For share shortcuts and scripts. Send a key as{" "}
         <code>Authorization: Bearer kh_…</code> to the API. Anyone with a full
         access key can read, add to and share from your account. One that can
-        only save adds links and sees your project names, nothing else. Revoke
-        keys you no longer use.
+        only save adds links and notes and sees your project names, nothing
+        else. Revoke keys you no longer use.
       </p>
       <ApiKeyForm />
       {keys.length > 0 && (
@@ -198,8 +198,8 @@ function SaveAnywhere() {
       <h2 className="font-medium">Save from anywhere</h2>
       <p className="muted">
         Drag this button to your browser's bookmarks bar. On any page, click it
-        to save the page to your library, or to your Inbox to sort later. Select
-        some text first to add it as a note.
+        to save the page to your library, or to your Drafts to sort later.
+        Select some text first to add it as a note.
       </p>
       {site ? (
         <Bookmarklet origin={new URL(site).origin} />
@@ -225,8 +225,9 @@ function Assistants() {
     >
       <p className="muted">
         Let Muse, or another assistant that supports MCP, save links for you
-        with what they're about. It can add to your Inbox or a project, and see
-        your project names. It can't read or delete your saves.
+        with what they're about, or notes without a link. It can add to your
+        Drafts or a project, and see your project names. It can't read or delete
+        your saves.
       </p>
       <ol className="muted list-decimal space-y-1 pl-5">
         <li>

@@ -1,13 +1,13 @@
 import { and, asc, count, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { project, save } from "@/db/schema";
+import { note, project, save } from "@/db/schema";
 import { fields, slugify, UserError } from "./utils";
 
 const own = (userId: string, id: string) =>
   and(eq(project.id, id), eq(project.userId, userId));
 
-/** Your projects with how many saves each has, active ones first. */
+/** Your projects with how many saves and notes each has, active ones first. */
 export function listProjects(userId: string) {
   return db
     .select({
@@ -16,6 +16,7 @@ export function listProjects(userId: string) {
       slug: project.slug,
       archivedAt: project.archivedAt,
       saves: count(save.id),
+      notes: db.$count(note, eq(note.projectId, project.id)),
     })
     .from(project)
     .leftJoin(save, eq(save.projectId, project.id))
@@ -85,7 +86,7 @@ export async function setArchived(
     .where(own(userId, id));
 }
 
-/** Deletes a project. Its saves move back to the general library. */
+/** Deletes a project. Its saves and notes move back to the general library. */
 export async function deleteProject(userId: string, id: string) {
   await db.delete(project).where(own(userId, id));
 }

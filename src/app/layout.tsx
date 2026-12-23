@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { LogoMark } from "@/components/logo";
 import { NavLink } from "@/components/nav-link";
 import { getUser, isModerator } from "@/lib/auth";
+import { countDrafts } from "@/lib/drafts";
 import { signOut } from "./actions";
 import "./globals.css";
 
@@ -32,6 +33,13 @@ export const metadata: Metadata = {
   title: { default: "Kepthive", template: "%s · Kepthive" },
   description: "What people actually kept.",
 };
+
+/** Shows how many drafts are waiting, on every page. */
+async function DraftsLink() {
+  const user = await getUser();
+  const waiting = user ? await countDrafts(user.id) : 0;
+  return <NavLink href="/drafts">Drafts{waiting > 0 && ` ${waiting}`}</NavLink>;
+}
 
 async function Account() {
   const user = await getUser();
@@ -74,6 +82,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <nav className="order-last flex w-full gap-6 overflow-x-auto sm:order-none sm:w-auto">
               <NavLink href="/">Commons</NavLink>
               <NavLink href="/categories">Drawers</NavLink>
+              <Suspense fallback={<NavLink href="/drafts">Drafts</NavLink>}>
+                <DraftsLink />
+              </Suspense>
               <NavLink href="/library">Library</NavLink>
             </nav>
             <Suspense>

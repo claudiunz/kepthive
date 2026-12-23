@@ -6,11 +6,12 @@ import { DescribeAgain } from "@/components/describe-again";
 import { InstructionsForm } from "@/components/instructions-form";
 import { aiEnabled } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
-import { countInbox } from "@/lib/inbox";
+import { listKept } from "@/lib/library";
 import { getProject, listProjects } from "@/lib/projects";
-import { basicItems, listSaves } from "@/lib/saves";
+import { basicItems } from "@/lib/saves";
 import { getSyncTarget, hubUrl } from "@/lib/sync";
 import { archiveProjectAction, deleteProjectAction } from "../actions";
+import { NoteCard } from "./note-card";
 import { SaveCard } from "./save-card";
 import { SaveForm } from "./save-form";
 import { Shelves } from "./shelves";
@@ -31,12 +32,11 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
   if (slug && !showAll && !current) notFound();
 
   const ai = aiEnabled();
-  const [projects, saves, target, basic, waiting] = await Promise.all([
+  const [projects, kept, target, basic] = await Promise.all([
     listProjects(user.id),
-    listSaves(user.id, showAll ? undefined : (current?.id ?? null)),
+    listKept(user.id, showAll ? undefined : (current?.id ?? null)),
     getSyncTarget(user.id),
     ai ? basicItems(user.id) : [],
-    countInbox(user.id),
   ]);
   const sync = target !== null;
   const hub = hubUrl();
@@ -49,7 +49,6 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
     <div className="wide grid gap-8 lg:grid-cols-[13rem_1fr]">
       <Shelves
         projects={projects}
-        inbox={waiting}
         current={current?.id ?? (showAll ? "all" : "general")}
       />
 
@@ -57,7 +56,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
         <header className="mb-6 flex flex-wrap items-end justify-between gap-2 border-b-[1.5px] border-ink pb-5">
           <div>
             <p className="label text-stamp">
-              {current ? "Project" : "Library"} · {saves.length} kept
+              {current ? "Project" : "Library"} · {kept.length} kept
             </p>
             <h1 className="mt-2 text-5xl tracking-[-0.03em]">
               {title}
@@ -69,29 +68,45 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
               <p className="muted mt-1">{current.description}</p>
             )}
           </div>
-          {current && (
-            <form className="flex gap-3 text-sm">
-              <button
-                type="submit"
-                formAction={archiveProjectAction.bind(
-                  null,
-                  current.id,
-                  !current.archivedAt,
-                )}
-                className="muted hover:text-stone-900 dark:hover:text-neutral-100"
+          <div className="flex items-center gap-4">
+            {current && (
+              <form className="flex gap-3 text-sm">
+                <button
+                  type="submit"
+                  formAction={archiveProjectAction.bind(
+                    null,
+                    current.id,
+                    !current.archivedAt,
+                  )}
+                  className="muted hover:text-stone-900 dark:hover:text-neutral-100"
+                >
+                  {current.archivedAt ? "Unarchive" : "Archive"}
+                </button>
+                <button
+                  type="submit"
+                  formAction={deleteProjectAction.bind(null, current.id)}
+                  className="muted hover:text-red-600"
+                  title="Its saves move back to General"
+                >
+                  Delete
+                </button>
+              </form>
+            )}
+            {kept.length > 0 && (
+              <a
+                href={
+                  showAll
+                    ? "/api/library"
+                    : `/api/library?project=${current?.id ?? "general"}`
+                }
+                download
+                title="Links, notes and summaries in one Markdown file, e.g. for an AI on your computer"
+                className="button-outline"
               >
-                {current.archivedAt ? "Unarchive" : "Archive"}
-              </button>
-              <button
-                type="submit"
-                formAction={deleteProjectAction.bind(null, current.id)}
-                className="muted hover:text-red-600"
-                title="Its saves move back to General"
-              >
-                Delete
-              </button>
-            </form>
-          )}
+                {showAll ? "Download all" : "Download"}
+              </a>
+            )}
+          </div>
           {current && ai && (
             <details className="w-full text-sm">
               <summary className="muted cursor-pointer">
@@ -117,7 +132,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
 
         {basic.length > 0 && <DescribeAgain itemIds={basic} />}
 
-        {!showAll && saves.length > 0 && (
+        {!showAll && kept.some((entry) => "row" in entry) && (
           <div className="mt-4">
             <CommunityFinds
               key={current?.id ?? "general"}
@@ -128,7 +143,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
           </div>
         )}
 
-        {saves.length === 0 ? (
+        {kept.length === 0 ? (
           <div className="mt-10 border-[1.5px] border-dashed border-ink-3 p-10 text-center">
             <p className="font-serif text-2xl">Nothing kept here yet</p>
             <p className="muted mt-1">
@@ -138,16 +153,24 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
           </div>
         ) : (
           <ul className="mt-6 space-y-5">
-            {saves.map((row) => (
-              <SaveCard
-                key={row.save.id}
-                row={row}
-                projects={choicesFor(row.save.projectId)}
-                showProject={showAll}
-                ai={ai}
-                sync={sync}
-              />
-            ))}
+            {kept.map((entry) =>
+              "note" in entry ? (
+                <NoteCard
+                  key={entry.note.note.id}
+                  row={entry.note}
+                  showProject={showAll}
+                />
+              ) : (
+                <SaveCard
+                  key={entry.row.save.id}
+                  row={entry.row}
+                  projects={choicesFor(entry.row.save.projectId)}
+                  showProject={showAll}
+                  ai={ai}
+                  sync={sync}
+                />
+              ),
+            )}
           </ul>
         )}
       </section>

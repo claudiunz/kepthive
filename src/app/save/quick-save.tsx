@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { AskLink } from "@/components/ask-link";
-import { type FormState, inboxAction, saveAction } from "../actions";
+import { draftAction, type FormState, saveAction } from "../actions";
 
 type Project = { id: string; name: string };
 
-/** Save files it now; the Inbox button only drops the link, to sort later. */
+/** Save files it now; the Drafts button only drops the link, to sort later. */
 const submit = (state: FormState, form: FormData) =>
-  form.has("inbox") ? inboxAction(state, form) : saveAction(state, form);
+  form.has("draft") ? draftAction(state, form) : saveAction(state, form);
 
 /** The link, ready to save with one press; a note, tags and project if you want. */
 export function QuickSave({
@@ -38,10 +38,10 @@ export function QuickSave({
       <div className="card space-y-3 text-center">
         <p className="text-lg">{state.message}</p>
         <Link
-          href={state.inbox ? "/library/inbox" : "/library"}
+          href={state.draft ? "/drafts" : "/library"}
           className="muted underline"
         >
-          {state.inbox ? "Open your Inbox" : "Open your library"}
+          {state.draft ? "Open your drafts" : "Open your library"}
         </Link>
       </div>
     );
@@ -107,15 +107,15 @@ export function QuickSave({
       <input type="hidden" name="title" value={title} />
       <button
         type="submit"
-        name="inbox"
+        name="draft"
         value="1"
         disabled={pending}
         className="button-outline w-full"
       >
-        Add to Inbox
+        Add to Drafts
       </button>
       <p className="muted text-center">
-        The Inbox keeps the link and note, to sort later.
+        Drafts keep the link and note, to sort later.
       </p>
     </form>
   );

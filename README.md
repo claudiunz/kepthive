@@ -13,10 +13,13 @@ Kepthive is two things that help each other:
 
 - **Save from anywhere**: a link, a caption, or a screenshot, from the
   library, a one-click bookmarklet (in Settings), or your old bookmarks.
-- **Inbox**: drop links now, a whole window of tabs at once if you like, and
-  sort them later: keep each one in a project or your library, or dismiss it.
+- **Drafts**: drop links now, a whole window of tabs at once if you like, or a
+  note without a link, and sort them later: move each one to your library or a
+  project, or dismiss it. Download them all as one Markdown file, e.g. for an
+  AI on your computer.
 - **One page per thing**: five reels about the same tool become one item with
   five reviews, not five bookmarks.
+- **Download**: a project, or your whole library, as one Markdown file.
 - **AI optional**: without it, saves are built from the page itself. With it,
   bring your own: Anthropic, OpenAI, Gemini, Vercel AI Gateway, or any
   OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway). Use one
@@ -181,13 +184,16 @@ curl -H "Authorization: Bearer $KEPTHIVE_KEY" -F url=https://example.com \
 To save from other apps without a key, open
 `/save?url=…&title=…&text=…` on your instance. It shows the link ready to save
 and asks you to sign in first if needed. Nothing is saved until you press
-Save, or Add to Inbox to sort it later. The bookmarklet uses it, and so can a share sheet or a shortcut: if
-there's no `url`, the first link in `text` is used.
+Save, or Add to Drafts to sort it later. The bookmarklet uses it, and so can a share sheet or a shortcut: if
+there's no `url`, the first link in `text` is used. Text without a link can go to
+Drafts as a note.
 
 | Method | Path                    | Description                                                                                                                                |
 | ------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `POST` | `/api/saves`            | Save anything. Multipart form: `url`, `text` and/or `image`, optional `project`, `category`, `tags`                                        |
 | `GET`  | `/api/saves?project=`   | Your library: everything, `general`, or a project slug                                                                                     |
+| `GET`  | `/api/library?project=` | The same as one Markdown file, with your notes and summaries: everything, `general`, or a project slug                                     |
+| `GET`  | `/api/drafts`           | Your drafts, links and full notes, as one Markdown file                                                                                    |
 | `POST` | `/api/saves/import`     | Add or update saves as they are, with no AI. JSON: `{ "saves": [record, …] }`, up to 100                                                   |
 | `GET`  | `/api/saves/import`     | Who the key belongs to                                                                                                                     |
 | `POST` | `/api/imports`          | Import a file of links: browser bookmarks (HTML), or a Pocket, Raindrop or Karakeep export. Multipart: `file`, up to 10 MB and 5,000 links |
@@ -206,10 +212,11 @@ token). Give each one its own key that can only save: Settings has the steps.
 The assistant should send its own `User-Agent` header, as Cloudflare blocks some
 scripts' default one (error 1010). An online assistant can't reach `localhost`.
 
-| Tool            | What it does                                                                                       |
-| --------------- | -------------------------------------------------------------------------------------------------- |
-| `save_link`     | Saves a link with what it's about, to a project or the Inbox. Useful for posts Kepthive can't open |
-| `list_projects` | The names of your projects                                                                         |
+| Tool            | What it does                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `save_link`     | Saves a link with what it's about, to a project or Drafts. Useful for posts Kepthive can't open |
+| `save_note`     | Saves a note without a link, to a project or Drafts                                             |
+| `list_projects` | The names of your projects                                                                      |
 
 It can't read or delete your saves. Saving a link again adds the new details to
 your note, and moves it if another project is given.
