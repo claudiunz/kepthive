@@ -8,7 +8,7 @@ import {
   keepLinkAction,
 } from "../../actions";
 
-/** Keep something waiting in a project or the library, or dismiss it. */
+/** Move something waiting to the library or a project in it, or dismiss it. */
 export function SortButtons({
   id,
   projects,
@@ -31,7 +31,7 @@ export function SortButtons({
               // Remounted after an error, or it would go back to General.
               key={state.values?.project}
               defaultValue={state.values?.project ?? ""}
-              aria-label="Move to"
+              aria-label="Project"
               className="input w-auto max-w-44"
             >
               <option value="">General</option>
@@ -42,8 +42,8 @@ export function SortButtons({
               ))}
             </select>
           )}
-          <SubmitButton pending="Keeping…" className="button">
-            Keep
+          <SubmitButton pending="Moving…" className="button">
+            Move to library
           </SubmitButton>
         </form>
         <form action={dismissLinkAction.bind(null, id)}>

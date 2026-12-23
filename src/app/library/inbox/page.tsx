@@ -37,7 +37,7 @@ async function Inbox() {
           <h1 className="mt-2 text-5xl tracking-[-0.03em]">Inbox</h1>
           <p className="muted mt-2">
             Drop links and notes here now and sort them later. Nothing is read
-            or described until you keep it.
+            or described until you move it to your library.
           </p>
         </header>
 

@@ -14,8 +14,8 @@ Kepthive is two things that help each other:
 - **Save from anywhere**: a link, a caption, or a screenshot, from the
   library, a one-click bookmarklet (in Settings), or your old bookmarks.
 - **Inbox**: drop links now, a whole window of tabs at once if you like, or a
-  note without a link, and sort them later: keep each one in a project or your
-  library, or dismiss it.
+  note without a link, and sort them later: move each one to your library or a
+  project, or dismiss it.
 - **One page per thing**: five reels about the same tool become one item with
   five reviews, not five bookmarks.
 - **AI optional**: without it, saves are built from the page itself. With it,
