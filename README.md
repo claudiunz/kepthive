@@ -167,7 +167,8 @@ pnpm wrangler kv key put --binding PROMPTS --local summary "Three short bullet p
 ## API
 
 The web app and the API share the same logic in `src/lib`. Authenticate with
-an API key from Settings, sent as `Authorization: Bearer kh_…`. Keys are stored
+an API key from Settings, sent as `Authorization: Bearer kh_…`. A key that can
+only save works with the [MCP server](#mcp-server) and nothing else. Keys are stored
 only as a hash, shown once when created, and can be revoked at any time. The
 session cookie also works, as does the token from the `set-auth-token` header
 returned by `POST /api/auth/sign-in/email`.
@@ -197,6 +198,21 @@ there's no `url`, the first link in `text` is used.
 | `GET`  | `/api/news/{category}`  | Public news for a category, e.g. `/api/news/tech/ai`                                                                                       |
 | `*`    | `/api/auth/*`           | Sign up, sign in, sign out ([Better Auth][better-auth])                                                                                    |
 
+### MCP server
+
+AI assistants that support [MCP][mcp], such as Muse, can save links for you at
+`https://your-instance/mcp` (streamable HTTP, with an API key as the bearer
+token). Give each one its own key that can only save: Settings has the steps.
+
+| Tool            | What it does                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| `save_link`     | Saves a link with what it's about, to a project or the Inbox. Useful for posts Kepthive can't open |
+| `list_projects` | The names of your projects                                                                         |
+
+It can't read or delete your saves. Saving a link again adds the new details to
+your note, and moves it if another project is given.
+
+[mcp]: https://modelcontextprotocol.io
 [better-auth]: https://www.better-auth.com/docs
 
 ### Admins

@@ -8,6 +8,7 @@ const TIMEOUT_MS = 8000;
 const MAX_BYTES = 1_000_000;
 const MAX_TEXT = 6000;
 const MAX_REDIRECTS = 5;
+const SIGN_IN = /\/(login|signin|sign-in)(\.php)?(\/|$)/i;
 
 export type Page = {
   // Where the link ended up, after redirects.
@@ -47,7 +48,11 @@ export async function readPage(
       });
       const location = response.headers.get("location");
       if (response.status >= 300 && response.status < 400 && location) {
-        url = new URL(location, url);
+        const next = new URL(location, url);
+        // Sent to sign in, like Facebook does: that page isn't what was saved.
+        if (SIGN_IN.test(next.pathname) && !SIGN_IN.test(url.pathname))
+          return null;
+        url = next;
         continue;
       }
       if (!response.ok) return null;

@@ -43,6 +43,7 @@ export const EXTRACTION_KINDS = [
   "ocr",
 ] as const;
 export const FOLLOW_TARGETS = ["user", "category", "collection"] as const;
+export const KEY_ACCESS = ["full", "save"] as const;
 export const NOTIFY = ["instant", "daily", "off"] as const;
 export const NOTIFICATION_TYPES = [
   "new_contribution",
@@ -365,6 +366,7 @@ export type Project = typeof project.$inferSelect;
 export type ItemType = (typeof ITEM_TYPES)[number];
 export type SaveStatus = (typeof SAVE_STATUSES)[number];
 export type ContributionKind = (typeof CONTRIBUTION_KINDS)[number];
+export type KeyAccess = (typeof KEY_ACCESS)[number];
 export type FollowTarget = (typeof FOLLOW_TARGETS)[number];
 
 /** A key for the API, e.g. for share shortcuts and scripts. Only its hash is stored. */
@@ -377,6 +379,9 @@ export const apiKey = pgTable(
     // The first characters, so you can tell your keys apart.
     start: text("start").notNull(),
     hash: text("hash").notNull().unique(),
+    // "save" can only add links, e.g. for an AI assistant. "full" can use the
+    // whole API as you.
+    access: text("access", { enum: KEY_ACCESS }).default("full").notNull(),
     lastUsedAt: timestamp("last_used_at"),
     createdAt: createdAt(),
   },

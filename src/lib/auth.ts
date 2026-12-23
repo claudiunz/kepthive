@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
 import { user } from "@/db/schema";
-import { isApiKey, userIdForApiKey } from "./api-keys";
+import { apiKeyIn, findApiKey } from "./api-keys";
 import { captchaSiteKey } from "./captcha";
 
 export type Role = "user" | "moderator" | "admin";
@@ -47,15 +47,18 @@ export const auth = betterAuth({
 /**
  * The signed-in user for the current request, or null. API routes pass their
  * request headers, and there an API key also works: `Authorization: Bearer kh_…`.
+ * A key that can only save is refused, unless the route sets onlySaves: it does
+ * nothing but add to the library.
  */
-export async function getUser(requestHeaders?: Headers) {
-  const token = requestHeaders
-    ?.get("authorization")
-    ?.match(/^Bearer\s+(\S+)$/i)?.[1];
-  if (token && isApiKey(token)) {
-    const userId = await userIdForApiKey(token);
-    if (!userId) return null;
-    const [found] = await db.select().from(user).where(eq(user.id, userId));
+export async function getUser(
+  requestHeaders?: Headers,
+  { onlySaves = false } = {},
+) {
+  const token = apiKeyIn(requestHeaders);
+  if (token) {
+    const key = await findApiKey(token);
+    if (!key || (key.access !== "full" && !onlySaves)) return null;
+    const [found] = await db.select().from(user).where(eq(user.id, key.userId));
     return found ?? null;
   }
 
