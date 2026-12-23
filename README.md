@@ -119,8 +119,11 @@ To try the Workers build locally, copy `.dev.vars.example` to `.dev.vars` and
 run:
 
 ```bash
-CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="$DATABASE_URL" pnpm preview
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="$DATABASE_URL" pnpm preview --host localhost:8787
 ```
+
+Without `--host`, the preview answers as the domain in `wrangler.jsonc`, and
+signing in fails.
 
 To deploy on every push to `main`, connect the repository in the worker's
 **Settings → Builds** in the Cloudflare dashboard, with:
