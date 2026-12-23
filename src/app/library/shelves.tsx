@@ -30,7 +30,7 @@ export function Shelves({
   current,
 }: {
   projects: Awaited<ReturnType<typeof listProjects>>;
-  // How many links are waiting in the Inbox.
+  // How many links and notes are waiting in the Inbox.
   inbox: number;
   // "inbox", "general", "all" or a project's id (its slug could be "inbox").
   current: string;
@@ -57,7 +57,7 @@ export function Shelves({
             key={p.id}
             href={`/library?project=${p.slug}`}
             active={current === p.id}
-            count={p.saves}
+            count={p.saves + p.notes}
           >
             {p.name}
           </NavItem>

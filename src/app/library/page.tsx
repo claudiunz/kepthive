@@ -7,10 +7,12 @@ import { InstructionsForm } from "@/components/instructions-form";
 import { aiEnabled } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
 import { countInbox } from "@/lib/inbox";
+import { listNotes } from "@/lib/notes";
 import { getProject, listProjects } from "@/lib/projects";
 import { basicItems, listSaves } from "@/lib/saves";
 import { getSyncTarget, hubUrl } from "@/lib/sync";
 import { archiveProjectAction, deleteProjectAction } from "../actions";
+import { NoteCard } from "./note-card";
 import { SaveCard } from "./save-card";
 import { SaveForm } from "./save-form";
 import { Shelves } from "./shelves";
@@ -31,13 +33,19 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
   if (slug && !showAll && !current) notFound();
 
   const ai = aiEnabled();
-  const [projects, saves, target, basic, waiting] = await Promise.all([
+  const shelf = showAll ? undefined : (current?.id ?? null);
+  const [projects, saves, notes, target, basic, waiting] = await Promise.all([
     listProjects(user.id),
-    listSaves(user.id, showAll ? undefined : (current?.id ?? null)),
+    listSaves(user.id, shelf),
+    listNotes(user.id, shelf),
     getSyncTarget(user.id),
     ai ? basicItems(user.id) : [],
     countInbox(user.id),
   ]);
+  const kept = [
+    ...saves.map((row) => ({ row, createdAt: row.save.createdAt })),
+    ...notes.map((row) => ({ note: row, createdAt: row.note.createdAt })),
+  ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   const sync = target !== null;
   const hub = hubUrl();
   // A save's own project stays selectable even when it's archived.
@@ -57,7 +65,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
         <header className="mb-6 flex flex-wrap items-end justify-between gap-2 border-b-[1.5px] border-ink pb-5">
           <div>
             <p className="label text-stamp">
-              {current ? "Project" : "Library"} · {saves.length} kept
+              {current ? "Project" : "Library"} · {kept.length} kept
             </p>
             <h1 className="mt-2 text-5xl tracking-[-0.03em]">
               {title}
@@ -128,7 +136,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
           </div>
         )}
 
-        {saves.length === 0 ? (
+        {kept.length === 0 ? (
           <div className="mt-10 border-[1.5px] border-dashed border-ink-3 p-10 text-center">
             <p className="font-serif text-2xl">Nothing kept here yet</p>
             <p className="muted mt-1">
@@ -138,16 +146,24 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
           </div>
         ) : (
           <ul className="mt-6 space-y-5">
-            {saves.map((row) => (
-              <SaveCard
-                key={row.save.id}
-                row={row}
-                projects={choicesFor(row.save.projectId)}
-                showProject={showAll}
-                ai={ai}
-                sync={sync}
-              />
-            ))}
+            {kept.map((entry) =>
+              "note" in entry ? (
+                <NoteCard
+                  key={entry.note.note.id}
+                  row={entry.note}
+                  showProject={showAll}
+                />
+              ) : (
+                <SaveCard
+                  key={entry.row.save.id}
+                  row={entry.row}
+                  projects={choicesFor(entry.row.save.projectId)}
+                  showProject={showAll}
+                  ai={ai}
+                  sync={sync}
+                />
+              ),
+            )}
           </ul>
         )}
       </section>

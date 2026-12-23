@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { CommunityFinds, FindsList } from "@/components/community-finds";
 import { DescribeButton } from "@/components/describe-button";
 import { Feed } from "@/components/feed";
+import { FullNote } from "@/components/full-note";
 import { aiEnabled } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
 import { categoryTree } from "@/lib/categories";
@@ -119,6 +120,14 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
           {saved && aiEnabled() && <DescribeButton itemId={item.id} />}
         </div>
       </header>
+
+      {saved?.note && (
+        <section className="mb-6">
+          <h2 className="mb-2 font-medium">Your note</h2>
+          <FullNote>{saved.note}</FullNote>
+          <p className="muted mt-1">Only you can see it.</p>
+        </section>
+      )}
 
       {mentions.length > 0 && (
         <section className="mb-6 text-sm">

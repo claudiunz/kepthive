@@ -156,7 +156,7 @@ optional adapter in `src/integrations/<name>/` that only uses `src/lib`, so
 adding, replacing or removing one doesn't touch the rest of the app.
 
 The **MCP server** (`src/integrations/mcp`, at `/mcp`) lets AI assistants save
-links with what they're about. It only saves, so it accepts keys that can only
+links with what they're about, and notes without a link. It only saves, so it accepts keys that can only
 save. Searching your library from an assistant is planned.
 
 Other planned adapters, roughly in order:

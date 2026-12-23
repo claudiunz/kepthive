@@ -7,19 +7,9 @@ import { listProjects } from "@/lib/projects";
 import { Shelves } from "../shelves";
 import { InboxCard } from "./inbox-card";
 import { InboxForm } from "./inbox-form";
+import { waited } from "./waited";
 
 export const metadata: Metadata = { title: "Inbox" };
-
-const DAY = 24 * 60 * 60 * 1000;
-
-/** How long a link has waited: "today", "yesterday", "3 weeks ago". */
-function waited(since: Date) {
-  const days = Math.floor((Date.now() - since.getTime()) / DAY);
-  const format = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-  if (days < 14) return format.format(-days, "day");
-  if (days < 60) return format.format(-Math.floor(days / 7), "week");
-  return format.format(-Math.floor(days / 30), "month");
-}
 
 async function Inbox() {
   const user = await getUser();
@@ -46,8 +36,8 @@ async function Inbox() {
           </p>
           <h1 className="mt-2 text-5xl tracking-[-0.03em]">Inbox</h1>
           <p className="muted mt-2">
-            Drop links here now and sort them later. Nothing is read or
-            described until you keep it.
+            Drop links and notes here now and sort them later. Nothing is read
+            or described until you keep it.
           </p>
         </header>
 
@@ -63,12 +53,7 @@ async function Inbox() {
         ) : (
           <ul className="mt-6 space-y-3">
             {links.map((l) => (
-              <InboxCard
-                key={l.id}
-                link={l}
-                added={waited(l.createdAt)}
-                projects={choices}
-              />
+              <InboxCard key={l.id} waiting={l} projects={choices} />
             ))}
           </ul>
         )}

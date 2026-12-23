@@ -1,12 +1,13 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { inboxLink, save } from "@/db/schema";
+import { inboxLink, note, save } from "@/db/schema";
+import { type NoteInput, parseNote, titleOf } from "./notes";
 import { createSave } from "./saves";
 import { canonicalUrl } from "./urls";
 import { fields, UserError } from "./utils";
 
-// How many links can wait at once, so an account can't fill the database.
+// How many links and notes can wait at once, so an account can't fill the database.
 const MAX_WAITING = 1000;
 
 const schema = z.object({
@@ -41,20 +42,29 @@ export function linksIn(text: string) {
   return links;
 }
 
+async function checkRoom(userId: string, adding: number) {
+  if ((await countInbox(userId)) + adding > MAX_WAITING) {
+    throw new UserError(
+      `Your Inbox holds up to ${MAX_WAITING} links and notes. Sort some first.`,
+    );
+  }
+}
+
 /**
- * Drops links in the Inbox. Nothing is fetched or described. A title and note,
- * e.g. from the bookmarklet, are kept when there's a single link.
+ * Drops links in the Inbox, or a note when there's text and no link. Nothing is
+ * fetched or described. A title and note, e.g. from the bookmarklet, are kept
+ * when there's a single link.
  */
 export async function addToInbox(userId: string, form: FormData) {
   const parsed = schema.safeParse(fields(form));
   if (!parsed.success) throw new UserError("That's too much at once.");
-  const links = linksIn(parsed.data.url ?? "");
-  if (!links.size) throw new UserError("Add at least one link.");
-  if ((await countInbox(userId)) + links.size > MAX_WAITING) {
-    throw new UserError(
-      `Your Inbox holds up to ${MAX_WAITING} links. Sort some first.`,
-    );
+  if (!parsed.data.url && parsed.data.text) {
+    await saveNote(userId, parseNote(form), null);
+    return { added: 1, known: 0 };
   }
+  const links = linksIn(parsed.data.url ?? "");
+  if (!links.size) throw new UserError("Add a link or a note.");
+  await checkRoom(userId, links.size);
 
   const single = links.size === 1;
   const title = (single && parsed.data.title?.trim().slice(0, 300)) || null;
@@ -109,13 +119,34 @@ export async function saveLink(
   }
 }
 
-/** Your waiting links, newest first. */
+/** Saves a note that has no link, in a project or, without one, the Inbox. */
+export async function saveNote(
+  userId: string,
+  input: NoteInput,
+  projectId: string | null,
+) {
+  const { text } = input;
+  const title = titleOf(input);
+  if (projectId) {
+    await db.insert(note).values({ userId, projectId, title, body: text });
+    return;
+  }
+  await checkRoom(userId, 1);
+  await db.insert(inboxLink).values({ userId, title, note: text });
+}
+
+/** Your waiting links and notes, newest first. */
 export function listInbox(userId: string) {
   return db
     .select()
     .from(inboxLink)
     .where(eq(inboxLink.userId, userId))
     .orderBy(desc(inboxLink.createdAt), desc(inboxLink.id));
+}
+
+export async function getWaiting(userId: string, id: string) {
+  const [found] = await db.select().from(inboxLink).where(own(userId, id));
+  return found ?? null;
 }
 
 export async function countInbox(userId: string) {
@@ -128,16 +159,18 @@ export async function countInbox(userId: string) {
 
 /**
  * Turns an Inbox link into a normal save, in a project or the general library.
- * If saving fails, the link stays in the Inbox. Returns the saved item.
+ * If saving fails, the link stays in the Inbox. Returns the saved item, or
+ * nothing for a note, which is kept as it is.
  */
 export async function keepLink(
   userId: string,
   id: string,
   projectId: string | null,
 ) {
-  const [found] = await db.select().from(inboxLink).where(own(userId, id));
+  const found = await getWaiting(userId, id);
   // Sorted already, e.g. in another tab.
   if (!found) return;
+  if (!found.link) return keepNote(userId, id, projectId);
   const saved = await createSave(
     userId,
     { url: found.link, text: found.note ?? undefined },
@@ -160,6 +193,23 @@ export async function keepLink(
   }
   await dismissLink(userId, id);
   return saved;
+}
+
+/** Moves a note out of the Inbox, once even if Keep is pressed twice. */
+async function keepNote(userId: string, id: string, projectId: string | null) {
+  await db.transaction(async (tx) => {
+    const [taken] = await tx
+      .delete(inboxLink)
+      .where(own(userId, id))
+      .returning();
+    if (!taken) return;
+    await tx.insert(note).values({
+      userId,
+      projectId,
+      title: taken.title ?? "",
+      body: taken.note ?? "",
+    });
+  });
 }
 
 export async function dismissLink(userId: string, id: string) {

@@ -74,8 +74,8 @@ async function ApiKeys({ userId }: { userId: string }) {
         For share shortcuts and scripts. Send a key as{" "}
         <code>Authorization: Bearer kh_…</code> to the API. Anyone with a full
         access key can read, add to and share from your account. One that can
-        only save adds links and sees your project names, nothing else. Revoke
-        keys you no longer use.
+        only save adds links and notes and sees your project names, nothing
+        else. Revoke keys you no longer use.
       </p>
       <ApiKeyForm />
       {keys.length > 0 && (
@@ -225,8 +225,9 @@ function Assistants() {
     >
       <p className="muted">
         Let Muse, or another assistant that supports MCP, save links for you
-        with what they're about. It can add to your Inbox or a project, and see
-        your project names. It can't read or delete your saves.
+        with what they're about, or notes without a link. It can add to your
+        Inbox or a project, and see your project names. It can't read or delete
+        your saves.
       </p>
       <ol className="muted list-decimal space-y-1 pl-5">
         <li>

@@ -226,23 +226,44 @@ export const save = pgTable(
 );
 
 /**
- * A link dropped in the Inbox, to file or dismiss later. It's kept apart from
- * saves so that nothing is read, described or shared until you keep it.
+ * A link or note dropped in the Inbox, to file or dismiss later. It's kept
+ * apart from saves so that nothing is read, described or shared until you keep it.
  */
 export const inboxLink = pgTable(
   "inbox_link",
   {
     id: id(),
     userId: userRef("user_id"),
-    // As you dropped it: some sites only answer on "www.".
-    link: text("link").notNull(),
+    // As you dropped it: some sites only answer on "www.". Empty for a note.
+    link: text("link"),
     // Its canonical form, so the same link waits only once.
-    url: text("url").notNull(),
+    url: text("url"),
     title: text("title"),
     note: text("note"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex().on(t.userId, t.url)],
+);
+
+/**
+ * Something worth keeping that has no link. Items are shared by everyone, so a
+ * note isn't one: it's only ever yours.
+ */
+export const note = pgTable(
+  "note",
+  {
+    id: id(),
+    userId: userRef("user_id"),
+    // Empty means the general library.
+    projectId: uuid("project_id").references(() => project.id, {
+      onDelete: "set null",
+    }),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.userId, t.createdAt), index().on(t.projectId)],
 );
 
 /** Details pulled from a source by the built-in AI or another tool. */
@@ -379,7 +400,7 @@ export const apiKey = pgTable(
     // The first characters, so you can tell your keys apart.
     start: text("start").notNull(),
     hash: text("hash").notNull().unique(),
-    // "save" can only add links, e.g. for an AI assistant. "full" can use the
+    // "save" can only add links and notes, e.g. for an AI assistant. "full" can use the
     // whole API as you.
     access: text("access", { enum: KEY_ACCESS }).default("full").notNull(),
     lastUsedAt: timestamp("last_used_at"),

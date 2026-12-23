@@ -16,6 +16,7 @@ import {
   setProjectInstructions,
   setUserInstructions,
 } from "@/lib/instructions";
+import { deleteNote, updateNote } from "@/lib/notes";
 import { markAllRead } from "@/lib/notifications";
 import {
   createProject,
@@ -96,7 +97,7 @@ export async function saveAction(
   }
 }
 
-/** Drops one or more links in the Inbox, to sort later. */
+/** Drops one or more links, or a note, in the Inbox, to sort later. */
 export async function inboxAction(
   _: FormState,
   form: FormData,
@@ -117,7 +118,7 @@ export async function inboxAction(
   }
 }
 
-/** Moves an Inbox link to a project or the general library. */
+/** Moves an Inbox link or note to a project or the general library. */
 export async function keepLinkAction(
   id: string,
   _: FormState,
@@ -269,6 +270,28 @@ export async function removeSaveAction(id: string) {
   const user = await requireUser();
   await deleteSave(user.id, id);
   refresh();
+}
+
+export async function updateNoteAction(
+  id: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await updateNote(user.id, id, form);
+    refresh();
+    return { message: "Updated." };
+  } catch (error) {
+    return failed(error, form);
+  }
+}
+
+export async function removeNoteAction(id: string) {
+  const user = await requireUser();
+  await deleteNote(user.id, id);
+  refresh();
+  redirect("/library");
 }
 
 export async function contributeAction(

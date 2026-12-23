@@ -13,8 +13,9 @@ Kepthive is two things that help each other:
 
 - **Save from anywhere**: a link, a caption, or a screenshot, from the
   library, a one-click bookmarklet (in Settings), or your old bookmarks.
-- **Inbox**: drop links now, a whole window of tabs at once if you like, and
-  sort them later: keep each one in a project or your library, or dismiss it.
+- **Inbox**: drop links now, a whole window of tabs at once if you like, or a
+  note without a link, and sort them later: keep each one in a project or your
+  library, or dismiss it.
 - **One page per thing**: five reels about the same tool become one item with
   five reviews, not five bookmarks.
 - **AI optional**: without it, saves are built from the page itself. With it,
@@ -182,7 +183,8 @@ To save from other apps without a key, open
 `/save?url=…&title=…&text=…` on your instance. It shows the link ready to save
 and asks you to sign in first if needed. Nothing is saved until you press
 Save, or Add to Inbox to sort it later. The bookmarklet uses it, and so can a share sheet or a shortcut: if
-there's no `url`, the first link in `text` is used.
+there's no `url`, the first link in `text` is used. Text without a link can go to
+the Inbox as a note.
 
 | Method | Path                    | Description                                                                                                                                |
 | ------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -209,6 +211,7 @@ scripts' default one (error 1010). An online assistant can't reach `localhost`.
 | Tool            | What it does                                                                                       |
 | --------------- | -------------------------------------------------------------------------------------------------- |
 | `save_link`     | Saves a link with what it's about, to a project or the Inbox. Useful for posts Kepthive can't open |
+| `save_note`     | Saves a note without a link, to a project or the Inbox                                             |
 | `list_projects` | The names of your projects                                                                         |
 
 It can't read or delete your saves. Saving a link again adds the new details to

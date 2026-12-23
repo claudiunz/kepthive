@@ -85,18 +85,31 @@ about, and lets five reels lead to one tool page.
 
 ### `inbox_link`: waiting to be sorted (private)
 
-A link you dropped in the Inbox without deciding where it belongs. It has its
+A link or note you dropped in the Inbox without deciding where it belongs. It has its
 own table rather than being a save, so nothing is fetched, described by the AI,
 added to the shared `item` table or synced until you keep it. Keeping it makes a
-normal save and deletes the row; dismissing it only deletes the row.
+normal save (or a `note`, without a link) and deletes the row; dismissing it
+only deletes the row.
 
 | Field     | Notes                                                                |
 | --------- | -------------------------------------------------------------------- |
-| `user_id` | An account can have up to 1,000 links waiting                        |
-| `link`    | As you dropped it                                                    |
+| `user_id` | An account can have up to 1,000 waiting                              |
+| `link`    | As you dropped it. Empty for a note                                  |
 | `url`     | Its canonical URL, unique per user, so the same link waits only once |
-| `title`   | The page's title, when the bookmarklet or share sheet sent one       |
+| `title`   | The page's title, when one was sent, or the note's title             |
 | `note`    | Text you selected or typed. It becomes the save's note               |
+
+### `note`: something without a link (private)
+
+What was said in a reel, an idea, a quote. An `item` needs a URL and is shared by
+everyone, so a note is separate: it's never described by the AI, synced or
+shared.
+
+| Field        | Notes                                                 |
+| ------------ | ----------------------------------------------------- |
+| `project_id` | The project it's in, or empty for the general library |
+| `title`      | Yours, or the note's first line                       |
+| `body`       | Plain text, up to 10,000 characters                   |
 
 ### `project`: a private workspace
 
@@ -112,7 +125,7 @@ in contributions, so research can't leak by accident.
 | `instructions` | How the AI summarises saves in this project       |
 | `archived_at`  | Hidden from the switcher but kept                 |
 
-Deleting a project moves its saves back to the general library.
+Deleting a project moves its saves and notes back to the general library.
 
 **Academic use.** Items keep citation details (`authors`, `published`,
 `publisher`, `doi`, `type`), and a save's `created_at` is the access date for
