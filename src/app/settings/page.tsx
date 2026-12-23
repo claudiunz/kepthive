@@ -155,8 +155,8 @@ function SaveAnywhere() {
       <h2 className="font-medium">Save from anywhere</h2>
       <p className="muted">
         Drag this button to your browser's bookmarks bar. On any page, click it
-        to save the page to your library. Select some text first to add it as a
-        note.
+        to save the page to your library, or to your Inbox to sort later. Select
+        some text first to add it as a note.
       </p>
       {site ? (
         <Bookmarklet origin={new URL(site).origin} />

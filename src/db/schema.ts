@@ -224,6 +224,26 @@ export const save = pgTable(
   ],
 );
 
+/**
+ * A link dropped in the Inbox, to file or dismiss later. It's kept apart from
+ * saves so that nothing is read, described or shared until you keep it.
+ */
+export const inboxLink = pgTable(
+  "inbox_link",
+  {
+    id: id(),
+    userId: userRef("user_id"),
+    // As you dropped it: some sites only answer on "www.".
+    link: text("link").notNull(),
+    // Its canonical form, so the same link waits only once.
+    url: text("url").notNull(),
+    title: text("title"),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.userId, t.url)],
+);
+
 /** Details pulled from a source by the built-in AI or another tool. */
 export const extraction = pgTable("extraction", {
   id: id(),
