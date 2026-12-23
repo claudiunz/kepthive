@@ -19,6 +19,7 @@ Kepthive is two things that help each other:
   AI on your computer.
 - **One page per thing**: five reels about the same tool become one item with
   five reviews, not five bookmarks.
+- **Download**: a project, or your whole library, as one Markdown file.
 - **AI optional**: without it, saves are built from the page itself. With it,
   bring your own: Anthropic, OpenAI, Gemini, Vercel AI Gateway, or any
   OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway). Use one
@@ -191,6 +192,7 @@ Drafts as a note.
 | ------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `POST` | `/api/saves`            | Save anything. Multipart form: `url`, `text` and/or `image`, optional `project`, `category`, `tags`                                        |
 | `GET`  | `/api/saves?project=`   | Your library: everything, `general`, or a project slug                                                                                     |
+| `GET`  | `/api/library?project=` | The same as one Markdown file, with your notes and summaries: everything, `general`, or a project slug                                     |
 | `GET`  | `/api/drafts`           | Your drafts, links and full notes, as one Markdown file                                                                                    |
 | `POST` | `/api/saves/import`     | Add or update saves as they are, with no AI. JSON: `{ "saves": [record, …] }`, up to 100                                                   |
 | `GET`  | `/api/saves/import`     | Who the key belongs to                                                                                                                     |

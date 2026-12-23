@@ -6,9 +6,9 @@ import { DescribeAgain } from "@/components/describe-again";
 import { InstructionsForm } from "@/components/instructions-form";
 import { aiEnabled } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
-import { listNotes } from "@/lib/notes";
+import { listKept } from "@/lib/library";
 import { getProject, listProjects } from "@/lib/projects";
-import { basicItems, listSaves } from "@/lib/saves";
+import { basicItems } from "@/lib/saves";
 import { getSyncTarget, hubUrl } from "@/lib/sync";
 import { archiveProjectAction, deleteProjectAction } from "../actions";
 import { NoteCard } from "./note-card";
@@ -32,18 +32,12 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
   if (slug && !showAll && !current) notFound();
 
   const ai = aiEnabled();
-  const shelf = showAll ? undefined : (current?.id ?? null);
-  const [projects, saves, notes, target, basic] = await Promise.all([
+  const [projects, kept, target, basic] = await Promise.all([
     listProjects(user.id),
-    listSaves(user.id, shelf),
-    listNotes(user.id, shelf),
+    listKept(user.id, showAll ? undefined : (current?.id ?? null)),
     getSyncTarget(user.id),
     ai ? basicItems(user.id) : [],
   ]);
-  const kept = [
-    ...saves.map((row) => ({ row, createdAt: row.save.createdAt })),
-    ...notes.map((row) => ({ note: row, createdAt: row.note.createdAt })),
-  ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   const sync = target !== null;
   const hub = hubUrl();
   // A save's own project stays selectable even when it's archived.
@@ -74,29 +68,45 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
               <p className="muted mt-1">{current.description}</p>
             )}
           </div>
-          {current && (
-            <form className="flex gap-3 text-sm">
-              <button
-                type="submit"
-                formAction={archiveProjectAction.bind(
-                  null,
-                  current.id,
-                  !current.archivedAt,
-                )}
-                className="muted hover:text-stone-900 dark:hover:text-neutral-100"
+          <div className="flex items-center gap-4">
+            {current && (
+              <form className="flex gap-3 text-sm">
+                <button
+                  type="submit"
+                  formAction={archiveProjectAction.bind(
+                    null,
+                    current.id,
+                    !current.archivedAt,
+                  )}
+                  className="muted hover:text-stone-900 dark:hover:text-neutral-100"
+                >
+                  {current.archivedAt ? "Unarchive" : "Archive"}
+                </button>
+                <button
+                  type="submit"
+                  formAction={deleteProjectAction.bind(null, current.id)}
+                  className="muted hover:text-red-600"
+                  title="Its saves move back to General"
+                >
+                  Delete
+                </button>
+              </form>
+            )}
+            {kept.length > 0 && (
+              <a
+                href={
+                  showAll
+                    ? "/api/library"
+                    : `/api/library?project=${current?.id ?? "general"}`
+                }
+                download
+                title="Links, notes and summaries in one Markdown file, e.g. for an AI on your computer"
+                className="button-outline"
               >
-                {current.archivedAt ? "Unarchive" : "Archive"}
-              </button>
-              <button
-                type="submit"
-                formAction={deleteProjectAction.bind(null, current.id)}
-                className="muted hover:text-red-600"
-                title="Its saves move back to General"
-              >
-                Delete
-              </button>
-            </form>
-          )}
+                {showAll ? "Download all" : "Download"}
+              </a>
+            )}
+          </div>
           {current && ai && (
             <details className="w-full text-sm">
               <summary className="muted cursor-pointer">
@@ -122,7 +132,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
 
         {basic.length > 0 && <DescribeAgain itemIds={basic} />}
 
-        {!showAll && saves.length > 0 && (
+        {!showAll && kept.some((entry) => "row" in entry) && (
           <div className="mt-4">
             <CommunityFinds
               key={current?.id ?? "general"}

@@ -146,22 +146,6 @@ export function listDrafts(userId: string) {
     .orderBy(desc(draft.createdAt), desc(draft.id));
 }
 
-/** All your drafts in one Markdown file, e.g. to give to an AI you run yourself. */
-export async function draftsAsMarkdown(userId: string) {
-  const day = (date: Date) => date.toISOString().slice(0, 10);
-  const drafts = await listDrafts(userId);
-  const sections = drafts.map(({ title, link, note, createdAt }) => {
-    // On one line, or the heading would end early.
-    const heading = (title ?? link ?? "").replace(/\s+/g, " ").trim();
-    const details = [link && `- Link: ${link}`, `- Added: ${day(createdAt)}`]
-      .filter(Boolean)
-      .join("\n");
-    return [`## ${heading}`, details, note].filter(Boolean).join("\n\n");
-  });
-  const intro = `# Kepthive drafts\n\n${drafts.length} waiting on ${day(new Date())}, newest first.`;
-  return `${[intro, ...sections].join("\n\n---\n\n")}\n`;
-}
-
 export async function getDraft(userId: string, id: string) {
   const [found] = await db.select().from(draft).where(own(userId, id));
   return found ?? null;
