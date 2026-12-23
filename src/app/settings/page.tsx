@@ -178,7 +178,8 @@ function SaveAnywhere() {
 function Assistants() {
   const site = process.env.BETTER_AUTH_URL;
   if (!site) return null;
-  const address = `${new URL(site).origin}/mcp`;
+  const { origin, hostname } = new URL(site);
+  const isLocal = /^(localhost|127\.|\[::1\])/.test(hostname);
   return (
     <section className="card space-y-3">
       <h2 className="font-medium">Save from an AI assistant</h2>
@@ -187,6 +188,13 @@ function Assistants() {
         with what they're about. It can add to your Inbox or a project, and see
         your project names. It can't read or delete your saves.
       </p>
+      {isLocal && (
+        <p className="border-l-[3px] border-honey pl-2 text-sm">
+          This site runs on your computer, so online assistants like Muse can't
+          reach it. Follow these steps in the Settings of your online Kepthive
+          instead: its address and keys are different.
+        </p>
+      )}
       <ol className="muted list-decimal space-y-1 pl-5">
         <li>
           Under API keys below, create a key that <strong>can only save</strong>
@@ -196,8 +204,9 @@ function Assistants() {
           Send your assistant this message:
           <span className="mt-1 block select-all border-l-[3px] border-honey bg-honey-soft px-2 py-1">
             Create a custom connector called Kepthive. It's a remote MCP server
-            at {address} using streamable HTTP, with a bearer token. Ask me for
-            the token securely, then list its tools.
+            at {origin}/mcp using streamable HTTP, with a bearer token. Send the
+            header "User-Agent: Kepthive-Connector/1.0" with every request. Ask
+            me for the token securely, then list its tools.
           </span>
         </li>
         <li>

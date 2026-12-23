@@ -203,6 +203,8 @@ there's no `url`, the first link in `text` is used.
 AI assistants that support [MCP][mcp], such as Muse, can save links for you at
 `https://your-instance/mcp` (streamable HTTP, with an API key as the bearer
 token). Give each one its own key that can only save: Settings has the steps.
+The assistant should send its own `User-Agent` header, as Cloudflare blocks some
+scripts' default one (error 1010). An online assistant can't reach `localhost`.
 
 | Tool            | What it does                                                                                       |
 | --------------- | -------------------------------------------------------------------------------------------------- |
