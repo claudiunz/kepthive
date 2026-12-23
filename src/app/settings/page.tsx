@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { InstructionsForm } from "@/components/instructions-form";
 import { SyncButton } from "@/components/sync-button";
 import { aiEnabled } from "@/lib/ai";
@@ -22,21 +22,61 @@ const date = (d: Date) =>
     year: "numeric",
   });
 
+/** Whether this copy runs on your own computer, where nothing online can reach it. */
+const isLocal = () =>
+  /^https?:\/\/(localhost|127\.|\[::1\])/.test(
+    process.env.BETTER_AUTH_URL ?? "",
+  );
+
+/** A card for connecting other apps. On your own computer it starts folded. */
+function Connections({
+  title,
+  localNote,
+  children,
+}: {
+  title: string;
+  localNote: string;
+  children: ReactNode;
+}) {
+  if (!isLocal())
+    return (
+      <section className="card space-y-3">
+        <h2 className="font-medium">{title}</h2>
+        {children}
+      </section>
+    );
+  return (
+    <details className="card group">
+      <summary className="flex cursor-pointer list-none items-start justify-between gap-4">
+        <div>
+          <h2 className="font-medium">{title}</h2>
+          <p className="muted mt-1">{localNote}</p>
+        </div>
+        <span className="muted shrink-0">
+          <span className="group-open:hidden">Show</span>
+          <span className="hidden group-open:inline">Hide</span>
+        </span>
+      </summary>
+      <div className="mt-4 space-y-3">{children}</div>
+    </details>
+  );
+}
+
 async function ApiKeys({ userId }: { userId: string }) {
   const keys = await listApiKeys(userId);
 
   return (
-    <section className="card space-y-4">
-      <div>
-        <h2 className="font-medium">API keys</h2>
-        <p className="muted mt-1">
-          For share shortcuts and scripts. Send a key as{" "}
-          <code>Authorization: Bearer kh_…</code> to the API. Anyone with a full
-          access key can read, add to and share from your account. One that can
-          only save adds links and sees your project names, nothing else. Revoke
-          keys you no longer use.
-        </p>
-      </div>
+    <Connections
+      title="API keys"
+      localNote="Keys made here only work with the Kepthive on this computer. For kepthive.app, create them in Settings there."
+    >
+      <p className="muted">
+        For share shortcuts and scripts. Send a key as{" "}
+        <code>Authorization: Bearer kh_…</code> to the API. Anyone with a full
+        access key can read, add to and share from your account. One that can
+        only save adds links and sees your project names, nothing else. Revoke
+        keys you no longer use.
+      </p>
       <ApiKeyForm />
       {keys.length > 0 && (
         <ul className="divide-y divide-stone-100 text-sm dark:divide-neutral-800">
@@ -64,7 +104,7 @@ async function ApiKeys({ userId }: { userId: string }) {
           ))}
         </ul>
       )}
-    </section>
+    </Connections>
   );
 }
 
@@ -178,10 +218,11 @@ function SaveAnywhere() {
 function Assistants() {
   const site = process.env.BETTER_AUTH_URL;
   if (!site) return null;
-  const address = `${new URL(site).origin}/mcp`;
   return (
-    <section className="card space-y-3">
-      <h2 className="font-medium">Save from an AI assistant</h2>
+    <Connections
+      title="Save from an AI assistant"
+      localNote="Online assistants like Muse can't reach the Kepthive on this computer. Set them up in the Settings of your online one, e.g. kepthive.app."
+    >
       <p className="muted">
         Let Muse, or another assistant that supports MCP, save links for you
         with what they're about. It can add to your Inbox or a project, and see
@@ -196,15 +237,16 @@ function Assistants() {
           Send your assistant this message:
           <span className="mt-1 block select-all border-l-[3px] border-honey bg-honey-soft px-2 py-1">
             Create a custom connector called Kepthive. It's a remote MCP server
-            at {address} using streamable HTTP, with a bearer token. Ask me for
-            the token securely, then list its tools.
+            at {new URL(site).origin}/mcp using streamable HTTP, with a bearer
+            token. Send the header "User-Agent: Kepthive-Connector/1.0" with
+            every request. Ask me for the token securely, then list its tools.
           </span>
         </li>
         <li>
           Paste the key only where it asks for a credential, never in the chat.
         </li>
       </ol>
-    </section>
+    </Connections>
   );
 }
 
