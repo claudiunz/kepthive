@@ -226,10 +226,11 @@ export const save = pgTable(
 );
 
 /**
- * A link or note dropped in the Inbox, to file or dismiss later. It's kept
- * apart from saves so that nothing is read, described or shared until you keep it.
+ * A link or note dropped in Drafts, to move to the library or dismiss later.
+ * It's kept apart from saves so that nothing is read, described or shared until
+ * you move it. The table still has the name it had when Drafts was the Inbox.
  */
-export const inboxLink = pgTable(
+export const draft = pgTable(
   "inbox_link",
   {
     id: id(),

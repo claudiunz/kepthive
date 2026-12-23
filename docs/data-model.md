@@ -83,13 +83,13 @@ about, and lets five reels lead to one tool page.
 | `source_url`         | Where you found it, if different from the item        |
 | `remind_at`          | Optional reminder                                     |
 
-### `inbox_link`: waiting to be sorted (private)
+### `inbox_link`: drafts, waiting to be sorted (private)
 
-A link or note you dropped in the Inbox without deciding where it belongs. It has its
-own table rather than being a save, so nothing is fetched, described by the AI,
-added to the shared `item` table or synced until you keep it. Keeping it makes a
-normal save (or a `note`, without a link) and deletes the row; dismissing it
-only deletes the row.
+A link or note you dropped in Drafts (first called the Inbox) without deciding
+where it belongs. It has its own table rather than being a save, so nothing is
+fetched, described by the AI, added to the shared `item` table or synced until
+you move it to your library. That makes a normal save (or a `note`, without a
+link) and deletes the row; dismissing it only deletes the row.
 
 | Field     | Notes                                                                |
 | --------- | -------------------------------------------------------------------- |

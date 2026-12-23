@@ -1,7 +1,7 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { inboxLink, note, save } from "@/db/schema";
+import { draft, note, save } from "@/db/schema";
 import { type NoteInput, parseNote, titleOf } from "./notes";
 import { createSave } from "./saves";
 import { canonicalUrl } from "./urls";
@@ -17,7 +17,7 @@ const schema = z.object({
 });
 
 const own = (userId: string, id: string) =>
-  and(eq(inboxLink.id, id), eq(inboxLink.userId, userId));
+  and(eq(draft.id, id), eq(draft.userId, userId));
 
 /**
  * The links in some pasted text, by canonical URL: every http(s) address, and
@@ -43,19 +43,19 @@ export function linksIn(text: string) {
 }
 
 async function checkRoom(userId: string, adding: number) {
-  if ((await countInbox(userId)) + adding > MAX_WAITING) {
+  if ((await countDrafts(userId)) + adding > MAX_WAITING) {
     throw new UserError(
-      `Your Inbox holds up to ${MAX_WAITING} links and notes. Sort some first.`,
+      `Drafts can hold up to ${MAX_WAITING} links and notes. Sort some first.`,
     );
   }
 }
 
 /**
- * Drops links in the Inbox, or a note when there's text and no link. Nothing is
+ * Drops links in Drafts, or a note when there's text and no link. Nothing is
  * fetched or described. A title and note, e.g. from the bookmarklet, are kept
  * when there's a single link.
  */
-export async function addToInbox(userId: string, form: FormData) {
+export async function addDrafts(userId: string, form: FormData) {
   const parsed = schema.safeParse(fields(form));
   if (!parsed.success) throw new UserError("That's too much at once.");
   if (!parsed.data.url && parsed.data.text) {
@@ -70,16 +70,16 @@ export async function addToInbox(userId: string, form: FormData) {
   const title = (single && parsed.data.title?.trim().slice(0, 300)) || null;
   const note = (single && parsed.data.text?.trim().slice(0, 2000)) || null;
   const rows = await db
-    .insert(inboxLink)
+    .insert(draft)
     .values(
       [...links].map(([url, link]) => ({ userId, url, link, title, note })),
     )
     // Dropped again: keep it once, with any details it was missing.
     .onConflictDoUpdate({
-      target: [inboxLink.userId, inboxLink.url],
+      target: [draft.userId, draft.url],
       set: {
-        title: sql`coalesce(${inboxLink.title}, excluded.title)`,
-        note: sql`coalesce(${inboxLink.note}, excluded.note)`,
+        title: sql`coalesce(${draft.title}, excluded.title)`,
+        note: sql`coalesce(${draft.note}, excluded.note)`,
       },
     })
     // Postgres sets xmax on rows it updated, not on new ones.
@@ -90,7 +90,7 @@ export async function addToInbox(userId: string, form: FormData) {
 
 /**
  * Saves one link with what it's about, e.g. from an AI assistant that can see
- * posts Kepthive can't. It goes through the Inbox, so if filing it in the
+ * posts Kepthive can't. It goes through Drafts, so if filing it in the
  * project fails, or there's no project, it waits there with its details.
  */
 export async function saveLink(
@@ -104,22 +104,24 @@ export async function saveLink(
   form.set("text", about);
   const [found, ...more] = linksIn(url).keys();
   if (!found || more.length) throw new UserError("Send one web link.");
-  await addToInbox(userId, form);
+  await addDrafts(userId, form);
   if (!projectId) return null;
 
   const [waiting] = await db
-    .select({ id: inboxLink.id })
-    .from(inboxLink)
-    .where(and(eq(inboxLink.userId, userId), eq(inboxLink.url, found)));
+    .select({ id: draft.id })
+    .from(draft)
+    .where(and(eq(draft.userId, userId), eq(draft.url, found)));
   try {
-    return (waiting && (await keepLink(userId, waiting.id, projectId))) ?? null;
+    return (
+      (waiting && (await moveToLibrary(userId, waiting.id, projectId))) ?? null
+    );
   } catch (error) {
     if (!(error instanceof UserError)) throw error;
-    throw new UserError(`${error.message} The link is waiting in the Inbox.`);
+    throw new UserError(`${error.message} The link is waiting in Drafts.`);
   }
 }
 
-/** Saves a note that has no link, in a project or, without one, the Inbox. */
+/** Saves a note that has no link, in a project or, without one, Drafts. */
 export async function saveNote(
   userId: string,
   input: NoteInput,
@@ -132,42 +134,42 @@ export async function saveNote(
     return;
   }
   await checkRoom(userId, 1);
-  await db.insert(inboxLink).values({ userId, title, note: text });
+  await db.insert(draft).values({ userId, title, note: text });
 }
 
 /** Your waiting links and notes, newest first. */
-export function listInbox(userId: string) {
+export function listDrafts(userId: string) {
   return db
     .select()
-    .from(inboxLink)
-    .where(eq(inboxLink.userId, userId))
-    .orderBy(desc(inboxLink.createdAt), desc(inboxLink.id));
+    .from(draft)
+    .where(eq(draft.userId, userId))
+    .orderBy(desc(draft.createdAt), desc(draft.id));
 }
 
-export async function getWaiting(userId: string, id: string) {
-  const [found] = await db.select().from(inboxLink).where(own(userId, id));
+export async function getDraft(userId: string, id: string) {
+  const [found] = await db.select().from(draft).where(own(userId, id));
   return found ?? null;
 }
 
-export async function countInbox(userId: string) {
+export async function countDrafts(userId: string) {
   const [row] = await db
     .select({ waiting: count() })
-    .from(inboxLink)
-    .where(eq(inboxLink.userId, userId));
+    .from(draft)
+    .where(eq(draft.userId, userId));
   return row.waiting;
 }
 
 /**
- * Turns an Inbox link into a normal save, in a project or the general library.
- * If saving fails, the link stays in the Inbox. Returns the saved item, or
+ * Turns a draft into a normal save, in a project or the general library.
+ * If saving fails, the link stays in Drafts. Returns the saved item, or
  * nothing for a note, which is kept as it is.
  */
-export async function keepLink(
+export async function moveToLibrary(
   userId: string,
   id: string,
   projectId: string | null,
 ) {
-  const found = await getWaiting(userId, id);
+  const found = await getDraft(userId, id);
   // Sorted already, e.g. in another tab.
   if (!found) return;
   if (!found.link) return keepNote(userId, id, projectId);
@@ -191,17 +193,14 @@ export async function keepLink(
         ),
       );
   }
-  await dismissLink(userId, id);
+  await dismissDraft(userId, id);
   return saved;
 }
 
-/** Moves a note out of the Inbox, once even if Keep is pressed twice. */
+/** Moves a note out of Drafts, once even if the button is pressed twice. */
 async function keepNote(userId: string, id: string, projectId: string | null) {
   await db.transaction(async (tx) => {
-    const [taken] = await tx
-      .delete(inboxLink)
-      .where(own(userId, id))
-      .returning();
+    const [taken] = await tx.delete(draft).where(own(userId, id)).returning();
     if (!taken) return;
     await tx.insert(note).values({
       userId,
@@ -212,6 +211,6 @@ async function keepNote(userId: string, id: string, projectId: string | null) {
   });
 }
 
-export async function dismissLink(userId: string, id: string) {
-  await db.delete(inboxLink).where(own(userId, id));
+export async function dismissDraft(userId: string, id: string) {
+  await db.delete(draft).where(own(userId, id));
 }

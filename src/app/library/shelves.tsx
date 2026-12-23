@@ -23,16 +23,13 @@ function NavItem({
   );
 }
 
-/** The library's side menu: the Inbox, the general library and your projects. */
+/** The library's side menu: the general library and your projects. */
 export function Shelves({
   projects,
-  inbox,
   current,
 }: {
   projects: Awaited<ReturnType<typeof listProjects>>;
-  // How many links and notes are waiting in the Inbox.
-  inbox: number;
-  // "inbox", "general", "all" or a project's id (its slug could be "inbox").
+  // "general", "all" or a project's id (its slug could be "all").
   current: string;
 }) {
   const active = projects.filter((p) => !p.archivedAt);
@@ -42,13 +39,6 @@ export function Shelves({
     <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
       <p className="label mb-3 hidden px-3 lg:block">Your shelves</p>
       <nav className="-mx-1 flex gap-1 overflow-x-auto pb-1 lg:mx-0 lg:flex-col lg:overflow-visible">
-        <NavItem
-          href="/library/inbox"
-          active={current === "inbox"}
-          count={inbox || undefined}
-        >
-          Inbox
-        </NavItem>
         <NavItem href="/library" active={current === "general"}>
           General
         </NavItem>

@@ -3,10 +3,10 @@
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import {
-  dismissLinkAction,
+  dismissDraftAction,
   type FormState,
-  keepLinkAction,
-} from "../../actions";
+  moveToLibraryAction,
+} from "../actions";
 
 /** Move something waiting to the library or a project in it, or dismiss it. */
 export function SortButtons({
@@ -17,7 +17,7 @@ export function SortButtons({
   projects: { id: string; name: string }[];
 }) {
   const [state, keep] = useActionState(
-    keepLinkAction.bind(null, id),
+    moveToLibraryAction.bind(null, id),
     {} as FormState,
   );
 
@@ -46,7 +46,7 @@ export function SortButtons({
             Move to library
           </SubmitButton>
         </form>
-        <form action={dismissLinkAction.bind(null, id)}>
+        <form action={dismissDraftAction.bind(null, id)}>
           <SubmitButton pending="…" className="muted hover:text-red-600">
             Dismiss
           </SubmitButton>

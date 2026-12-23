@@ -9,8 +9,8 @@ import { auth, getUser, isModerator } from "@/lib/auth";
 import { checkCaptcha } from "@/lib/captcha";
 import { reviewCategory, suggestCategory } from "@/lib/categories";
 import { toggleVote } from "@/lib/contributions";
+import { addDrafts, dismissDraft, moveToLibrary } from "@/lib/drafts";
 import { toggleFollow } from "@/lib/follows";
-import { addToInbox, dismissLink, keepLink } from "@/lib/inbox";
 import {
   proposeInstructions,
   setProjectInstructions,
@@ -42,8 +42,8 @@ import { fields, formList, localPath, UserError } from "@/lib/utils";
 export type FormState = {
   message?: string;
   error?: string;
-  // It went to the Inbox, not the library.
-  inbox?: boolean;
+  // It went to Drafts, not the library.
+  draft?: boolean;
   // Submitted values, so a failed form keeps what the user typed.
   values?: Record<string, string>;
   // The AI read it, but it needs a link: what to send back with one.
@@ -97,29 +97,29 @@ export async function saveAction(
   }
 }
 
-/** Drops one or more links, or a note, in the Inbox, to sort later. */
-export async function inboxAction(
+/** Drops one or more links, or a note, in Drafts, to sort later. */
+export async function draftAction(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
   const user = await requireUser();
   try {
-    const { added, known } = await addToInbox(user.id, form);
+    const { added, known } = await addDrafts(user.id, form);
     refresh();
     const message = !added
-      ? "Already in your Inbox."
+      ? "Already in your Drafts."
       : added === 1
-        ? "Added to your Inbox."
-        : `Added ${added} links to your Inbox.`;
+        ? "Added to your Drafts."
+        : `Added ${added} links to your Drafts.`;
     const rest = added && known ? ` ${known} already there.` : "";
-    return { message: message + rest, inbox: true };
+    return { message: message + rest, draft: true };
   } catch (error) {
     return failed(error, form);
   }
 }
 
-/** Moves an Inbox link or note to a project or the general library. */
-export async function keepLinkAction(
+/** Moves a draft to a project or the general library. */
+export async function moveToLibraryAction(
   id: string,
   _: FormState,
   form: FormData,
@@ -127,7 +127,7 @@ export async function keepLinkAction(
   const user = await requireUser();
   try {
     const projectId = await projectIdFor(user.id, form.get("project"));
-    await keepLink(user.id, id, projectId);
+    await moveToLibrary(user.id, id, projectId);
   } catch (error) {
     return failed(error, form);
   }
@@ -135,9 +135,9 @@ export async function keepLinkAction(
   return {};
 }
 
-export async function dismissLinkAction(id: string) {
+export async function dismissDraftAction(id: string) {
   const user = await requireUser();
-  await dismissLink(user.id, id);
+  await dismissDraft(user.id, id);
   refresh();
 }
 

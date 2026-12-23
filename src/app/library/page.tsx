@@ -6,7 +6,6 @@ import { DescribeAgain } from "@/components/describe-again";
 import { InstructionsForm } from "@/components/instructions-form";
 import { aiEnabled } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
-import { countInbox } from "@/lib/inbox";
 import { listNotes } from "@/lib/notes";
 import { getProject, listProjects } from "@/lib/projects";
 import { basicItems, listSaves } from "@/lib/saves";
@@ -34,13 +33,12 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
 
   const ai = aiEnabled();
   const shelf = showAll ? undefined : (current?.id ?? null);
-  const [projects, saves, notes, target, basic, waiting] = await Promise.all([
+  const [projects, saves, notes, target, basic] = await Promise.all([
     listProjects(user.id),
     listSaves(user.id, shelf),
     listNotes(user.id, shelf),
     getSyncTarget(user.id),
     ai ? basicItems(user.id) : [],
-    countInbox(user.id),
   ]);
   const kept = [
     ...saves.map((row) => ({ row, createdAt: row.save.createdAt })),
@@ -57,7 +55,6 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
     <div className="wide grid gap-8 lg:grid-cols-[13rem_1fr]">
       <Shelves
         projects={projects}
-        inbox={waiting}
         current={current?.id ?? (showAll ? "all" : "general")}
       />
 

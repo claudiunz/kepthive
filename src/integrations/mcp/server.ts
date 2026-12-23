@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { saveLink, saveNote } from "@/lib/inbox";
+import { saveLink, saveNote } from "@/lib/drafts";
 import { MAX_NOTE } from "@/lib/notes";
 import { activeProjects } from "@/lib/projects";
 import { slugify, UserError } from "@/lib/utils";
@@ -31,7 +31,7 @@ const projectField = z
   .max(80)
   .optional()
   .describe(
-    "The name of one of their projects, from list_projects. Leave it out to use their Inbox, to sort later.",
+    "The name of one of their projects, from list_projects. Leave it out to put it in their Drafts (once called the Inbox), to sort later.",
   );
 
 /** The project an assistant named, if there is one. */
@@ -44,10 +44,10 @@ async function projectNamed(userId: string, name?: string) {
   );
 }
 
-const inInbox = (name?: string) =>
+const inDrafts = (name?: string) =>
   name?.trim()
-    ? `There's no project called "${name}", so it's in the Inbox.`
-    : "Saved to the Inbox.";
+    ? `There's no project called "${name}", so it's in Drafts.`
+    : "Saved to Drafts.";
 
 /** The server for one signed-in person's request. */
 export function mcpServer(userId: string) {
@@ -66,7 +66,7 @@ export function mcpServer(userId: string) {
         const projects = await activeProjects(userId);
         return projects.length
           ? projects.map((p) => `- ${p.name}`).join("\n")
-          : "No projects yet. Links and notes go to the Inbox.";
+          : "No projects yet. Links and notes go to Drafts.";
       }),
   );
 
@@ -102,8 +102,8 @@ export function mcpServer(userId: string) {
         if (!project) {
           await saveLink(userId, link, null);
           return name?.trim()
-            ? `${inInbox(name)} To file it, save it again with a name from list_projects.`
-            : inInbox();
+            ? `${inDrafts(name)} To file it, save it again with a name from list_projects.`
+            : inDrafts();
         }
         const saved = await saveLink(userId, link, project.id);
         return saved
@@ -141,7 +141,7 @@ export function mcpServer(userId: string) {
       answer(async () => {
         const project = await projectNamed(userId, name);
         await saveNote(userId, note, project?.id ?? null);
-        return project ? `Saved to ${project.name}.` : inInbox(name);
+        return project ? `Saved to ${project.name}.` : inDrafts(name);
       }),
   );
 

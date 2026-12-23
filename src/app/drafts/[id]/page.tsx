@@ -4,33 +4,33 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { FullNote } from "@/components/full-note";
 import { getUser } from "@/lib/auth";
-import { getWaiting } from "@/lib/inbox";
+import { getDraft } from "@/lib/drafts";
 import { activeProjects } from "@/lib/projects";
 import { domainOf } from "@/lib/urls";
 import { SortButtons } from "../sort-buttons";
 import { waited } from "../waited";
 
-export const metadata: Metadata = { title: "Inbox" };
+export const metadata: Metadata = { title: "Draft" };
 
-type Props = PageProps<"/library/inbox/[id]">;
+type Props = PageProps<"/drafts/[id]">;
 
 async function Waiting({ params }: Pick<Props, "params">) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const user = await getUser();
-  if (!user) redirect(`/sign-in?next=/library/inbox/${id}`);
+  if (!user) redirect(`/sign-in?next=/drafts/${id}`);
   const [found, projects] = await Promise.all([
-    getWaiting(user.id, id),
+    getDraft(user.id, id),
     activeProjects(user.id),
   ]);
   // Just kept or dismissed: back to what's left.
-  if (!found) redirect("/library/inbox");
+  if (!found) redirect("/drafts");
   const { link, url, title, note, createdAt } = found;
 
   return (
     <article>
-      <Link href="/library/inbox" className="muted hover:underline">
-        ← Inbox
+      <Link href="/drafts" className="muted hover:underline">
+        ← Drafts
       </Link>
       <p className="label mt-6">
         {url ? domainOf(url) : "Note"} · added {waited(createdAt)}

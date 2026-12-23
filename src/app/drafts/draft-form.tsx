@@ -1,11 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { type FormState, inboxAction } from "../../actions";
+import { draftAction, type FormState } from "../actions";
 
 /** Paste one link or a whole window of tabs, or write a note without a link. */
-export function InboxForm() {
-  const [state, action, pending] = useActionState(inboxAction, {} as FormState);
+export function DraftForm() {
+  const [state, action, pending] = useActionState(draftAction, {} as FormState);
   const [kind, setKind] = useState<"links" | "note">("links");
 
   return (
@@ -62,7 +62,7 @@ export function InboxForm() {
           {state.error && <span className="text-red-600">{state.error}</span>}
         </p>
         <button type="submit" disabled={pending} className="button">
-          {pending ? "Adding…" : "Add to Inbox"}
+          {pending ? "Adding…" : "Add to Drafts"}
         </button>
       </div>
     </form>
