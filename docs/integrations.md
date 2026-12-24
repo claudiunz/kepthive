@@ -5,7 +5,7 @@ saving where you like; Kepthive picks up what you choose to share, sends its
 own saves back, and adds what those tools don't do: working out what a post is
 about, reviews, and discovering what others kept.
 
-Saving from AI assistants works today, through the
+Saving from AI assistants, and letting them read your library, works today, through the
 [MCP server](../README.md#mcp-server). The rest is planned, except syncing to
 the hub.
 

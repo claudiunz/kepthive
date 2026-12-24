@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 import { InstructionsForm } from "@/components/instructions-form";
 import { SyncButton } from "@/components/sync-button";
+import type { KeyAccess } from "@/db/schema";
 import { aiEnabled } from "@/lib/ai";
 import { listApiKeys } from "@/lib/api-keys";
 import { getUser } from "@/lib/auth";
@@ -12,6 +13,7 @@ import {
   receiveAction,
   revokeApiKeyAction,
   sendAction,
+  setReadsNotesAction,
 } from "../actions";
 import { ApiKeyForm } from "./api-key-form";
 import { Bookmarklet } from "./bookmarklet";
@@ -26,6 +28,13 @@ const date = (d: Date) =>
     month: "short",
     year: "numeric",
   });
+
+const ACCESS_LABELS: Record<KeyAccess, string> = {
+  full: "",
+  save: " · can only save",
+  read: " · can save and read, without your notes",
+  read_notes: " · can save and read, with your notes",
+};
 
 /** Whether this copy runs on your own computer, where nothing online can reach it. */
 const isLocal = () =>
@@ -78,9 +87,11 @@ async function ApiKeys({ userId }: { userId: string }) {
       <p className="muted">
         For share shortcuts and scripts. Send a key as{" "}
         <code>Authorization: Bearer kh_…</code> to the API. Anyone with a full
-        access key can read, add to and share from your account. One that can
-        only save adds links and notes and sees your project names, nothing
-        else. Revoke keys you no longer use.
+        access key can read, add to and share from your account. The other two
+        are for AI assistants. One that can save and read adds links and notes,
+        and reads your library, but not your notes unless you turn that on. One
+        that can only save sees your project names, nothing else. Revoke keys
+        you no longer use.
       </p>
       <ApiKeyForm />
       {keys.length > 0 && (
@@ -97,14 +108,31 @@ async function ApiKeys({ userId }: { userId: string }) {
                   {k.lastUsedAt
                     ? `last used ${date(k.lastUsedAt)}`
                     : "never used"}
-                  {k.access === "save" && " · can only save"}
+                  {ACCESS_LABELS[k.access]}
                 </p>
               </div>
-              <form action={revokeApiKeyAction.bind(null, k.id)}>
-                <button type="submit" className="muted hover:text-red-600">
-                  Revoke
-                </button>
-              </form>
+              <div className="flex shrink-0 gap-4">
+                {(k.access === "read" || k.access === "read_notes") && (
+                  <form
+                    action={setReadsNotesAction.bind(
+                      null,
+                      k.id,
+                      k.access === "read",
+                    )}
+                  >
+                    <button type="submit" className="muted hover:text-ink">
+                      {k.access === "read"
+                        ? "Let it read my notes"
+                        : "Hide my notes"}
+                    </button>
+                  </form>
+                )}
+                <form action={revokeApiKeyAction.bind(null, k.id)}>
+                  <button type="submit" className="muted hover:text-red-600">
+                    Revoke
+                  </button>
+                </form>
+              </div>
             </li>
           ))}
         </ul>
@@ -238,19 +266,20 @@ function Assistants() {
   if (!site) return null;
   return (
     <Connections
-      title="Save from an AI assistant"
-      localNote="Online assistants like Muse can't reach the Kepthive on this computer. Set them up in the Settings of your online one, e.g. kepthive.app."
+      title="Use it from an AI assistant"
+      localNote="For AI apps on this computer. Online assistants like Muse can't reach it: set them up in the Settings of your online one, e.g. kepthive.app."
     >
       <p className="muted">
-        Let Muse, or another assistant that supports MCP, save links for you
-        with what they're about, or notes without a link. It can add to your
-        Drafts or a project, and see your project names. It can't read or delete
-        your saves.
+        Let Muse, or another assistant that supports MCP, answer from what you
+        saved, load a project to work on it with you, and save links and notes
+        to your Drafts or a project. It can't change or delete your saves.
       </p>
       <ol className="muted list-decimal space-y-1 pl-5">
         <li>
-          Under API keys below, create a key that <strong>can only save</strong>
-          .
+          Under API keys below, create a key that{" "}
+          <strong>can save and read</strong>. It doesn't see your notes, or
+          summaries written with them, unless you turn that on next to the key.
+          If it should only save, choose <strong>can only save</strong>.
         </li>
         <li>
           Send your assistant this message:

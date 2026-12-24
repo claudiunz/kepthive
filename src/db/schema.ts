@@ -43,7 +43,7 @@ export const EXTRACTION_KINDS = [
   "ocr",
 ] as const;
 export const FOLLOW_TARGETS = ["user", "category", "collection"] as const;
-export const KEY_ACCESS = ["full", "save"] as const;
+export const KEY_ACCESS = ["full", "save", "read", "read_notes"] as const;
 export const NOTIFY = ["instant", "daily", "off"] as const;
 export const NOTIFICATION_TYPES = [
   "new_contribution",
@@ -404,8 +404,9 @@ export const apiKey = pgTable(
     // The first characters, so you can tell your keys apart.
     start: text("start").notNull(),
     hash: text("hash").notNull().unique(),
-    // "save" can only add links and notes, e.g. for an AI assistant. "full" can use the
-    // whole API as you.
+    // For AI assistants: "save" only adds links and notes, "read" also reads the
+    // library without your notes, and "read_notes" reads those too. "full" can
+    // use the whole API as you.
     access: text("access", { enum: KEY_ACCESS }).default("full").notNull(),
     lastUsedAt: timestamp("last_used_at"),
     createdAt: createdAt(),

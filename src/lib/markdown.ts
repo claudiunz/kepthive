@@ -1,7 +1,7 @@
 // Downloads as one Markdown file, for people to read and for any AI, also one
 // on their own computer.
 
-const day = (date: Date) => date.toISOString().slice(0, 10);
+export const day = (date: Date) => date.toISOString().slice(0, 10);
 
 /** One thing in the file. Details and text it doesn't have are left out. */
 export function section(

@@ -4,7 +4,7 @@ import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { createApiKey, revokeApiKey } from "@/lib/api-keys";
+import { createApiKey, revokeApiKey, setReadsNotes } from "@/lib/api-keys";
 import { auth, getUser, isModerator } from "@/lib/auth";
 import { checkCaptcha } from "@/lib/captcha";
 import { reviewCategory, suggestCategory } from "@/lib/categories";
@@ -420,6 +420,12 @@ export async function createApiKeyAction(
 export async function revokeApiKeyAction(id: string) {
   const user = await requireUser();
   await revokeApiKey(user.id, id);
+  refresh();
+}
+
+export async function setReadsNotesAction(id: string, readsNotes: boolean) {
+  const user = await requireUser();
+  await setReadsNotes(user.id, id, readsNotes);
   refresh();
 }
 

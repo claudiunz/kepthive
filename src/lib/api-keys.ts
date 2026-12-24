@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { apiKey, KEY_ACCESS, type KeyAccess } from "@/db/schema";
 import { UserError } from "./utils";
@@ -74,6 +74,24 @@ export async function revokeApiKey(userId: string, id: string) {
   await db
     .delete(apiKey)
     .where(and(eq(apiKey.id, id), eq(apiKey.userId, userId)));
+}
+
+/** Lets a key that can read your library also read your notes, or stops it. */
+export async function setReadsNotes(
+  userId: string,
+  id: string,
+  readsNotes: boolean,
+) {
+  await db
+    .update(apiKey)
+    .set({ access: readsNotes ? "read_notes" : "read" })
+    .where(
+      and(
+        eq(apiKey.id, id),
+        eq(apiKey.userId, userId),
+        inArray(apiKey.access, ["read", "read_notes"]),
+      ),
+    );
 }
 
 /** Who a key belongs to and what it can do, or null if there is no such key. */

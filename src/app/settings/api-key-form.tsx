@@ -9,7 +9,7 @@ export function ApiKeyForm() {
     createApiKeyAction,
     {} as FormState,
   );
-  const [copied, setCopied] = useState<string>();
+  const [copied, setCopied] = useState(false);
   const key = state.values?.key;
 
   return (
@@ -33,6 +33,7 @@ export function ApiKeyForm() {
           className="input w-auto"
         >
           <option value="full">Full access</option>
+          <option value="read">Can save and read</option>
           <option value="save">Can only save</option>
         </select>
         <button type="submit" disabled={pending} className="button shrink-0">
@@ -52,10 +53,11 @@ export function ApiKeyForm() {
               className="button-outline shrink-0"
               onClick={async () => {
                 await navigator.clipboard.writeText(key);
-                setCopied(key);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1000);
               }}
             >
-              {copied === key ? "Copied" : "Copy"}
+              {copied ? "Copied" : "Copy"}
             </button>
           </div>
         </div>

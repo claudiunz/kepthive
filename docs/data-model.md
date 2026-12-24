@@ -257,7 +257,8 @@ Items keep an order and an optional note per entry.
   local disk), private to the save.
 - **`report`**: flag a contribution or item for moderation.
 - **Hub keys**: per-user API keys for publishing (Better Auth plugin).
-- **Search**: Postgres full-text search first; `pgvector` embeddings later for
+- **Search**: Postgres full-text search, so far for AI assistants (`searchKept` in
+  `src/lib/library.ts`); `pgvector` embeddings later for searching by meaning,
   "similar items" and the AI guide.
 
 ## Categories

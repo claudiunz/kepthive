@@ -571,9 +571,13 @@ export async function deleteSave(userId: string, id: string) {
 
 /**
  * Your library: everything, the general library (projectId null), or one
- * project's saves.
+ * project's saves. With ids, only those saves.
  */
-export async function listSaves(userId: string, projectId?: string | null) {
+export async function listSaves(
+  userId: string,
+  projectId?: string | null,
+  ids?: string[],
+) {
   let inProject: SQL | undefined;
   if (projectId === null) inProject = isNull(save.projectId);
   else if (projectId) inProject = eq(save.projectId, projectId);
@@ -589,16 +593,18 @@ export async function listSaves(userId: string, projectId?: string | null) {
     .innerJoin(item, eq(save.itemId, item.id))
     .innerJoin(category, eq(item.categoryId, category.id))
     .leftJoin(project, eq(save.projectId, project.id))
-    .where(and(eq(save.userId, userId), inProject))
+    .where(
+      and(eq(save.userId, userId), inProject, ids && inArray(save.id, ids)),
+    )
     .orderBy(desc(save.createdAt));
 
-  const ids = saves.map((s) => s.item.id);
-  const mentions = ids.length
+  const itemIds = saves.map((s) => s.item.id);
+  const mentions = itemIds.length
     ? await db
         .select({ itemId: mention.itemId, item })
         .from(mention)
         .innerJoin(item, eq(mention.mentionedId, item.id))
-        .where(inArray(mention.itemId, ids))
+        .where(inArray(mention.itemId, itemIds))
     : [];
   // Mentions saved anywhere in your library, not just in this view.
   const mentionedIds = mentions.map((m) => m.item.id);
@@ -624,7 +630,7 @@ export async function listSaves(userId: string, projectId?: string | null) {
         .orderBy(desc(extraction.createdAt))
     : [];
 
-  const topics = await topicsOf(ids);
+  const topics = await topicsOf(itemIds);
   return saves.map((s) => ({
     ...s,
     topics: topics.get(s.item.id) ?? [],
