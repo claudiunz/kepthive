@@ -8,7 +8,9 @@ import { useEffect, useRef } from "react";
  * goes to /save.
  */
 export function bookmarkletCode(origin: string) {
-  const script = `(()=>{const q=new URLSearchParams({url:location.href,title:document.title,text:String(getSelection()).slice(0,2000)});const u=${JSON.stringify(`${origin}/save?`)}+q;window.open(u,"kepthive","width=520,height=640")||(location.href=u)})()`;
+  // Encoded, so nothing in the address can end the string it's put in.
+  const address = encodeURIComponent(`${origin}/save?`);
+  const script = `(()=>{const q=new URLSearchParams({url:location.href,title:document.title,text:String(getSelection()).slice(0,2000)});const u=decodeURIComponent("${address}")+q;window.open(u,"kepthive","width=520,height=640")||(location.href=u)})()`;
   return `javascript:${encodeURIComponent(script)}`;
 }
 

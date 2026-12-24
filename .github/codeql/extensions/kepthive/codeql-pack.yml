@@ -1,0 +1,8 @@
+# What the code scanner (CodeQL) can't work out about Kepthive by itself.
+name: kepthive/models
+version: 0.0.1
+library: true
+extensionTargets:
+  codeql/javascript-all: "*"
+dataExtensions:
+  - models.yml

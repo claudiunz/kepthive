@@ -1,0 +1,12 @@
+extensions:
+  - addsTo:
+      pack: codeql/javascript-all
+      extensible: barrierModel
+    data:
+      # publicUrl refuses private addresses, so what it returns is safe to
+      # request. Any other request to an address someone gave is still flagged.
+      - [
+          "file:src/lib/public-url.ts",
+          "Member[publicUrl].ReturnValue",
+          "request-forgery",
+        ]
