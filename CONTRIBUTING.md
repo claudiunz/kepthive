@@ -78,7 +78,8 @@ pnpm lint && pnpm typecheck && pnpm build
 
 ## Guidelines
 
-Kepthive aims to stay small and easy to maintain.
+Kepthive aims to stay small and easy to maintain. It's open source, so code
+should be an example for other contributors: clear, safe and tested.
 
 - **Keep it simple.** Prefer less code and fewer dependencies. Don't add a
   library for something a few lines can do.
@@ -86,6 +87,8 @@ Kepthive aims to stay small and easy to maintain.
   the API. Keep routes and components thin.
 - **Validate input at the edges** with Zod, and check the user in every server
   action and API route.
+- **Fix the cause of security and quality warnings.** Don't dismiss or hide
+  them.
 - **Settings over hard-coded values.** Limits, keys and addresses come from
   the environment, documented in `.env.example`.
 - **Comments explain why**, not what.

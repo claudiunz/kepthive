@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { note, project } from "@/db/schema";
@@ -37,13 +37,22 @@ const withProject = () =>
     .from(note)
     .leftJoin(project, eq(note.projectId, project.id));
 
-/** Your notes: all, the general library's (projectId null), or a project's. */
-export function listNotes(userId: string, projectId?: string | null) {
+/**
+ * Your notes: all, the general library's (projectId null), or a project's. With
+ * ids, only those notes.
+ */
+export function listNotes(
+  userId: string,
+  projectId?: string | null,
+  ids?: string[],
+) {
   let inProject: SQL | undefined;
   if (projectId === null) inProject = isNull(note.projectId);
   else if (projectId) inProject = eq(note.projectId, projectId);
   return withProject()
-    .where(and(eq(note.userId, userId), inProject))
+    .where(
+      and(eq(note.userId, userId), inProject, ids && inArray(note.id, ids)),
+    )
     .orderBy(desc(note.createdAt));
 }
 

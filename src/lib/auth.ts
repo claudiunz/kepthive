@@ -44,22 +44,24 @@ export const auth = betterAuth({
   ],
 });
 
+/** The account an API key belongs to and what the key can do, or null. */
+export async function accountFor(token: string) {
+  const key = await findApiKey(token);
+  if (!key) return null;
+  const [found] = await db.select().from(user).where(eq(user.id, key.userId));
+  return found ? { user: found, access: key.access } : null;
+}
+
 /**
  * The signed-in user for the current request, or null. API routes pass their
  * request headers, and there an API key also works: `Authorization: Bearer kh_…`.
- * A key that can only save is refused, unless the route sets onlySaves: it does
- * nothing but add to the library.
+ * Only a key with full access: the others are for the MCP server.
  */
-export async function getUser(
-  requestHeaders?: Headers,
-  { onlySaves = false } = {},
-) {
+export async function getUser(requestHeaders?: Headers) {
   const token = apiKeyIn(requestHeaders);
   if (token) {
-    const key = await findApiKey(token);
-    if (!key || (key.access !== "full" && !onlySaves)) return null;
-    const [found] = await db.select().from(user).where(eq(user.id, key.userId));
-    return found ?? null;
+    const account = await accountFor(token);
+    return account?.access === "full" ? account.user : null;
   }
 
   const session = await auth.api.getSession({

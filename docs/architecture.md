@@ -146,8 +146,8 @@ instance; `LIMITS=on` or `off` changes that.
   or syncs it.
 - **The hub does no AI work for instances.** Each instance extracts details with
   its own provider and sends structured data.
-- **Keys are per user and revocable.** One that can only save is refused by
-  every route except the MCP server. Abuse is handled per account: rate
+- **Keys are per user and revocable.** Those for AI assistants, which can only
+  save, or save and read, are refused by every route except the MCP server. Abuse is handled per account: rate
   limits, revoking keys, removing reviews.
 
 ## Integrations
@@ -158,8 +158,10 @@ optional adapter in `src/integrations/<name>/` that only uses `src/lib`, so
 adding, replacing or removing one doesn't touch the rest of the app.
 
 The **MCP server** (`src/integrations/mcp`, at `/mcp`) lets AI assistants save
-links with what they're about, and notes without a link. It only saves, so it accepts keys that can only
-save. Searching your library from an assistant is planned.
+links with what they're about, and notes without a link. With a key that can also
+read, they can search your library, open a save and load a project. Notes are left
+out unless you allow them for that key. The assistant does the thinking with its
+own AI, so this costs the instance none.
 
 Other planned adapters, roughly in order:
 

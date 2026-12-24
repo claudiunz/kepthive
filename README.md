@@ -170,8 +170,9 @@ pnpm wrangler kv key put --binding PROMPTS --local summary "Three short bullet p
 ## API
 
 The web app and the API share the same logic in `src/lib`. Authenticate with
-an API key from Settings, sent as `Authorization: Bearer kh_…`. A key that can
-only save works with the [MCP server](#mcp-server) and nothing else. Keys are stored
+an API key with full access from Settings, sent as `Authorization: Bearer kh_…`.
+Keys with less access, for AI assistants, work with the
+[MCP server](#mcp-server) and nothing else. Keys are stored
 only as a hash, shown once when created, and can be revoked at any time. The
 session cookie also works, as does the token from the `set-auth-token` header
 returned by `POST /api/auth/sign-in/email`.
@@ -206,9 +207,10 @@ Drafts as a note.
 
 ### MCP server
 
-AI assistants that support [MCP][mcp], such as Muse, can save links for you at
-`https://your-instance/mcp` (streamable HTTP, with an API key as the bearer
-token). Give each one its own key that can only save: Settings has the steps.
+AI assistants that support [MCP][mcp], such as Muse, can use your library as
+their memory, and save links for you, at `https://your-instance/mcp` (streamable
+HTTP, with an API key as the bearer token). Give each one its own key: Settings
+has the steps.
 The assistant should send its own `User-Agent` header, as Cloudflare blocks some
 scripts' default one (error 1010). An online assistant can't reach `localhost`.
 
@@ -218,7 +220,21 @@ scripts' default one (error 1010). An online assistant can't reach `localhost`.
 | `save_note`     | Saves a note without a link, to a project or Drafts                                             |
 | `list_projects` | The names of your projects                                                                      |
 
-It can't read or delete your saves. Saving a link again adds the new details to
+A key that can only save gets just those. One that can save and read also gets:
+
+| Tool             | What it does                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `search_library` | Finds saves by words in the title, summary, tags, authors, site, category and project, best match first |
+| `open_save`      | One save in full: link, details, summary and what it mentions                                           |
+| `open_project`   | A project's description and instructions, and its newest 100 saves                                      |
+
+**Your notes stay out of it** until you press **Let it read my notes** next to
+the key in Settings. Until then the assistant doesn't get, or find anything by,
+notes on saves, notes without a link, or the private summary of a save that has a
+note, as that may repeat it. A key with full access also works here, without your
+notes, though it can read them through the API.
+
+It can't change or delete your saves. Saving a link again adds the new details to
 your note, and moves it if another project is given.
 
 [mcp]: https://modelcontextprotocol.io
