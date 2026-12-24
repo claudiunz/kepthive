@@ -38,15 +38,30 @@ bookmarks.
 
 ## The hub
 
-Your own instance can sync your saves to your account on the hub,
+Your own instance can copy your library to and from your account on the hub,
 [kepthive.app](https://kepthive.app) (or `HUB_URL`). On the hub, create an API
-key in Settings. On your instance, paste it under **Sync to kepthive.app**. Then
-use **Sync** on a save, or **Sync all changes** in Settings.
+key with full access in Settings. On your instance, paste it under **Sync with
+kepthive.app**. There are two buttons:
 
-Saves arrive as they are: title, description, category, status, note, tags,
-project and private summary. The hub reads no page and runs no AI. An item it
-already knows keeps its own description. Syncing again updates the status, note,
-tags and project there; it never deletes anything.
+- **Get everything from kepthive.app** copies what's in your account there.
+- **Send everything to kepthive.app** copies what's here. **Sync** on a save
+  sends just that one.
+
+Both cover projects (with their description and instructions), saves (with their
+status, note, tags, private summary and date), notes without a link, and drafts.
+After the first time, only what changed is copied. Your instance always does the
+asking, as the hub can't reach it.
+
+- **Changed in both places**: the version changed last wins, for the whole save,
+  note or project. A project's description or instructions are never replaced
+  with nothing.
+- **Deleted or dismissed**: that isn't copied, so it stays in the other place,
+  and comes back if it's changed there.
+- **Moved from Drafts to the library**: it leaves Drafts in the other place too.
+- **Descriptions**: your instance uses the hub's, so it needn't read the page or
+  run AI. The hub writes its own for links it hasn't seen, as items are shared.
+- **Not copied**: links between a post and the things it mentions, what you
+  shared publicly, who you follow, and your account's summary instructions.
 
 ## Never locked in
 

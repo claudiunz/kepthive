@@ -42,7 +42,8 @@ export function linksIn(text: string) {
   return links;
 }
 
-async function checkRoom(userId: string, adding: number) {
+/** Throws if this many more drafts don't fit. */
+export async function checkRoom(userId: string, adding: number) {
   if ((await countDrafts(userId)) + adding > MAX_WAITING) {
     throw new UserError(
       `Drafts can hold up to ${MAX_WAITING} links and notes. Sort some first.`,
@@ -80,6 +81,7 @@ export async function addDrafts(userId: string, form: FormData) {
       set: {
         title: sql`coalesce(${draft.title}, excluded.title)`,
         note: sql`coalesce(${draft.note}, excluded.note)`,
+        syncedAt: null,
       },
     })
     // Postgres sets xmax on rows it updated, not on new ones.
@@ -203,6 +205,8 @@ async function keepNote(userId: string, id: string, projectId: string | null) {
     const [taken] = await tx.delete(draft).where(own(userId, id)).returning();
     if (!taken) return;
     await tx.insert(note).values({
+      // The same id, so other synced copies know it's the same note.
+      id: taken.id,
       userId,
       projectId,
       title: taken.title ?? "",

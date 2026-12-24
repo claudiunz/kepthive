@@ -35,7 +35,7 @@ import {
   updateSave,
 } from "@/lib/saves";
 import { share, unshare } from "@/lib/sharing";
-import { connect, disconnect, push } from "@/lib/sync";
+import { connect, disconnect, pull, push } from "@/lib/sync";
 import { LinkNeeded, type Suggestion } from "@/lib/unlinked";
 import { fields, formList, localPath, UserError } from "@/lib/utils";
 
@@ -444,17 +444,39 @@ export async function disconnectSyncAction() {
   refresh();
 }
 
-/** Sends one save, or every changed save when no id is given. */
-export async function syncAction(saveId: string | null): Promise<FormState> {
+/** Sends one save, or everything that changed when no id is given. */
+export async function sendAction(saveId: string | null): Promise<FormState> {
   const user = await requireUser();
   try {
-    const { sent, failed: notSent } = await push(
-      user.id,
-      saveId ? [saveId] : undefined,
-    );
+    const {
+      sent,
+      failed: notSent,
+      error,
+    } = await push(user.id, saveId ? [saveId] : undefined);
     refresh();
-    if (notSent) return { error: `Sent ${sent}. ${notSent} couldn't be sent.` };
-    return { message: sent === 1 ? "Sent." : `Sent ${sent}.` };
+    if (notSent)
+      return { error: `Sent ${sent}. ${notSent} couldn't be sent: ${error}` };
+    return { message: sent ? `Sent ${sent}.` : "Nothing new to send." };
+  } catch (error) {
+    return failed(error);
+  }
+}
+
+/** Copies what's new in your account on the hub to here. */
+export async function receiveAction(): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    const { received, failed: refused, error } = await pull(user.id);
+    refresh();
+    if (refused)
+      return {
+        error: `Got ${received}. ${refused} couldn't be added: ${error}`,
+      };
+    return {
+      message: received
+        ? `Got ${received} new or changed.`
+        : "Nothing new to get.",
+    };
   } catch (error) {
     return failed(error);
   }

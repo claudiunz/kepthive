@@ -189,6 +189,7 @@ export const project = pgTable(
     // How the AI should summarise saves in this project, on top of yours.
     instructions: text("instructions"),
     archivedAt: timestamp("archived_at"),
+    syncedAt: timestamp("synced_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -241,6 +242,7 @@ export const draft = pgTable(
     url: text("url"),
     title: text("title"),
     note: text("note"),
+    syncedAt: timestamp("synced_at"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex().on(t.userId, t.url)],
@@ -261,6 +263,7 @@ export const note = pgTable(
     }),
     title: text("title").notNull(),
     body: text("body").notNull(),
+    syncedAt: timestamp("synced_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -411,7 +414,7 @@ export const apiKey = pgTable(
 );
 
 /**
- * Your account on the hub, where your saves are synced to. The key is an API
+ * Your account on the hub, to sync your library with. The key is an API
  * key from the hub, kept as is because it must be sent.
  */
 export const syncTarget = pgTable("sync_target", {
@@ -422,6 +425,8 @@ export const syncTarget = pgTable("sync_target", {
   key: text("key").notNull(),
   // Who the key belongs to there, to show in settings.
   username: text("username"),
+  // Up to when, by the hub's clock, its changes were fetched.
+  receivedAt: timestamp("received_at"),
   createdAt: createdAt(),
 });
 

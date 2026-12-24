@@ -24,8 +24,8 @@ the internet, ranked by what real people kept.
 
 - **Sharing** a pick, review, tip or guide publishes it, with the topics you
   suggest for the item. It's the main way things enter the commons.
-- **Syncing** copies your library to your own account on kepthive.app. It stays
-  private there.
+- **Syncing** copies your library and drafts between your instance and your own
+  account on kepthive.app, when you press a button. They stay private there.
 - Nothing else crosses. Your notes, tags, projects and private summaries never
   become public, and your library is never organised by the commons' topics.
 
@@ -74,17 +74,17 @@ default).
 ## Connecting an instance to the hub
 
 1. Create an account on kepthive.app and create an **API key** in Settings.
-2. On your instance, paste it in Settings under **Sync to kepthive.app**.
+2. On your instance, paste it in Settings under **Sync with kepthive.app**.
 
 Without a connection the instance works fully on its own for your library. Its
 home page points to the hub, and sharing publicly asks you to connect first.
 
 ## What is shared
 
-| Sent to the hub                                                                      | Stays on your instance                   |
-| ------------------------------------------------------------------------------------ | ---------------------------------------- |
-| What you share publicly: picks, reviews, tips and guides, with the item's link       | Your AI keys and database                |
-| Your saves, only when you sync them: status, note, tags, project and private summary | Saves you don't sync, source screenshots |
+| Sent to the hub                                                                    | Stays on your instance    |
+| ---------------------------------------------------------------------------------- | ------------------------- |
+| What you share publicly: picks, reviews, tips and guides, with the item's link     | Your AI keys and database |
+| Your projects, saves, notes, private summaries and drafts, only when you send them | What you don't send       |
 
 ## Hub API
 
@@ -95,7 +95,9 @@ instance is stored exactly like one made on kepthive.app.
 | -------- | ------------------------- | ------------------------------------------------ |
 | `POST`   | `/api/contributions`      | Share a pick, review, tip or guide on a link     |
 | `DELETE` | `/api/contributions/{id}` | Delete a share                                   |
-| `POST`   | `/api/saves/import`       | Sync saves, as they are                          |
+| `GET`    | `/api/sync?since=`        | Your projects, saves, notes and drafts           |
+| `POST`   | `/api/sync`               | Add or update them, as they are                  |
+| `POST`   | `/api/saves/import`       | Add or update saves only                         |
 | `GET`    | `/api/saves/import`       | Check a key: who it belongs to                   |
 | `GET`    | `/api/items?q=`           | Search public items                              |
 | `POST`   | `/api/related`            | What people shared alongside some links (public) |
