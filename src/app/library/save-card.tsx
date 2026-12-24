@@ -6,7 +6,12 @@ import { Thumb } from "@/components/thumb";
 import { SAVE_STATUSES } from "@/db/schema";
 import { STATUS_LABELS } from "@/lib/labels";
 import type { listSaves } from "@/lib/saves";
-import { removeSaveAction, saveItemAction, updateSaveAction } from "../actions";
+import {
+  removeSaveAction,
+  saveItemAction,
+  sendAction,
+  updateSaveAction,
+} from "../actions";
 
 // Statuses are rubber stamps: red for kept, moss for done, faded for the rest.
 const STAMP_STYLES: Record<Row["save"]["status"], string> = {
@@ -205,7 +210,7 @@ export function SaveCard({
           ) : (
             <div className="shrink-0 self-start">
               <SyncButton
-                saveId={save.id}
+                action={sendAction.bind(null, save.id)}
                 label={save.syncedAt ? "Sync changes" : "Sync"}
               />
             </div>

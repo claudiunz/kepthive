@@ -102,8 +102,8 @@ link) and deletes the row; dismissing it only deletes the row.
 ### `note`: something without a link (private)
 
 What was said in a reel, an idea, a quote. An `item` needs a URL and is shared by
-everyone, so a note is separate: it's never described by the AI, synced or
-shared.
+everyone, so a note is separate: it's never described by the AI or shared. It
+keeps its id when it's synced, so both places know it's the same note.
 
 | Field        | Notes                                                 |
 | ------------ | ----------------------------------------------------- |

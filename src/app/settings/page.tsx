@@ -6,8 +6,13 @@ import { SyncButton } from "@/components/sync-button";
 import { aiEnabled } from "@/lib/ai";
 import { listApiKeys } from "@/lib/api-keys";
 import { getUser } from "@/lib/auth";
-import { getSyncTarget, hubUrl, unsynced } from "@/lib/sync";
-import { disconnectSyncAction, revokeApiKeyAction } from "../actions";
+import { getSyncTarget, hubUrl, unsent } from "@/lib/sync";
+import {
+  disconnectSyncAction,
+  receiveAction,
+  revokeApiKeyAction,
+  sendAction,
+} from "../actions";
 import { ApiKeyForm } from "./api-key-form";
 import { Bookmarklet } from "./bookmarklet";
 import { ConnectForm } from "./connect-form";
@@ -118,10 +123,11 @@ async function Sync({ userId }: { userId: string }) {
   return (
     <section className="card space-y-4">
       <div>
-        <h2 className="font-medium">Sync to {host}</h2>
+        <h2 className="font-medium">Sync with {host}</h2>
         <p className="muted mt-1">
-          Send your saves, as they are, to your account on {host}. Nothing is
-          read or summarised again there. Create an API key in your settings on{" "}
+          Copy your library between here and your account on {host}: projects,
+          saves, notes, tags, summaries and drafts. It stays private there.
+          Create an API key with full access in your settings on{" "}
           <a href={`${hub}/settings`} className="underline">
             {host}
           </a>{" "}
@@ -142,8 +148,14 @@ async function Sync({ userId }: { userId: string }) {
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <SyncButton
-              saveId={null}
-              label={`Sync all changes (${(await unsynced(userId)).length})`}
+              action={receiveAction}
+              label={`Get everything from ${host}`}
+              busy="Getting…"
+              className="button"
+            />
+            <SyncButton
+              action={sendAction.bind(null, null)}
+              label={`Send everything to ${host}`}
               className="button"
             />
             <form action={disconnectSyncAction}>
@@ -152,6 +164,12 @@ async function Sync({ userId }: { userId: string }) {
               </button>
             </form>
           </div>
+          <p className="muted">
+            {(await unsent(userId)).length} not sent yet. After the first time,
+            each button only copies what's new. If something changed in both
+            places, the newer version wins. Deleting something in one place
+            doesn't delete it in the other.
+          </p>
         </div>
       ) : (
         <ConnectForm host={host} />

@@ -1,28 +1,42 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
+  draft,
   extraction,
   ITEM_TYPES,
   item,
+  itemTopic,
+  note,
   project,
   SAVE_STATUSES,
   save,
 } from "@/db/schema";
 import { approvedCategories, resolveTopics, setItemTopics } from "./categories";
 import { describeLater, itemForLink } from "./describing";
+import { checkRoom, listDrafts } from "./drafts";
 import { use } from "./limits";
-import type { listSaves } from "./saves";
+import { listNotes, MAX_NOTE } from "./notes";
+import { listSaves } from "./saves";
 import { isHub } from "./sync";
 import { canonicalUrl, doiOf, domainOf } from "./urls";
 import { parseTags, slugify, UserError } from "./utils";
 
-// A save or an item as it moves between instances: by sync, and file export
-// and import. It carries what was already found, so a private copy needn't
+// Your library as it moves between instances, one entry per project, save, note
+// or draft. A save carries what was already found, so a private copy needn't
 // read or describe it again. The hub ignores the description and describes
 // public items itself (see describing.ts).
 
 const text = (max: number) => z.string().trim().max(max);
+
+// A clock that runs ahead can't make its version win forever.
+const time = z.iso
+  .datetime()
+  .transform((iso) => new Date(Math.min(Date.parse(iso), Date.now())));
+
+// Notes grow when details are added to them, so allow more than a form does.
+const longText = text(20_000);
+const inProject = z.object({ name: text(500).min(1) }).nullish();
 
 export const itemSchema = z.object({
   url: text(2000),
@@ -30,32 +44,73 @@ export const itemSchema = z.object({
   type: z.enum(ITEM_TYPES).default("other"),
   title: text(200).default(""),
   summary: text(500).default(""),
-  imageUrl: text(2000).nullish(),
-  authors: z.array(text(200)).max(50).default([]),
+  // An odd detail from a page is left out, rather than refusing the save.
+  imageUrl: text(2000).nullish().catch(null),
+  authors: z.array(text(200)).max(50).default([]).catch([]),
   published: z
     .string()
     .regex(/^\d{4}(-\d{2}){0,2}$/)
-    .nullish(),
-  publisher: text(200).nullish(),
-  doi: text(200).nullish(),
+    .nullish()
+    .catch(null),
+  publisher: text(200).nullish().catch(null),
+  doi: text(200).nullish().catch(null),
   // The main topic, for instances that only know one category per item.
   category: text(100).default("other"),
   topics: z.array(text(100)).max(3).default([]),
-  tags: z.array(text(50)).max(10).default([]),
+  tags: z.array(text(50)).max(10).default([]).catch([]),
 });
 
 export const recordSchema = itemSchema.extend({
   save: z.object({
     status: z.enum(SAVE_STATUSES),
-    note: text(2000).nullish(),
-    tags: z.array(text(50)).max(10).default([]),
+    note: longText.nullish(),
+    tags: z.array(text(500)).max(10).default([]),
+    sourceUrl: text(2000).nullish(),
+    createdAt: time.optional(),
+    // When it last changed: an older version never replaces a newer one.
+    updatedAt: time.optional(),
   }),
-  project: z.object({ name: text(80).min(1) }).nullish(),
-  privateSummary: text(2000).nullish(),
+  project: inProject,
+  privateSummary: longText.nullish(),
 });
 
+const entrySchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("project"),
+    name: text(500).min(1),
+    description: longText.nullish(),
+    instructions: longText.nullish(),
+    archivedAt: time.nullish(),
+    createdAt: time,
+    updatedAt: time,
+  }),
+  recordSchema.extend({ kind: z.literal("save") }),
+  z.object({
+    kind: z.literal("note"),
+    id: z.uuid(),
+    title: text(300),
+    body: text(MAX_NOTE).min(1),
+    project: inProject,
+    createdAt: time,
+    updatedAt: time,
+  }),
+  z.object({
+    kind: z.literal("draft"),
+    id: z.uuid(),
+    link: text(2000).nullish(),
+    title: text(300).nullish(),
+    note: text(MAX_NOTE).nullish(),
+    createdAt: time,
+  }),
+]);
+
+// As sent, with dates as text; and as read.
+export type SentEntry = z.input<typeof entrySchema>;
+type Entry = z.infer<typeof entrySchema>;
+type EntryOf<K extends Entry["kind"]> = Extract<Entry, { kind: K }>;
+
 export type ItemRecord = z.infer<typeof itemSchema>;
-export type SaveRecord = z.infer<typeof recordSchema>;
+type SaveRecord = z.infer<typeof recordSchema>;
 export const MAX_RECORDS = 100;
 
 type Row = Awaited<ReturnType<typeof listSaves>>[number];
@@ -88,16 +143,88 @@ export function toRecord({
   save: s,
   project: p,
   summary,
-}: Row): SaveRecord {
+}: Row): z.input<typeof recordSchema> {
   return {
     ...toItemRecord(
       i,
       topics.map((t) => t.slug),
     ),
-    save: { status: s.status, note: s.note, tags: s.tags },
-    project: p ? { name: p.name } : null,
+    // A placeholder's title isn't a description: let the other side write one.
+    ...(!i.describedAt && { title: "" }),
+    save: {
+      status: s.status,
+      note: s.note,
+      tags: s.tags,
+      sourceUrl: s.sourceUrl,
+      createdAt: s.createdAt.toISOString(),
+      updatedAt: s.updatedAt.toISOString(),
+    },
+    project: p && { name: p.name },
     privateSummary: summary,
   };
+}
+
+/**
+ * Everything in your library and drafts as entries, projects first so what's in
+ * them finds them. changedAt also counts a new description of a saved item.
+ */
+export async function listEntries(
+  userId: string,
+): Promise<{ id: string; changedAt: number; entry: SentEntry }[]> {
+  const [projects, saves, notes, drafts] = await Promise.all([
+    db.select().from(project).where(eq(project.userId, userId)),
+    listSaves(userId),
+    listNotes(userId),
+    listDrafts(userId),
+  ]);
+  return [
+    ...projects.map((p) => ({
+      id: p.id,
+      changedAt: p.updatedAt.getTime(),
+      entry: {
+        kind: "project" as const,
+        name: p.name,
+        description: p.description,
+        instructions: p.instructions,
+        archivedAt: p.archivedAt?.toISOString(),
+        createdAt: p.createdAt.toISOString(),
+        updatedAt: p.updatedAt.toISOString(),
+      },
+    })),
+    ...saves.map((row) => ({
+      id: row.save.id,
+      changedAt: Math.max(
+        row.item.updatedAt.getTime(),
+        row.save.updatedAt.getTime(),
+      ),
+      entry: { kind: "save" as const, ...toRecord(row) },
+    })),
+    ...notes.map(({ note: n, project: p }) => ({
+      id: n.id,
+      changedAt: n.updatedAt.getTime(),
+      entry: {
+        kind: "note" as const,
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        project: p && { name: p.name },
+        createdAt: n.createdAt.toISOString(),
+        updatedAt: n.updatedAt.toISOString(),
+      },
+    })),
+    ...drafts.map((d) => ({
+      id: d.id,
+      changedAt: d.createdAt.getTime(),
+      entry: {
+        kind: "draft" as const,
+        id: d.id,
+        link: d.link,
+        title: d.title,
+        note: d.note,
+        createdAt: d.createdAt.toISOString(),
+      },
+    })),
+  ];
 }
 
 export async function projectFor(userId: string, name: string) {
@@ -114,7 +241,7 @@ export async function projectFor(userId: string, name: string) {
 /**
  * The id of the item for a record's URL. On the hub, or without a title, a
  * new item is a placeholder this instance describes itself (waiting: true).
- * Elsewhere it's created from the record. An item that's already known here
+ * Elsewhere it's created from the record. An item that's already described here
  * keeps its own description.
  */
 export async function itemFromRecord(
@@ -130,27 +257,33 @@ export async function itemFromRecord(
     record.topics.length ? record.topics : [record.category],
     cats,
   );
-  const [created] = await db
+  const details = {
+    type: record.type,
+    title: record.title,
+    summary: record.summary,
+    imageUrl: record.imageUrl?.startsWith("https://") ? record.imageUrl : null,
+    authors: record.authors,
+    published: record.published,
+    publisher: record.publisher,
+    doi: doiOf(record.doi ?? "") ?? doiOf(url),
+    categoryId: topics[0],
+    tags: parseTags(record.tags.join(",")).slice(0, 5),
+    describedAt: new Date(),
+  };
+  const [written] = await db
     .insert(item)
-    .values({
-      url,
-      domain: domainOf(url),
-      type: record.type,
-      title: record.title,
-      summary: record.summary,
-      imageUrl: record.imageUrl?.startsWith("https://")
-        ? record.imageUrl
-        : null,
-      authors: record.authors,
-      published: record.published,
-      publisher: record.publisher,
-      doi: doiOf(record.doi ?? "") ?? doiOf(url),
-      categoryId: topics[0],
-      tags: parseTags(record.tags.join(",")).slice(0, 5),
+    .values({ url, domain: domainOf(url), ...details })
+    .onConflictDoUpdate({
+      target: item.url,
+      set: details,
+      // Only a placeholder still waiting for its description.
+      setWhere: isNull(item.describedAt),
     })
-    .onConflictDoNothing({ target: item.url })
     .returning({ id: item.id });
-  if (created) await setItemTopics(created.id, topics);
+  if (written) {
+    await db.delete(itemTopic).where(eq(itemTopic.itemId, written.id));
+    await setItemTopics(written.id, topics);
+  }
   const [found] = await db
     .select({ id: item.id })
     .from(item)
@@ -159,14 +292,22 @@ export async function itemFromRecord(
   return { id: found.id, url, waiting: false };
 }
 
-/** Adds or updates a save from a record. */
-export async function importRecord(
+/**
+ * Adds or updates a save from a record, unless the one here is newer. Like the
+ * other imports below, it says whether anything changed.
+ */
+async function importRecord(
   userId: string,
   record: SaveRecord,
   cats: Categories,
+  syncedAt?: Date,
 ) {
   const found = await itemFromRecord(record, cats, userId);
+  const { createdAt, updatedAt, sourceUrl } = record.save;
   const fieldsToSet = {
+    updatedAt,
+    syncedAt,
+    sourceUrl,
     status: record.save.status,
     note: record.save.note || null,
     tags: parseTags(record.save.tags.join(",")),
@@ -176,12 +317,14 @@ export async function importRecord(
   };
   const [kept] = await db
     .insert(save)
-    .values({ userId, itemId: found.id, ...fieldsToSet })
+    .values({ userId, itemId: found.id, createdAt, ...fieldsToSet })
     .onConflictDoUpdate({
       target: [save.userId, save.itemId],
       set: fieldsToSet,
+      setWhere: updatedAt && lt(save.updatedAt, updatedAt),
     })
     .returning({ id: save.id });
+  if (!kept) return { ...found, changed: false };
 
   const summary = record.privateSummary?.trim();
   if (summary) {
@@ -202,32 +345,182 @@ export async function importRecord(
       });
     }
   }
-  return found;
+  return { ...found, changed: true };
 }
 
-/** Imports records one by one and reports how each went. */
-export async function importRecords(userId: string, input: unknown) {
-  const list = z.array(z.unknown()).max(MAX_RECORDS).safeParse(input);
-  if (!list.success)
-    throw new UserError(`Send up to ${MAX_RECORDS} saves at a time.`);
-  await use(userId, "sync", list.data.length);
+/**
+ * Adds or updates a project. The newer version wins, but a description or
+ * instructions are never replaced with nothing: a project made by syncing a
+ * save has only a name.
+ */
+async function importProject(
+  userId: string,
+  { kind: _, ...values }: EntryOf<"project">,
+  syncedAt?: Date,
+) {
+  const slug = slugify(values.name);
+  if (!slug) throw new UserError("Use letters or numbers in the name.");
+  const newer = sql`excluded.updated_at > ${project.updatedAt}`;
+  const rows = await db
+    .insert(project)
+    .values({ userId, slug, syncedAt, ...values })
+    .onConflictDoUpdate({
+      target: [project.userId, project.slug],
+      set: {
+        description: sql`case when ${newer} then coalesce(excluded.description, ${project.description}) else coalesce(${project.description}, excluded.description) end`,
+        instructions: sql`case when ${newer} then coalesce(excluded.instructions, ${project.instructions}) else coalesce(${project.instructions}, excluded.instructions) end`,
+        archivedAt: sql`case when ${newer} then excluded.archived_at else ${project.archivedAt} end`,
+        updatedAt: sql`greatest(${project.updatedAt}, excluded.updated_at)`,
+      },
+      setWhere: sql`${newer} or (${project.description} is null and excluded.description is not null) or (${project.instructions} is null and excluded.instructions is not null)`,
+    })
+    .returning({ id: project.id });
+  return rows.length > 0;
+}
+
+/** Adds or updates a note, unless the one here is newer. */
+async function importNote(
+  userId: string,
+  entry: EntryOf<"note">,
+  syncedAt?: Date,
+) {
+  const { id, createdAt } = entry;
+  const fieldsToSet = {
+    title: entry.title,
+    body: entry.body,
+    projectId: entry.project
+      ? await projectFor(userId, entry.project.name)
+      : null,
+    updatedAt: entry.updatedAt,
+    syncedAt,
+  };
+  const rows = await db
+    .insert(note)
+    .values({ id, userId, createdAt, ...fieldsToSet })
+    .onConflictDoUpdate({
+      target: note.id,
+      set: fieldsToSet,
+      setWhere: and(
+        eq(note.userId, userId),
+        lt(note.updatedAt, entry.updatedAt),
+      ),
+    })
+    .returning({ id: note.id });
+  // It was moved to the library there, so it's no longer a draft here.
+  await db.delete(draft).where(and(eq(draft.userId, userId), eq(draft.id, id)));
+  return rows.length > 0;
+}
+
+/** Adds a draft, unless it's in the library here already. */
+async function importDraft(
+  userId: string,
+  { id, link, title, note: text, createdAt }: EntryOf<"draft">,
+  syncedAt?: Date,
+) {
+  const url = link ? canonicalUrl(link) : null;
+  if (link ? !url : !text) throw new UserError("Not a link or a note.");
+  const [sorted] = url
+    ? await db
+        .select({ id: save.id })
+        .from(save)
+        .innerJoin(item, eq(save.itemId, item.id))
+        .where(
+          and(
+            eq(save.userId, userId),
+            or(eq(item.url, url), eq(save.sourceUrl, url)),
+          ),
+        )
+        .limit(1)
+    : await db.select({ id: note.id }).from(note).where(eq(note.id, id));
+  if (sorted) return false;
+  await checkRoom(userId, 1);
+
+  const values = { userId, link, url, title, note: text, createdAt, syncedAt };
+  if (!url) {
+    const added = await db
+      .insert(draft)
+      .values({ id, ...values })
+      .onConflictDoNothing()
+      .returning({ id: draft.id });
+    return added.length > 0;
+  }
+  const rows = await db
+    .insert(draft)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [draft.userId, draft.url],
+      set: {
+        title: sql`coalesce(${draft.title}, excluded.title)`,
+        note: sql`coalesce(${draft.note}, excluded.note)`,
+      },
+      setWhere: sql`(${draft.title} is null and excluded.title is not null) or (${draft.note} is null and excluded.note is not null)`,
+    })
+    .returning({ id: draft.id });
+  return rows.length > 0;
+}
+
+/** A link moved to the library there is no longer a draft here, once its note is in the save. */
+async function clearDraft(userId: string, url: string, record: SaveRecord) {
+  const source = record.save.sourceUrl && canonicalUrl(record.save.sourceUrl);
+  await db
+    .delete(draft)
+    .where(
+      and(
+        eq(draft.userId, userId),
+        inArray(draft.url, source ? [url, source] : [url]),
+        or(
+          isNull(draft.note),
+          sql`position(${draft.note} in ${record.save.note ?? ""}::text) > 0`,
+        ),
+      ),
+    );
+}
+
+type Result =
+  | { ok: true; changed: boolean; url?: string }
+  | { ok: false; error: string };
+
+/**
+ * Imports entries one by one and reports how each went. syncedAt: when they
+ * came from the hub, so they needn't be sent back.
+ */
+export async function importEntries(
+  userId: string,
+  entries: unknown[],
+  syncedAt?: Date,
+) {
+  await use(userId, "sync", entries.length);
 
   const cats = await approvedCategories();
-  const results = [];
+  const results: Result[] = [];
   let waiting = false;
-  for (const raw of list.data) {
-    const parsed = recordSchema.safeParse(raw);
+  for (const raw of entries) {
+    const parsed = entrySchema.safeParse(raw);
     if (!parsed.success) {
-      results.push({ ok: false as const, error: "Invalid save." });
+      results.push({ ok: false, error: "Something in it isn't valid." });
       continue;
     }
+    const entry = parsed.data;
     try {
-      const found = await importRecord(userId, parsed.data, cats);
-      waiting ||= found.waiting;
-      results.push({ ok: true as const, url: found.url });
+      let changed: boolean;
+      let url: string | undefined;
+      if (entry.kind === "project") {
+        changed = await importProject(userId, entry, syncedAt);
+      } else if (entry.kind === "note") {
+        changed = await importNote(userId, entry, syncedAt);
+      } else if (entry.kind === "draft") {
+        changed = await importDraft(userId, entry, syncedAt);
+      } else {
+        const found = await importRecord(userId, entry, cats, syncedAt);
+        await clearDraft(userId, found.url, entry);
+        waiting ||= found.waiting;
+        url = found.url;
+        changed = found.changed;
+      }
+      results.push({ ok: true, changed, url });
     } catch (error) {
       results.push({
-        ok: false as const,
+        ok: false,
         error:
           error instanceof UserError ? error.message : "Couldn't import it.",
       });
@@ -236,4 +529,12 @@ export async function importRecords(userId: string, input: unknown) {
   }
   if (waiting) describeLater();
   return results;
+}
+
+/** Up to MAX_RECORDS from a request, or an error that says so. */
+export function batchOf(input: unknown) {
+  const list = z.array(z.unknown()).max(MAX_RECORDS).safeParse(input);
+  if (!list.success)
+    throw new UserError(`Send up to ${MAX_RECORDS} at a time.`);
+  return list.data;
 }

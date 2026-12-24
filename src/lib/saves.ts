@@ -488,11 +488,7 @@ export async function describeAgain(userId: string, itemId: string) {
     extractor,
   });
   const summary = output.privateSummary.trim().slice(0, 2000);
-  if (summary) {
-    await db
-      .insert(extraction)
-      .values({ saveId, kind: "summary", content: summary, extractor });
-  }
+  if (summary) await addSummary(saveId, summary, extractor);
   return updated;
 }
 
@@ -522,12 +518,18 @@ export async function summariseSave(userId: string, saveId: string) {
     await instructionsFor(userId, found.save.projectId),
   );
   if (!content) throw new UserError("Couldn't summarise that. Try again.");
-  await db.insert(extraction).values({
-    saveId,
-    kind: "summary",
-    content,
-    extractor: extractorName("summarise"),
-  });
+  await addSummary(saveId, content, extractorName("summarise"));
+}
+
+/** Adds a private summary. It changes the save, so it's synced again. */
+async function addSummary(saveId: string, content: string, extractor: string) {
+  await db
+    .insert(extraction)
+    .values({ saveId, kind: "summary", content, extractor });
+  await db
+    .update(save)
+    .set({ updatedAt: new Date() })
+    .where(eq(save.id, saveId));
 }
 
 /** Saves a known item, e.g. a tool mentioned in a post you saved. */

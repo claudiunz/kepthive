@@ -99,6 +99,13 @@
       "when": 1798056368174,
       "tag": "0013_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798068558457,
+      "tag": "0014_sync_everything",
+      "breakpoints": true
     }
   ]
 }

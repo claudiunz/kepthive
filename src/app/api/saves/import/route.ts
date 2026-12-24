@@ -1,5 +1,5 @@
 import { getUser } from "@/lib/auth";
-import { importRecords } from "@/lib/transfer";
+import { batchOf, importEntries } from "@/lib/transfer";
 import { UserError } from "@/lib/utils";
 
 const unauthorized = () =>
@@ -13,8 +13,7 @@ export async function GET(request: Request) {
 }
 
 /**
- * Adds or updates saves synced from your own Kepthive instance, as they are: no page
- * is read and no AI runs. JSON body: `{ "saves": [record, …] }`, up to 100.
+ * Adds or updates saves, as they are: no page is read and no AI runs. JSON body: `{ "saves": [record, …] }`, up to 100.
  */
 export async function POST(request: Request) {
   const user = await getUser(request.headers);
@@ -22,7 +21,11 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json().catch(() => null);
-    const results = await importRecords(user.id, body?.saves);
+    const saves = batchOf(body?.saves).map((save) => ({
+      ...(save as object),
+      kind: "save",
+    }));
+    const results = await importEntries(user.id, saves);
     return Response.json({ results });
   } catch (error) {
     if (error instanceof UserError)
