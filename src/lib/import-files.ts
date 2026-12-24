@@ -60,6 +60,9 @@ const decode = (text: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** The text between the tags. It's split at every "<", so no tag can be left. */
+const textOf = (html: string) => decode(html.split(/<[^>]*>|</).join(""));
+
 const splitTags = (text: string | undefined, separator: RegExp = /[,|]/) =>
   [
     ...new Set(
@@ -109,7 +112,7 @@ function parseBookmarks(html: string): ImportedLink[] {
     } else if (tag === "</d" || tag === "</u") {
       folders.pop();
     } else if (m[1]) {
-      const name = decode(m[2].replace(/<[^>]+>/g, ""));
+      const name = textOf(m[2]);
       if (m[1] === "1") {
         section = /archive/i.test(name) ? "done" : "later";
       } else {
@@ -121,7 +124,7 @@ function parseBookmarks(html: string): ImportedLink[] {
       const path = folders.filter((f): f is string => !!f);
       last = {
         url,
-        title: decode(m[4].replace(/<[^>]+>/g, "")) || undefined,
+        title: textOf(m[4]) || undefined,
         tags: splitTags(
           [attribute(m[3], "tags"), ...path.slice(1)].filter(Boolean).join(","),
         ),
