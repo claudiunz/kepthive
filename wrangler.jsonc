@@ -31,6 +31,9 @@
   // Plain settings. Secrets (BETTER_AUTH_SECRET, the AI key) are set with
   // `wrangler secret put`, never here.
   "vars": {
+    // Who emails come from. They're off until the secrets for an email service
+    // are set too: see Passwords in the README.
+    "EMAIL_FROM": "noreply@kepthive.com",
     // AI_PROVIDER "none" runs without AI. This uses Cloudflare Workers AI's
     // free daily allowance: AI_BASE_URL and AI_API_KEY are secrets.
     "AI_PROVIDER": "openai-compatible",

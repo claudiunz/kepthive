@@ -8,12 +8,20 @@ import { db } from "@/db";
 import { user } from "@/db/schema";
 import { apiKeyIn, findApiKey } from "./api-keys";
 import { captchaSiteKey } from "./captcha";
+import { cancelLinks, LINK_SECONDS, sendResetLink } from "./password-reset";
 
 export type Role = "user" | "moderator" | "admin";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg" }),
-  emailAndPassword: { enabled: true },
+  emailAndPassword: {
+    enabled: true,
+    sendResetPassword: sendResetLink,
+    resetPasswordTokenExpiresIn: LINK_SECONDS,
+    onPasswordReset: cancelLinks,
+    // Whoever knew the old password is signed out too.
+    revokeSessionsOnPasswordReset: true,
+  },
   user: {
     additionalFields: {
       // Set by admins only, never from sign-up input.
@@ -25,8 +33,9 @@ export const auth = betterAuth({
   // username: public hive URLs, e.g. /hive/ana
   // bearer: lets the mobile app call the API with a session token. Share
   // shortcuts and scripts use API keys from settings instead (see getUser).
-  // captcha: Turnstile on the sign-up API, when its keys are set. The sign-up
-  // form checks it itself (see authenticate), as server calls skip this.
+  // captcha: Turnstile on the APIs to sign up and to ask for a password link,
+  // when its keys are set. Their forms check it themselves (see formCaptcha), as
+  // server calls skip this.
   // nextCookies must stay last so Server Actions can set cookies.
   plugins: [
     username(),
@@ -36,7 +45,7 @@ export const auth = betterAuth({
           captcha({
             provider: "cloudflare-turnstile",
             secretKey: process.env.TURNSTILE_SECRET_KEY ?? "",
-            endpoints: ["/sign-up/email"],
+            endpoints: ["/sign-up/email", "/request-password-reset"],
           }),
         ]
       : []),

@@ -23,6 +23,7 @@ import {
 } from "@/lib/instructions";
 import { deleteNote, updateNote } from "@/lib/notes";
 import { markAllRead } from "@/lib/notifications";
+import { canResetByEmail } from "@/lib/password-reset";
 import {
   createProject,
   deleteProject,
@@ -415,6 +416,15 @@ export async function markReadAction() {
   refresh();
 }
 
+/** Throws unless a form's captcha passed, when there is one. */
+async function formCaptcha(form: FormData) {
+  const from = await headers();
+  await checkCaptcha(
+    form.get("cf-turnstile-response"),
+    from.get("cf-connecting-ip") ?? from.get("x-forwarded-for"),
+  );
+}
+
 export async function authenticate(
   _: FormState,
   form: FormData,
@@ -425,11 +435,7 @@ export async function authenticate(
       const name = String(form.get("name"));
       const email = String(form.get("email"));
       const username = String(form.get("username"));
-      const from = await headers();
-      await checkCaptcha(
-        form.get("cf-turnstile-response"),
-        from.get("cf-connecting-ip") ?? from.get("x-forwarded-for"),
-      );
+      await formCaptcha(form);
       await auth.api.signUpEmail({ body: { name, email, password, username } });
     } else {
       // Sign in with an email or a username.
@@ -446,6 +452,47 @@ export async function authenticate(
     return state;
   }
   redirect(localPath(form.get("next")));
+}
+
+/** Emails a link to set a new password. */
+export async function requestResetAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  try {
+    if (!canResetByEmail())
+      throw new UserError("This Kepthive can't send emails.");
+    await formCaptcha(form);
+    const email = String(form.get("email")).trim();
+    await auth.api.requestPasswordReset({ body: { email } });
+  } catch (error) {
+    return failed(error, form);
+  }
+  // The same answer for every email, so it doesn't tell who has an account.
+  return {
+    message:
+      "If that email has an account here, a link is on its way. Not there in a few minutes? Check your spam folder.",
+  };
+}
+
+/** Sets a new password with the token from an emailed link. */
+export async function resetPasswordAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  try {
+    await auth.api.resetPassword({
+      body: {
+        token: String(form.get("token")),
+        newPassword: String(form.get("password")),
+      },
+    });
+  } catch (error) {
+    if (error instanceof APIError && error.body?.code === "INVALID_TOKEN")
+      return { error: "This link has expired or was already used." };
+    return failed(error);
+  }
+  redirect("/sign-in?reset=done");
 }
 
 export async function signOut() {
