@@ -208,6 +208,24 @@ password. `src/lib/email-change.ts` makes and checks the links for a new email.
 - **A new username moves the public page.** The old address stops working, and
   anyone can take the old name.
 
+## Guessing passwords
+
+`src/lib/guessing.ts` limits wrong passwords, as hooks inside Better Auth.
+
+- **Forms and API count together.** Better Auth's own limit only sees requests to
+  its API, and our forms call it directly. It also counts in memory, which
+  Workers don't share, so it stays only as a first barrier.
+- **Two limits**: 20 in 15 minutes from one network, which stops trying a few
+  passwords on many accounts, and 100 an hour for one account, which stops many
+  networks. They apply whatever `LIMITS` says.
+- **A try counts before the password is checked**, so many at once don't slip
+  through, and is taken back unless the password was wrong.
+- **The network is only as good as its header.** On Workers it's
+  `CF-Connecting-IP`, which Cloudflare sets. Elsewhere it's `X-Forwarded-For`,
+  which your proxy should overwrite. The account limit holds either way.
+- **Creating an API key needs the password too**, as a key outlives the session
+  that made it.
+
 ## Two-factor sign-in
 
 Better Auth's two-factor plugin makes and checks the codes, and

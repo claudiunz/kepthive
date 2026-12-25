@@ -14,7 +14,7 @@ export function ApiKeyForm() {
 
   return (
     <div className="space-y-3">
-      <form action={action} className="flex flex-wrap gap-2 sm:flex-nowrap">
+      <form action={action} className="flex flex-wrap gap-2">
         <input
           name="name"
           required
@@ -23,6 +23,15 @@ export function ApiKeyForm() {
           placeholder="Key name, e.g. iPhone shortcut"
           aria-label="Key name"
           className="input"
+        />
+        <input
+          name="password"
+          type="password"
+          required
+          placeholder="Your password"
+          aria-label="Your password"
+          autoComplete="current-password"
+          className="input grow basis-48"
         />
         <select
           name="access"

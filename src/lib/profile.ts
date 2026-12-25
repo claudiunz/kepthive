@@ -28,6 +28,16 @@ async function withPassword<T>(task: Promise<T>) {
   }
 }
 
+/** Throws unless it's the password of whoever is signed in. */
+export async function checkPassword(password: unknown) {
+  await withPassword(
+    auth.api.verifyPassword({
+      body: { password: String(password) },
+      headers: await headers(),
+    }),
+  );
+}
+
 /** Changes the name and username. Better Auth checks the username. */
 export async function changeDetails(name: unknown, username: unknown) {
   const newName = String(name ?? "").trim();
@@ -54,12 +64,7 @@ export async function changeEmail(
 ) {
   const { data: address } = newEmail.safeParse(email);
   if (!address) throw new UserError("That doesn't look like an email.");
-  await withPassword(
-    auth.api.verifyPassword({
-      body: { password: String(password) },
-      headers: await headers(),
-    }),
-  );
+  await checkPassword(password);
   if (address === user.email) throw new UserError("That's already your email.");
 
   if (!confirmsEmail()) {
