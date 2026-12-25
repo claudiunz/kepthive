@@ -15,7 +15,7 @@ first draft of the parser; I rewrote the tests." Write "None" if you didn't use 
 
 ## Checklist
 
-- [ ] `pnpm lint`, `pnpm typecheck` and `pnpm build` pass
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
 - [ ] I've read and tested every line, including any written by AI
 - [ ] Schema changed: migration generated, and it works with the code that's live now
 - [ ] Docs updated if behaviour or settings changed

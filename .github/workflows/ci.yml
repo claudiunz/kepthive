@@ -35,6 +35,10 @@ jobs:
       - name: Types
         run: pnpm typecheck
 
+      # They use an in-memory database, so there's none to start.
+      - name: Tests
+        run: pnpm test
+
       # Fails when src/db/schema.ts changed but the migration wasn't
       # generated and committed. Generating needs no database.
       - name: Migrations match the schema
