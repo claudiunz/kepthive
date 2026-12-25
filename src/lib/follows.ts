@@ -42,7 +42,7 @@ const where = (userId: string, type: FollowTarget, id: string) =>
     eq(follow.targetId, id),
   );
 
-/** Follows a hive, category or collection, or unfollows it. */
+/** Follows a person, topic or collection, or unfollows it. */
 export async function toggleFollow(userId: string, type: string, id: string) {
   if (!isTarget(type)) throw new UserError("Can't follow that.");
   if (type === "user" && id === userId) {
@@ -82,7 +82,8 @@ export async function followState(
   return { followers, following: following.length > 0 };
 }
 
-export async function getHive(username: string) {
+/** Someone's public page is at /hive/<username>. */
+export async function getPerson(username: string) {
   const [found] = await db
     .select({ id: user.id, name: user.name, username: user.username })
     .from(user)

@@ -1,9 +1,9 @@
-# Architecture: your library and the commons
+# Architecture: your library and the hive
 
 Kepthive has two sides with separate jobs. Keep them apart: a change to one
 should never make the other harder to use.
 
-|                   | Your library                                                                    | The commons                                                                               |
+|                   | Your library                                                                    | The hive                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | **For**           | Saving what you visit and research, finding it again, organising it per project | A shared map of what real people actually use and recommend, for anything on the internet |
 | **Where**         | Any instance: kepthive.app or self-hosted                                       | Only on kepthive.app                                                                      |
@@ -12,7 +12,7 @@ should never make the other harder to use.
 | **Grows through** | Integrations: save from any platform, import from other tools, export anywhere  | Sharing: picks, reviews, tips and guides                                                  |
 | **Visible to**    | Only you                                                                        | Everyone                                                                                  |
 
-**The commons is what makes the library more useful.** When you save
+**The hive is what makes the library more useful.** When you save
 something, Kepthive shows what the community kept alongside it: other tools for
 the same job, papers cited with it, places people paired with it. A project
 grows from the links you found to the ones people like you found too. That is
@@ -23,11 +23,11 @@ the internet, ranked by what real people kept.
 ### Only deliberate actions cross
 
 - **Sharing** a pick, review, tip or guide publishes it, with the topics you
-  suggest for the item. It's the main way things enter the commons.
+  suggest for the item. It's the main way things enter the hive.
 - **Syncing** copies your library and drafts between your instance and your own
   account on kepthive.app, when you press a button. They stay private there.
 - Nothing else crosses. Your notes, tags, projects and private summaries never
-  become public, and your library is never organised by the commons' topics.
+  become public, and your library is never organised by the hive's topics.
 
 ### What others kept
 
@@ -38,7 +38,7 @@ kepthive.app's item pages it shows by itself; on a self-hosted instance it's a
 button, because asking sends the links you're looking at to the hub (they're
 not stored). Anything in the list can be saved into the project in one click.
 
-### Topics belong to the commons
+### Topics belong to the hive
 
 An item's public topics (up to 3, e.g. _AI_ and _Design_ for an AI design tool)
 are set by the AI when the hub first sees it, and by the topics people suggest
@@ -52,13 +52,13 @@ Kepthive is one codebase that runs in two roles.
 - **Instance**: any Kepthive install. It has its own database, its own AI
   provider and its own URL. Your library, notes and private saves never leave
   it unless you sync them.
-- **Hub**: kepthive.app, the instance that hosts the commons (kepthive.com is the
+- **Hub**: kepthive.app, the instance that hosts the hive (kepthive.com is the
   project site: what Kepthive is, how to use it, and links to the code).
 
 ```
  your instance (your DB, your AI)            kepthive.app (hub)
  ┌──────────────────────────────┐            ┌──────────────────────┐
- │ your library                 │   share    │ the commons          │
+ │ your library                 │   share    │ the hive             │
  │ save → AI extraction         │ ─────────▶ │ picks · reviews      │
  │ projects · tags · notes      │   sync     │ topics · search      │
  │                              │ ◀───────── │ what others kept     │
@@ -101,7 +101,7 @@ instance is stored exactly like one made on kepthive.app.
 | `GET`    | `/api/saves/import`       | Check a key: who it belongs to                   |
 | `GET`    | `/api/items?q=`           | Search public items                              |
 | `POST`   | `/api/related`            | What people shared alongside some links (public) |
-| `GET`    | `/api/news/{category}`    | Public news for a category                       |
+| `GET`    | `/api/news/{category}`    | Public news for a topic                          |
 
 The instance keeps a copy of each share with its hub id, so you can see and
 delete it from your instance. Picks and reviews are one per user per item, so
@@ -228,8 +228,8 @@ Better Auth's two-factor plugin makes and checks the codes, and
 
 ## Design rules
 
-- **Library and commons stay separate.** Library code never depends on the
-  commons being there, and the commons never reads private data.
+- **Library and hive stay separate.** Library code never depends on the
+  hive being there, and the hive never reads private data.
 - **Same code everywhere.** The hub is not a fork or a separate service.
 - **Private by default.** Nothing leaves an instance unless the user shares
   or syncs it.

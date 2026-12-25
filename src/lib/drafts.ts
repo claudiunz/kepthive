@@ -167,7 +167,7 @@ export async function getDraft(userId: string, id: string) {
   return { ...found, danger: dangerIn(dangerous, found) };
 }
 
-export async function countDrafts(userId: string) {
+async function countDrafts(userId: string) {
   const [row] = await db
     .select({ waiting: count() })
     .from(draft)

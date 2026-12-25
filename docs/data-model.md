@@ -11,7 +11,7 @@ The model separates three things that are easy to mix up:
 2. **What you keep about it**, private to you: your `save` and notes.
 3. **What you share about it**, public: your `contributions`.
 
-On top of that, people can **follow** each other's hives and categories, and
+On top of that, people can **follow** each other and topics, and
 get a **feed** of what's new.
 
 Private and public data live in **different tables**, so a query for public
@@ -58,8 +58,8 @@ category (approved · pending suggestion)
 | `published`         | ISO date, possibly partial: `2024`, `2024-05`, `2024-05-12`                                                                                |
 | `publisher`         | Site, publisher or journal                                                                                                                 |
 | `doi`               | For papers, lowercase, e.g. `10.1234/abc`                                                                                                  |
-| `category`          | The main topic: a curated category slug, e.g. `tech/ai` (see below)                                                                        |
-| `topics`            | Up to 3 category slugs, the main one first, in `item_topic`                                                                                |
+| `category`          | The main topic: a curated topic slug, e.g. `tech/ai` (see below)                                                                           |
+| `topics`            | Up to 3 topic slugs, the main one first, in `item_topic`                                                                                   |
 | `tags`              | Free tags, lowercase, e.g. `{video-editing, free}`                                                                                         |
 | `language`          | e.g. `en`                                                                                                                                  |
 | `described_at`      | When this instance described it. Empty for a placeholder: a link shared or synced from another instance, still waiting for its description |
@@ -170,7 +170,7 @@ are sent to the AI provider only if you opt in.
 
 **Sources, most reliable first:**
 
-1. **Kepthive, no AI needed.** Items in the same subcategories and tags, things
+1. **Kepthive, no AI needed.** Items in the same subtopics and tags, things
    your saved posts mention, and "people who kept this also kept" from public
    picks. Cheap, and every link is real.
 2. **Academic APIs.** With the DOIs you saved, [OpenAlex][openalex],
@@ -230,7 +230,7 @@ and whenever the AI fails, the item is built from the page alone
 caption's first line when the page only gives a site name; its description;
 citation details; and a type from the site (GitHub repo, YouTube video,
 Facebook reel or post, arXiv paper…) or the page's `og:type`. You choose the
-category and tags; text without a link needs AI, unless it contains a link.
+topic and tags; text without a link needs AI, unless it contains a link.
 Your caption is kept as your save's note, and your tags as its tags, in both
 modes. Summaries and suggested instructions only appear with AI.
 
@@ -261,7 +261,7 @@ instructions from what you saved and kept or dropped. Saves without a summary
 | `status`             | `published`, `hidden` (by moderation)                         |
 | `hub_id`             | ID on kepthive.app when published from another instance       |
 
-A **pick** is "I kept this", shared to your public hive, with an optional
+A **pick** is "I kept this", shared on your public page, with an optional
 one-line note. It's what your followers see. Saving something never makes it
 public by itself: you choose to share a pick, a review, a tip or a guide.
 
@@ -285,9 +285,12 @@ Items keep an order and an optional note per entry.
   `src/lib/library.ts`); `pgvector` embeddings later for searching by meaning,
   "similar items" and the AI guide.
 
-## Categories
+## Topics
 
-Two levels: about 15 broad categories, each with a handful of subcategories.
+Topics are called `category` in the database and the API: they had that name
+first, and other apps rely on it.
+
+Two levels: about 15 broad topics, each with a handful of subtopics.
 Small enough to browse, broad enough for most things. **Type** (tool, video,
 recipe…) and **tags** are separate filters, so the tree stays small.
 
@@ -314,24 +317,24 @@ finds the item straight away.
 | -------------------------------------- | --------------------------------------------- |
 | `slug`                                 | e.g. `tech/ai`. A renamed slug keeps an alias |
 | `name`                                 | Display name, can be renamed                  |
-| `parent_id`                            | Empty for top-level categories                |
+| `parent_id`                            | Empty for top-level topics                    |
 | `status`                               | `approved`, `pending`, `rejected`             |
 | `suggested_by`                         | User who suggested it                         |
 | `reviewed_by`, `reviewed_at`, `reason` | Admin decision, with a short reason           |
 
 The starting list below is seeded by a migration.
 
-**Suggesting a category.** Anyone can suggest a new category or subcategory,
+**Suggesting a topic.** Anyone can suggest a new topic or subtopic,
 with a short description and a few example links. It's `pending` and only
 visible to the suggester and admins. Meanwhile, their items use the closest
-approved category. When an admin approves it, it becomes public and the
+approved topic. When an admin approves it, it becomes public and the
 example items move into it. Admins can also merge, rename or retire
-categories; retired ones point to a replacement.
+topics; retired ones point to a replacement.
 
-**Roles.** `user.role` is `user`, `moderator` (reviews reports and category
+**Roles.** `user.role` is `user`, `moderator` (reviews reports and topic
 suggestions) or `admin` (everything, including roles).
 
-| Category               | Subcategories                                         |
+| Topic                  | Subtopics                                             |
 | ---------------------- | ----------------------------------------------------- |
 | Tech & AI              | AI tools, software, development, gadgets, security    |
 | Work & productivity    | productivity, career, remote work, templates          |
@@ -351,7 +354,7 @@ suggestions) or `admin` (everything, including roles).
 
 Slugs look like `tech/ai`, `food/recipes`. An item has up to 3 topics, so an AI
 design tool shows in both `tech/ai` and `creative/design`; what it is (a tool, a
-skill, an article) is its type. Topics belong to the commons: the AI picks them
+skill, an article) is its type. Topics belong to the hive: the AI picks them
 when an item is first saved, and people suggest topics when they share it
 (`contribution.topics`). A suggestion fills in an item that only has "other";
 otherwise it's a vote. Your own library is organised by projects and tags.
@@ -360,34 +363,34 @@ otherwise it's a vote. Your own library is organised by projects and tags.
 
 ### `follow`
 
-| Field         | Notes                                         |
-| ------------- | --------------------------------------------- |
-| `user_id`     | The follower                                  |
-| `target_type` | `user` (their hive), `category`, `collection` |
-| `target_id`   |                                               |
-| `notify`      | `instant`, `daily` or `off`. Default `daily`  |
+| Field         | Notes                                        |
+| ------------- | -------------------------------------------- |
+| `user_id`     | The follower                                 |
+| `target_type` | `user`, `category` (a topic), `collection`   |
+| `target_id`   |                                              |
+| `notify`      | `instant`, `daily` or `off`. Default `daily` |
 
-- **Follow a hive**: see everything that person shares publicly (picks,
+- **Follow a person**: see everything that person shares publicly (picks,
   reviews, tips, guides). Useful for experts in an area.
-- **Follow a category**: a news feed for that category or subcategory, e.g.
+- **Follow a topic**: a news feed for that topic or subtopic, e.g.
   everything new in `tech/ai`, without having to search again.
 - **Follow a collection**: get new items added to someone's public collection.
 
 ### Feeds
 
-| Feed              | What it shows                                                                                             |
-| ----------------- | --------------------------------------------------------------------------------------------------------- |
-| **Following**     | New public contributions from hives, categories and collections you follow, newest first                  |
-| **Category news** | Public, per category and subcategory: newest and most-kept items, ranked by picks and "this helped" votes |
-| **Daily digest**  | One email or push a day with what's new in your Following feed                                            |
+| Feed             | What it shows                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| **Following**    | New public contributions from people, topics and collections you follow, newest first               |
+| **Topic news**   | Public, per topic and subtopic: newest and most-kept items, ranked by picks and "this helped" votes |
+| **Daily digest** | One email or push a day with what's new in your Following feed                                      |
 
 Feeds are queries over `contribution` and `item`, not a separate table, so
 there's nothing to keep in sync. If that gets slow, add a cached feed table
 later.
 
-**Featured hives.** Moderators can run official hives per category (for example
-"Kepthive Tech"), hand-picked or filled from trusted RSS sources, so every
-category has a useful news feed from day one.
+**Featured accounts.** Moderators can run official accounts per topic (for
+example "Kepthive Tech"), hand-picked or filled from trusted RSS sources, so every
+topic has a useful news feed from day one.
 
 ### `notification`
 
@@ -401,8 +404,8 @@ from the feed when they're sent.
 
 - Only what you share publicly appears in feeds. Private saves and notes never
   do.
-- You can **mute** a hive (stop seeing it) or **block** a user (they can't
-  follow you or see your hive). Follower counts are public; follower lists
+- You can **mute** someone (stop seeing them) or **block** a user (they can't
+  follow you or see your public page). Follower counts are public; follower lists
   are visible only to you.
 - Across instances: you follow people on kepthive.app. A self-hosted instance
   shows your hub feed through your hub key.

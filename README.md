@@ -6,7 +6,7 @@ Kepthive is two things that help each other:
 
 - **Your library**: save anything you find, from posts, reels, pages, papers
   and tools, and organise it your way, per project. Private by default.
-- **The commons** at [kepthive.app](https://kepthive.app): what real people
+- **The hive** at [kepthive.app](https://kepthive.app): what real people
   kept, picked and reviewed, for anything on the internet, not just one kind of
   thing. When you save something, it shows what others kept alongside it, so
   your projects grow from the community's finds too.
@@ -27,7 +27,7 @@ Kepthive is two things that help each other:
   OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway). Use one
   model for everything, or a different one per task (see `.env.example`).
 - **Self-hostable**: run it with your own database, AI provider and URL.
-- **Connected**: share to the commons on [kepthive.app](https://kepthive.app)
+- **Connected**: share to the hive on [kepthive.app](https://kepthive.app)
   and see what others kept, from your own instance too.
   See [docs/architecture.md](docs/architecture.md).
 
@@ -207,7 +207,7 @@ Drafts as a note.
 | `GET`  | `/api/items?q=`         | Search items people shared publicly                                                                                                        |
 | `POST` | `/api/related`          | What people shared alongside some links: `{ urls: [...] }`                                                                                 |
 | `GET`  | `/api/feed`             | Your Following feed                                                                                                                        |
-| `GET`  | `/api/news/{category}`  | Public news for a category, e.g. `/api/news/tech/ai`                                                                                       |
+| `GET`  | `/api/news/{category}`  | Public news for a topic, e.g. `/api/news/tech/ai`                                                                                          |
 | `*`    | `/api/auth/*`           | Sign up, sign in, sign out ([Better Auth][better-auth])                                                                                    |
 
 ### MCP server
@@ -323,7 +323,7 @@ docker compose exec db psql -U kepthive -c "with gone as (delete from two_factor
 
 ### Admins
 
-Admins and moderators review reported links and category suggestions at
+Admins and moderators review reported links and topic suggestions at
 `/admin`. Links that are only in someone's private library never show there. To
 make someone an admin:
 
@@ -362,9 +362,9 @@ pnpm db:migrate
 
 - Save anything, not just tools ([data model](docs/data-model.md))
 - Projects: keep research separate from your general library
-- Follow hives and categories, with a Following feed and category news
+- Follow people and topics, with a Following feed and topic news
 - Daily digest and notifications
-- Suggest categories, approved by admins
+- Suggest topics, approved by admins
 - Publish to and search the kepthive.app hub from any instance (hub keys)
 - Export a project's references (BibTeX, RIS, CSL-JSON)
 - Find more for a project: AI suggestions from Kepthive, academic APIs and the web, based on what you saved

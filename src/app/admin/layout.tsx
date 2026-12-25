@@ -10,7 +10,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     <>
       <nav className="mb-6 flex gap-6 border-b border-rule">
         <NavLink href="/admin/reports">Reported links</NavLink>
-        <NavLink href="/admin/categories">Categories</NavLink>
+        <NavLink href="/admin/topics">Topics</NavLink>
       </nav>
       {children}
     </>

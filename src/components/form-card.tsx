@@ -1,5 +1,5 @@
 /** The card that the sign-in and password forms are set on. */
-export function LibraryCard({
+export function FormCard({
   title,
   children,
   ...form
@@ -14,7 +14,7 @@ export function LibraryCard({
         className="absolute -top-3 left-1/2 size-6 -translate-x-1/2 rounded-full border-[1.5px] border-ink bg-paper"
       />
       <div className="flex items-center justify-between border-b-[1.5px] border-ink bg-honey px-5 py-3.5 font-mono text-xs font-medium uppercase tracking-[0.08em] text-[#17140f]">
-        <span>Library card</span>
+        <span>Your account</span>
         <span>Nº ———</span>
       </div>
       <div className="space-y-3 p-5 pt-6">

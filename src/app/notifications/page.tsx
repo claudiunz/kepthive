@@ -22,17 +22,16 @@ function Message({ notification: n, actor, item, category }: Row) {
         </>
       );
     case "new_follower":
-      return <>{who} followed your hive</>;
+      return <>{who} followed you</>;
     case "category_approved":
       return (
         <>
-          Your category{" "}
-          <Link href={`/c/${category?.slug}`}>{category?.name}</Link> was
-          approved
+          Your topic <Link href={`/c/${category?.slug}`}>{category?.name}</Link>{" "}
+          was approved
         </>
       );
     case "category_rejected":
-      return <>Your category {category?.name} wasn't approved</>;
+      return <>Your topic {category?.name} wasn't approved</>;
   }
 }
 

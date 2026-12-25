@@ -7,7 +7,7 @@ import { notDangerous } from "./sites";
 import { hubUrl } from "./sync";
 import { canonicalUrl } from "./urls";
 
-// The commons: what people shared alongside the things you have. It only uses
+// The hive: what people shared alongside the things you have. It only uses
 // public shares, never anyone's private saves.
 
 const published = eq(contribution.status, "published");
@@ -131,7 +131,7 @@ export async function relatedToUrls(urls: string[]) {
 }
 
 /**
- * What people kept alongside these links, from the commons: here on the hub,
+ * What people kept alongside these links, from the hive: here on the hub,
  * or asked from the hub by a self-hosted instance. The links are sent, not
  * stored.
  */

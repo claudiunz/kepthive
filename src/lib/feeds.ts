@@ -59,10 +59,10 @@ export const latestFeed = () => contributions();
 export const categoryFeed = (categoryId: string) =>
   contributions(inCategory(categoryId));
 
-export const hiveFeed = (userId: string) =>
+export const personFeed = (userId: string) =>
   contributions(eq(contribution.userId, userId));
 
-/** New public contributions from the hives, categories and collections you follow. */
+/** New public contributions from the people, topics and collections you follow. */
 export function followingFeed(userId: string) {
   const followed = (type: string) =>
     sql`(select target_id from follow where user_id = ${userId} and target_type = ${type})`;

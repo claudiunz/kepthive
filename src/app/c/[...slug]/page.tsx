@@ -17,9 +17,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return found ? { title: found.name } : {};
 }
 
-async function CategoryNews({ params }: Pick<Props, "params">) {
+async function TopicNews({ params }: Pick<Props, "params">) {
   const slug = await slugOf(params);
-  // Renamed categories keep their old links working.
+  // Renamed topics keep their old links working.
   if (currentSlug(slug) !== slug) permanentRedirect(`/c/${currentSlug(slug)}`);
   const found = await getCategory(slug);
   if (!found) notFound();
@@ -34,7 +34,7 @@ async function CategoryNews({ params }: Pick<Props, "params">) {
     <>
       <header className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b-[1.5px] border-ink pb-6">
         <div>
-          <p className="label text-stamp">Drawer</p>
+          <p className="label text-stamp">Topic</p>
           <h1 className="mt-3 text-5xl tracking-[-0.03em]">{found.name}</h1>
         </div>
         <FollowButton type="category" id={found.id} viewerId={user?.id} />
@@ -55,15 +55,15 @@ async function CategoryNews({ params }: Pick<Props, "params">) {
       )}
 
       <h2 className="label mb-3">New</h2>
-      <Feed entries={feed} empty="Nothing shared in this category yet." />
+      <Feed entries={feed} empty="Nothing shared on this topic yet." />
     </>
   );
 }
 
-export default function CategoryPage({ params }: Props) {
+export default function TopicPage({ params }: Props) {
   return (
     <Suspense fallback={<p className="muted">Loading…</p>}>
-      <CategoryNews params={params} />
+      <TopicNews params={params} />
     </Suspense>
   );
 }

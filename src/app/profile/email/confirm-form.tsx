@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { LibraryCard } from "@/components/library-card";
+import { FormCard } from "@/components/form-card";
 import { SubmitButton } from "@/components/submit-button";
 import { confirmEmailAction, type FormState } from "../../actions";
 
@@ -20,7 +20,7 @@ export function ConfirmForm({
   const [state, action] = useActionState(confirmEmailAction, {} as FormState);
 
   return (
-    <LibraryCard title="Confirm your new email" action={action}>
+    <FormCard title="Confirm your new email" action={action}>
       {state.message ? (
         <p role="status" className="text-sm">
           {state.message}
@@ -48,6 +48,6 @@ export function ConfirmForm({
       >
         Go to your profile
       </Link>
-    </LibraryCard>
+    </FormCard>
   );
 }

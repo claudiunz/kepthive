@@ -13,9 +13,9 @@ import { checkLater, hostsOf } from "@/lib/sites";
 import { getSyncTarget, hubUrl } from "@/lib/sync";
 import { archiveProjectAction, deleteProjectAction } from "../actions";
 import { NoteCard } from "./note-card";
+import { ProjectNav } from "./project-nav";
 import { SaveCard } from "./save-card";
 import { SaveForm } from "./save-form";
-import { Shelves } from "./shelves";
 
 export const metadata: Metadata = { title: "Library" };
 
@@ -51,7 +51,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
 
   return (
     <div className="wide grid gap-8 lg:grid-cols-[13rem_1fr]">
-      <Shelves
+      <ProjectNav
         projects={projects}
         current={current?.id ?? (showAll ? "all" : "general")}
       />
@@ -60,7 +60,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
         <header className="mb-6 flex flex-wrap items-end justify-between gap-2 border-b-[1.5px] border-ink pb-5">
           <div>
             <p className="label text-stamp">
-              {current ? "Project" : "Library"} · {kept.length} kept
+              {current ? "Project" : "Library"} · {kept.length} saved
             </p>
             <h1 className="mt-2 text-5xl tracking-[-0.03em]">
               {title}
@@ -149,7 +149,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
 
         {kept.length === 0 ? (
           <div className="mt-10 border-[1.5px] border-dashed border-ink-3 p-10 text-center">
-            <p className="font-serif text-2xl">Nothing kept here yet</p>
+            <p className="font-serif text-2xl">Nothing saved here yet</p>
             <p className="muted mt-1">
               Paste a link above: a post, an article, a paper, a repo or a
               video.

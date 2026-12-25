@@ -34,7 +34,7 @@ export const auth = betterAuth({
       instructions: { type: "string", required: false, input: false },
     },
   },
-  // username: public hive URLs, e.g. /hive/ana
+  // username: public page URLs, e.g. /hive/ana
   // twoFactor: codes from an authenticator app, for accounts that turn it on in
   // settings (see two-factor.ts). Before bearer, so a password alone never gets
   // a token.

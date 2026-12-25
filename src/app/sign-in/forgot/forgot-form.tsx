@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { LibraryCard } from "@/components/library-card";
+import { FormCard } from "@/components/form-card";
 import { SubmitButton } from "@/components/submit-button";
 import { TurnstileWidget } from "@/components/turnstile";
 import { type FormState, requestResetAction } from "../../actions";
@@ -21,7 +21,7 @@ export function ForgotForm({
   const [state, action] = useActionState(requestResetAction, {} as FormState);
 
   return (
-    <LibraryCard title="Forgot your password?" action={action}>
+    <FormCard title="Forgot your password?" action={action}>
       {!canEmail ? (
         <p className="text-sm">
           This Kepthive can't send emails. Ask the person who runs it for a link
@@ -65,6 +65,6 @@ export function ForgotForm({
       >
         Back to sign in
       </Link>
-    </LibraryCard>
+    </FormCard>
   );
 }

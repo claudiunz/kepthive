@@ -7,6 +7,7 @@ import type { KeyAccess } from "@/db/schema";
 import { aiEnabled } from "@/lib/ai";
 import { listApiKeys } from "@/lib/api-keys";
 import { getUser } from "@/lib/auth";
+import { isLocal } from "@/lib/hub";
 import { getSyncTarget, hubUrl, unsent } from "@/lib/sync";
 import { codesLeft } from "@/lib/two-factor";
 import {
@@ -41,12 +42,6 @@ const ACCESS_LABELS: Record<KeyAccess, string> = {
   read: " · can save and read, without your notes",
   read_notes: " · can save and read, with your notes",
 };
-
-/** Whether this copy runs on your own computer, where nothing online can reach it. */
-const isLocal = () =>
-  /^https?:\/\/(localhost|127\.|\[::1\])/.test(
-    process.env.BETTER_AUTH_URL ?? "",
-  );
 
 /** A card for connecting other apps. On your own computer it starts folded. */
 function Connections({
@@ -219,8 +214,8 @@ function Ai({ instructions }: { instructions: string | null }) {
         <h2 className="font-medium">AI</h2>
         <p className="muted">
           AI is off on this instance, so saves are built from the page itself
-          and you choose the category and tags. To turn it on, set AI_PROVIDER
-          and AI_MODEL (see the README).
+          and you choose the topic and tags. To turn it on, set AI_PROVIDER and
+          AI_MODEL (see the README).
         </p>
       </section>
     );

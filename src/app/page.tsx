@@ -4,7 +4,7 @@ import { Feed } from "@/components/feed";
 import { Thumb } from "@/components/thumb";
 import { getUser } from "@/lib/auth";
 import { followingFeed, latestFeed, searchItems } from "@/lib/feeds";
-import { hubUrl } from "@/lib/sync";
+import { hubUrl, isLocal } from "@/lib/hub";
 
 async function Results({ query }: { query: string }) {
   const items = await searchItems(query);
@@ -36,31 +36,32 @@ async function Results({ query }: { query: string }) {
   );
 }
 
-/** On a self-hosted instance, the community is on the hub. */
+/** On your own copy: your library is here, and the hive is on the hub. */
 function HubPanel({ hub }: { hub: string }) {
   const host = new URL(hub).host;
+  const local = isLocal();
   return (
     <div className="border-[1.5px] border-ink bg-card shadow-[6px_6px_0_var(--kh-ink)]">
       <div className="flex items-center justify-between border-b-[1.5px] border-ink bg-honey px-5 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[#17140f]">
-        <span>Self-hosted instance</span>
-        <span>Connected to {host}</span>
+        <span>{local ? "On this computer" : "Self-hosted"}</span>
+        <span>The hive: {host}</span>
       </div>
       <div className="space-y-4 p-6">
         <p className="font-serif text-3xl leading-tight">
-          This is your own Kepthive. The commons lives at {host}.
+          This is your {local ? "local" : "own"} library. The hive is at {host}.
         </p>
         <p className="text-ink-2">
-          Your library stays here. What you share publicly, and what others
-          keep, review and recommend, is at {host}. Connect your account there
-          in Settings to sync your saves and share.
+          What you save here is private. The hive is where people share what
+          they kept, and why. To share there or sync your library, connect your{" "}
+          {host} account in Settings.
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
-          <a href={hub} className="button">
-            Open {host} ↗
-          </a>
-          <Link href="/library" className="button-outline">
+          <Link href="/library" className="button">
             Your library
           </Link>
+          <a href={hub} className="button-outline">
+            Open the hive ↗
+          </a>
           <Link href="/settings" className="button-outline">
             Connect
           </Link>
@@ -127,7 +128,7 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
             }
             empty={
               following
-                ? "Nothing yet. Follow people and categories to fill your feed."
+                ? "Nothing yet. Follow people and topics to fill your feed."
                 : "Nothing shared yet."
             }
           />
@@ -155,7 +156,7 @@ const PRINCIPLES = [
   },
 ];
 
-/** Three specimen cards, fanned out like they were just pulled from a drawer. */
+/** Three specimen cards, fanned out like they were just pulled from a file. */
 function Specimens() {
   const tilt = [
     "rotate-[3deg] translate-x-14",
@@ -197,7 +198,7 @@ export default function Page({ searchParams }: PageProps<"/">) {
         <div>
           <p className="label flex items-center gap-4">
             <span className="h-[1.5px] w-10 bg-ink" />
-            The commons of things worth keeping
+            The hive: what people kept and shared
           </p>
           <h1 className="mt-6 text-6xl leading-[0.92] tracking-[-0.035em] sm:text-8xl">
             What people
@@ -208,7 +209,7 @@ export default function Page({ searchParams }: PageProps<"/">) {
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink-2">
             Not what was liked, or saved and forgotten. What people tried, kept
             or dropped, and why. Save posts, pages and tools from anywhere, and
-            follow people and drawers to see what they keep.
+            follow people and topics to see what others keep.
           </p>
         </div>
         <Specimens />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { LibraryCard } from "@/components/library-card";
+import { FormCard } from "@/components/form-card";
 import { SubmitButton } from "@/components/submit-button";
 import { type FormState, signInCodeAction } from "../../actions";
 
@@ -10,7 +10,7 @@ function Fields({ backup, next }: { backup: boolean; next?: string }) {
   const [state, action] = useActionState(signInCodeAction, {} as FormState);
 
   return (
-    <LibraryCard title="Enter your code" action={action}>
+    <FormCard title="Enter your code" action={action}>
       <p className="text-sm">
         {backup
           ? "Type one of the backup codes you kept when you turned this on. Each works once."
@@ -37,7 +37,7 @@ function Fields({ backup, next }: { backup: boolean; next?: string }) {
       <SubmitButton pending="Checking…" className="button w-full py-3">
         Sign in
       </SubmitButton>
-    </LibraryCard>
+    </FormCard>
   );
 }
 
