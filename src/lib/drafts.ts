@@ -1,10 +1,18 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { draft, note, save } from "@/db/schema";
+import { draft, item, note, save } from "@/db/schema";
+import { itemForLink } from "./describing";
 import { type NoteInput, parseNote, titleOf } from "./notes";
-import { createSave } from "./saves";
-import { canonicalUrl } from "./urls";
+import { createSave, linkIn, type SaveInput, saveItem } from "./saves";
+import {
+  checkSites,
+  DangerousSite,
+  dangerIn,
+  dangerousAmong,
+  hostsOf,
+} from "./sites";
+import { canonicalUrl, domainOf } from "./urls";
 import { fields, UserError } from "./utils";
 
 // How many links and notes can wait at once, so an account can't fill the database.
@@ -53,15 +61,15 @@ export async function checkRoom(userId: string, adding: number) {
 
 /**
  * Drops links in Drafts, or a note when there's text and no link. Nothing is
- * fetched or described. A title and note, e.g. from the bookmarklet, are kept
- * when there's a single link.
+ * opened or described: only the sites' names are checked. A title and note,
+ * e.g. from the bookmarklet, are kept when there's a single link.
  */
 export async function addDrafts(userId: string, form: FormData) {
   const parsed = schema.safeParse(fields(form));
   if (!parsed.success) throw new UserError("That's too much at once.");
   if (!parsed.data.url && parsed.data.text) {
     await saveNote(userId, parseNote(form), null);
-    return { added: 1, known: 0 };
+    return { added: 1, known: 0, dangerous: [] };
   }
   const links = linksIn(parsed.data.url ?? "");
   if (!links.size) throw new UserError("Add a link or a note.");
@@ -87,13 +95,15 @@ export async function addDrafts(userId: string, form: FormData) {
     // Postgres sets xmax on rows it updated, not on new ones.
     .returning({ isNew: sql<boolean>`xmax = 0` });
   const added = rows.filter((r) => r.isNew).length;
-  return { added, known: rows.length - added };
+  const dangerous = await checkSites([...links.keys()].map(domainOf));
+  return { added, known: rows.length - added, dangerous: [...dangerous] };
 }
 
 /**
  * Saves one link with what it's about, e.g. from an AI assistant that can see
  * posts Kepthive can't. It goes through Drafts, so if filing it in the
  * project fails, or there's no project, it waits there with its details.
+ * danger: the site, when that's why it's waiting.
  */
 export async function saveLink(
   userId: string,
@@ -106,17 +116,17 @@ export async function saveLink(
   form.set("text", about);
   const [found, ...more] = linksIn(url).keys();
   if (!found || more.length) throw new UserError("Send one web link.");
-  await addDrafts(userId, form);
-  if (!projectId) return null;
+  const { dangerous } = await addDrafts(userId, form);
+  if (!projectId) return { saved: null, danger: dangerous[0] ?? null };
 
   const [waiting] = await db
     .select({ id: draft.id })
     .from(draft)
     .where(and(eq(draft.userId, userId), eq(draft.url, found)));
   try {
-    return (
-      (waiting && (await moveToLibrary(userId, waiting.id, projectId))) ?? null
-    );
+    const saved =
+      waiting && (await moveToLibrary(userId, waiting.id, projectId));
+    return { saved: saved ?? null, danger: null };
   } catch (error) {
     if (!(error instanceof UserError)) throw error;
     throw new UserError(`${error.message} The link is waiting in Drafts.`);
@@ -139,18 +149,22 @@ export async function saveNote(
   await db.insert(draft).values({ userId, title, note: text });
 }
 
-/** Your waiting links and notes, newest first. */
-export function listDrafts(userId: string) {
-  return db
+/** Your waiting links and notes, newest first, with the danger in them, if any. */
+export async function listDrafts(userId: string) {
+  const drafts = await db
     .select()
     .from(draft)
     .where(eq(draft.userId, userId))
     .orderBy(desc(draft.createdAt), desc(draft.id));
+  const dangerous = await dangerousAmong(drafts.flatMap(hostsOf));
+  return drafts.map((d) => ({ ...d, danger: dangerIn(dangerous, d) }));
 }
 
 export async function getDraft(userId: string, id: string) {
   const [found] = await db.select().from(draft).where(own(userId, id));
-  return found ?? null;
+  if (!found) return null;
+  const dangerous = await dangerousAmong(hostsOf(found));
+  return { ...found, danger: dangerIn(dangerous, found) };
 }
 
 export async function countDrafts(userId: string) {
@@ -161,25 +175,78 @@ export async function countDrafts(userId: string) {
   return row.waiting;
 }
 
+/** Keeps a dangerous link in Drafts, unopened, until you decide about it. */
+async function holdDangerous(
+  userId: string,
+  link: string,
+  note: string | undefined,
+  host: string,
+) {
+  const url = canonicalUrl(link);
+  if (!url) return;
+  const leadsTo = host === domainOf(url) ? null : host;
+  const [waiting] = await db
+    .update(draft)
+    .set({ leadsTo })
+    .where(and(eq(draft.userId, userId), eq(draft.url, url)))
+    .returning({ id: draft.id });
+  if (waiting) return;
+  await checkRoom(userId, 1);
+  await db
+    .insert(draft)
+    .values({ userId, link, url, leadsTo, note: note?.slice(0, 2000) || null })
+    .onConflictDoNothing();
+}
+
+/**
+ * Saves to the library, except a dangerous link: that waits in Drafts, and the
+ * error says so.
+ */
+export async function saveOrDraft(
+  userId: string,
+  input: SaveInput,
+  projectId: string | null,
+) {
+  try {
+    return await createSave(userId, input, projectId);
+  } catch (error) {
+    const link = linkIn(input);
+    // Without a link of yours, it's one the AI found: there's nothing to hold.
+    if (!(error instanceof DangerousSite) || !link) throw error;
+    await holdDangerous(userId, link, input.text, error.host);
+    error.message +=
+      " It's in Drafts, where you can delete it or move it to your library anyway.";
+    throw error;
+  }
+}
+
 /**
  * Turns a draft into a normal save, in a project or the general library.
  * If saving fails, the link stays in Drafts. Returns the saved item, or
- * nothing for a note, which is kept as it is.
+ * nothing for a note, which is kept as it is. unopened: move a dangerous link
+ * anyway, without reading or describing it.
  */
 export async function moveToLibrary(
   userId: string,
   id: string,
   projectId: string | null,
+  unopened = false,
 ) {
   const found = await getDraft(userId, id);
   // Sorted already, e.g. in another tab.
   if (!found) return;
   if (!found.link) return keepNote(userId, id, projectId);
-  const saved = await createSave(
-    userId,
-    { url: found.link, text: found.note ?? undefined },
-    projectId,
-  );
+  const { link, leadsTo } = found;
+  const text = found.note ?? undefined;
+  const saved = unopened
+    ? await keepUnopened(userId, link, leadsTo, projectId)
+    : await createSave(userId, { url: link, text }, projectId).catch(
+        async (error) => {
+          if (error instanceof DangerousSite)
+            await holdDangerous(userId, link, text, error.host);
+          throw error;
+        },
+      );
   // If it was in your library already, that save doesn't have this note yet.
   if (found.note) {
     await db
@@ -197,6 +264,23 @@ export async function moveToLibrary(
   }
   await dismissDraft(userId, id);
   return saved;
+}
+
+/**
+ * Saves a link as it is. Its item is a placeholder, described if the site turns
+ * out to be fine after all.
+ */
+async function keepUnopened(
+  userId: string,
+  link: string,
+  leadsTo: string | null,
+  projectId: string | null,
+) {
+  const { id } = await itemForLink(link, userId);
+  if (leadsTo) await db.update(item).set({ leadsTo }).where(eq(item.id, id));
+  await saveItem(userId, id, projectId);
+  const [kept] = await db.select().from(item).where(eq(item.id, id));
+  return kept;
 }
 
 /** Moves a note out of Drafts, once even if the button is pressed twice. */

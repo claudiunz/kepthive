@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DangerNotice } from "@/components/danger-notice";
 import type { listDrafts } from "@/lib/drafts";
 import { domainOf } from "@/lib/urls";
 import { SortButtons } from "./sort-buttons";
@@ -8,7 +9,7 @@ type Draft = Awaited<ReturnType<typeof listDrafts>>[number];
 
 /** One waiting link or note. Its title opens it in full. */
 export function DraftCard({
-  draft: { id, url, title, note, createdAt },
+  draft: { id, url, title, note, createdAt, danger },
   projects,
 }: {
   draft: Draft;
@@ -33,7 +34,12 @@ export function DraftCard({
           </div>
         )}
       </div>
-      <SortButtons id={id} projects={projects} />
+      {danger && (
+        <div className="order-first w-full">
+          <DangerNotice host={danger} />
+        </div>
+      )}
+      <SortButtons id={id} dangerous={!!danger} projects={projects} />
     </li>
   );
 }

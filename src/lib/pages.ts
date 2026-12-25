@@ -2,11 +2,14 @@ import * as http from "node:http";
 import * as https from "node:https";
 import { Readable } from "node:stream";
 import { lookupPublic, publicUrl } from "./public-url";
+import { DangerousSite, refuseDangerous } from "./sites";
+import { canonicalUrl, domainOf } from "./urls";
 
 /**
  * Reads a public web page for the AI: its title, description, citation tags
  * and the start of its text. Returns null if the page can't be read; saving
- * then continues with just the link.
+ * then continues with just the link. Throws DangerousSite, without opening it,
+ * if the link is on a dangerous site or redirects to one.
  */
 
 const TIMEOUT_MS = 8000;
@@ -41,6 +44,7 @@ export async function readPage(
   try {
     let url = new URL(input.includes("://") ? input : `https://${input}`);
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      await refuseDangerous(domainOf(canonicalUrl(url.href) ?? url.href));
       const response = await fetchPublic(url, {
         signal: AbortSignal.timeout(timeout),
         headers: {
@@ -63,7 +67,8 @@ export async function readPage(
       return parse(await readCapped(response), url);
     }
     return null;
-  } catch {
+  } catch (error) {
+    if (error instanceof DangerousSite) throw error;
     return null;
   }
 }

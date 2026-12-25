@@ -20,6 +20,8 @@ Kepthive is two things that help each other:
 - **One page per thing**: five reels about the same tool become one item with
   five reviews, not five bookmarks.
 - **Download**: a project, or your whole library, as one Markdown file.
+- **Careful with links**: a link on a site reported for malware or phishing
+  waits in Drafts with a warning, unopened, and can't be shared.
 - **AI optional**: without it, saves are built from the page itself. With it,
   bring your own: Anthropic, OpenAI, Gemini, Vercel AI Gateway, or any
   OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway). Use one
@@ -239,6 +241,21 @@ your note, and moves it if another project is given.
 
 [mcp]: https://modelcontextprotocol.io
 [better-auth]: https://www.better-auth.com/docs
+
+### Dangerous links
+
+Before opening a link, Kepthive asks [Cloudflare's 1.1.1.1 for
+Families][families] whether its site is known for malware or phishing. Cloudflare
+gets the site's name, such as `example.com`, not the full link or who saved it.
+Private names, such as `nas.local`, are never sent.
+
+It works by whole site, so it can miss one bad page on a good site, and no list
+has every bad site. Reports can also be wrong: **Move to library anyway** saves the link
+without opening it. To use another service or turn this off, set
+`SITE_FILTER_URL` (see `.env.example`). How it works is in
+[docs/architecture.md](docs/architecture.md#dangerous-links).
+
+[families]: https://developers.cloudflare.com/1.1.1.1/setup/#1111-for-families
 
 ### Admins
 

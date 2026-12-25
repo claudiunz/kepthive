@@ -6,6 +6,7 @@ import { STATUS_LABELS } from "./labels";
 import { section } from "./markdown";
 import { listNotes } from "./notes";
 import { listSaves } from "./saves";
+import { dangerWarning } from "./sites";
 
 /**
  * What's in your library, newest first: everything, the general library
@@ -52,11 +53,12 @@ export function keptSection(entry: Kept) {
     const details = { Project: project?.name };
     return section(note.title, note.createdAt, details, [note.body]);
   }
-  const { save, item, topics, project, summary } = entry.row;
+  const { save, item, topics, project, summary, danger } = entry.row;
   return section(
     item.title,
     save.createdAt,
     {
+      Warning: danger && dangerWarning(danger),
       Link: item.url,
       "Found at": save.sourceUrl,
       Type: item.type,

@@ -64,12 +64,24 @@ category (approved · pending suggestion)
 | `language`          | e.g. `en`                                                                                                                                  |
 | `described_at`      | When this instance described it. Empty for a placeholder: a link shared or synced from another instance, still waiting for its description |
 | `describe_tried_at` | The last try at describing a placeholder, so retries are spaced out                                                                        |
+| `leads_to`          | Another site it leads to that was dangerous, e.g. behind a short link                                                                      |
 | `mentions`          | Items this one points to (see below)                                                                                                       |
 
 **Posts about other things.** A reel saying "try this tool" is one item (the
 reel, `type=post`) that **mentions** another (the tool, `type=tool`). Saving the
 reel offers to save the tool too. This keeps the source and the thing it's
 about, and lets five reels lead to one tool page.
+
+### `site_check`: dangerous sites (shared)
+
+Whether a site was reported for malware or phishing. See
+[Dangerous links](architecture.md#dangerous-links).
+
+| Field        | Notes                              |
+| ------------ | ---------------------------------- |
+| `host`       | The site, without `www.`           |
+| `dangerous`  | What the service said              |
+| `checked_at` | When. It's asked again after a day |
 
 ### `save`: your copy (private)
 
@@ -87,17 +99,18 @@ about, and lets five reels lead to one tool page.
 
 A link or note you dropped in Drafts (first called the Inbox) without deciding
 where it belongs. It has its own table rather than being a save, so nothing is
-fetched, described by the AI, added to the shared `item` table or synced until
+opened, described by the AI, added to the shared `item` table or synced until
 you move it to your library. That makes a normal save (or a `note`, without a
 link) and deletes the row; dismissing it only deletes the row.
 
-| Field     | Notes                                                                |
-| --------- | -------------------------------------------------------------------- |
-| `user_id` | An account can have up to 1,000 waiting                              |
-| `link`    | As you dropped it. Empty for a note                                  |
-| `url`     | Its canonical URL, unique per user, so the same link waits only once |
-| `title`   | The page's title, when one was sent, or the note's title             |
-| `note`    | Text you selected or typed. It becomes the save's note               |
+| Field      | Notes                                                                |
+| ---------- | -------------------------------------------------------------------- |
+| `user_id`  | An account can have up to 1,000 waiting                              |
+| `link`     | As you dropped it. Empty for a note                                  |
+| `url`      | Its canonical URL, unique per user, so the same link waits only once |
+| `title`    | The page's title, when one was sent, or the note's title             |
+| `note`     | Text you selected or typed. It becomes the save's note               |
+| `leads_to` | Another site it leads to that was dangerous, as on an item           |
 
 ### `note`: something without a link (private)
 

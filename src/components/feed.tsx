@@ -2,6 +2,7 @@ import Link from "next/link";
 import { deleteContributionAction, voteAction } from "@/app/actions";
 import type { FeedEntry } from "@/lib/feeds";
 import { KIND_LABELS } from "@/lib/labels";
+import { checkLater } from "@/lib/sites";
 import { Thumb } from "./thumb";
 
 /** A list of public picks, reviews, tips and guides. */
@@ -25,6 +26,8 @@ export function Feed({
         </p>
       )
     );
+
+  checkLater(entries.map((entry) => entry.item.domain));
 
   return (
     <ul className="space-y-3">

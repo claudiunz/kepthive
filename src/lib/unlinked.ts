@@ -105,7 +105,8 @@ export async function suggestSite({
 
   const found = await Promise.all(
     [...hosts].map(async (host) => {
-      const page = await readPage(`https://${host}`, 4000);
+      // Nor suggest a dangerous site.
+      const page = await readPage(`https://${host}`, 4000).catch(() => null);
       const title = page?.title ?? "";
       if (!page || !squash(`${title} ${page.siteName}`).includes(short)) return;
       const text = `${title} ${page.description} ${page.text}`.toLowerCase();

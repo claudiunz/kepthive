@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getUser } from "@/lib/auth";
 import { listDrafts } from "@/lib/drafts";
 import { activeProjects } from "@/lib/projects";
+import { checkLater, hostsOf } from "@/lib/sites";
 import { DraftCard } from "./draft-card";
 import { DraftForm } from "./draft-form";
 import { waited } from "./waited";
@@ -18,6 +19,7 @@ async function Drafts() {
     activeProjects(user.id),
     listDrafts(user.id),
   ]);
+  checkLater(drafts.flatMap(hostsOf));
   const oldest = drafts.at(-1);
 
   return (
@@ -41,8 +43,9 @@ async function Drafts() {
           )}
         </div>
         <p className="muted mt-2">
-          Drop links and notes here now and sort them later. Nothing is read or
-          described until you move it to your library.
+          Drop links and notes here now and sort them later. Nothing is opened
+          or described until you move it to your library: only each site's name
+          is checked against a list of dangerous sites.
         </p>
       </header>
 
