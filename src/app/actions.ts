@@ -25,7 +25,12 @@ import {
 import { deleteNote, updateNote } from "@/lib/notes";
 import { markAllRead } from "@/lib/notifications";
 import { canResetByEmail } from "@/lib/password-reset";
-import { changeDetails, changeEmail, changePassword } from "@/lib/profile";
+import {
+  changeDetails,
+  changeEmail,
+  changePassword,
+  checkPassword,
+} from "@/lib/profile";
 import {
   createProject,
   deleteProject,
@@ -452,10 +457,16 @@ export async function authenticate(
     } else {
       // Sign in with an email or a username.
       const login = String(form.get("login")).trim();
+      // Where it comes from, to limit wrong passwords (see guessing.ts).
+      const from = await headers();
       const answer = login.includes("@")
-        ? await auth.api.signInEmail({ body: { email: login, password } })
+        ? await auth.api.signInEmail({
+            body: { email: login, password },
+            headers: from,
+          })
         : await auth.api.signInUsername({
             body: { username: login, password },
+            headers: from,
           });
       needsCode = answer !== null && "twoFactorRedirect" in answer;
     }
@@ -654,13 +665,17 @@ export async function passwordAction(
   redirect("/profile?password=changed");
 }
 
-/** Creates an API key. The key comes back once, in `values.key`. */
+/**
+ * Creates an API key. The key comes back once, in `values.key`. It needs the
+ * password, as a key keeps working after signing out and needs no code.
+ */
 export async function createApiKeyAction(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
   const user = await requireUser();
   try {
+    await checkPassword(form.get("password"));
     const key = await createApiKey(
       user.id,
       form.get("name"),

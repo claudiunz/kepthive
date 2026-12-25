@@ -9,6 +9,7 @@ import { user } from "@/db/schema";
 import { apiKeyIn, findApiKey } from "./api-keys";
 import { captchaSiteKey } from "./captcha";
 import { cancelEmailChange } from "./email-change";
+import { countGuess, forgetGuesses, forgetRightGuess } from "./guessing";
 import { cancelLinks, LINK_SECONDS, sendResetLink } from "./password-reset";
 
 export type Role = "user" | "moderator" | "admin";
@@ -22,10 +23,18 @@ export const auth = betterAuth({
     onPasswordReset: async ({ user }) => {
       await cancelLinks({ user });
       await cancelEmailChange(user.id);
+      await forgetGuesses(user);
     },
     // Whoever knew the old password is signed out too.
     revokeSessionsOnPasswordReset: true,
   },
+  // Wrong passwords are limited on every form and API that asks for one.
+  hooks: { before: countGuess, after: forgetRightGuess },
+  // Cloudflare sets this header itself, so nobody can pretend to be elsewhere.
+  // Other hosts pass on whatever is sent in it, so there it isn't used.
+  ...(navigator.userAgent === "Cloudflare-Workers" && {
+    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+  }),
   user: {
     additionalFields: {
       // Set by admins only, never from sign-up input.

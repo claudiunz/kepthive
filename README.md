@@ -312,6 +312,10 @@ page. A new email or password needs the current password. A new email is confirm
 with a link sent to it, once emails are set up as above. Without them it changes
 straight away.
 
+Guessing is limited everywhere a password is asked for: 20 wrong ones from one
+network in 15 minutes, and 100 for one account in an hour. Someone else can use
+up the second for your account, but **Forgot password?** clears it.
+
 ### Two-factor sign-in
 
 Turn it on in Settings, and signing in needs a code from an authenticator app
@@ -321,7 +325,8 @@ phone.
 
 - **Setting a new password doesn't turn it off**, so someone who gets into your
   email still can't sign in.
-- **API keys don't need a code.** Revoke those you no longer use in Settings.
+- **API keys don't need a code**, so creating one asks for your password. Revoke
+  those you no longer use in Settings.
 - **Keep the same `BETTER_AUTH_SECRET`.** It encrypts what the codes are checked
   against, so with another one nobody's codes work.
 
