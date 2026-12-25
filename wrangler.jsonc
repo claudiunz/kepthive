@@ -15,7 +15,8 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      // From `wrangler hyperdrive create`. Locally, wrangler connects to
+      // From `wrangler hyperdrive create --caching-disabled`: the app must read
+      // what it just wrote (see the README). Locally, wrangler connects to
       // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE instead.
       "id": "7c090c6c0cce4e56af7e81368bc751e1"
     }
