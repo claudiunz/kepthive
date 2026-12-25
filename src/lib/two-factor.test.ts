@@ -140,6 +140,25 @@ test("it's off until a first code shows the app works", async () => {
   await expect(signIn()).rejects.toThrow("Redirected to /library");
 });
 
+test("starting again replaces the key and backup codes", async () => {
+  const first = await setUp();
+  const second = await setUp();
+  expect(await db.$count(twoFactor)).toBe(1);
+  const old = form({ code: appCode(first.secret) });
+  expect((await turnOnTwoFactorAction({}, old)).error).toMatch(/isn't right/);
+  const code = appCode(second.secret);
+  await expect(turnOnTwoFactorAction({}, form({ code }))).rejects.toThrow(
+    SAVED,
+  );
+
+  newBrowser();
+  await expect(signIn()).rejects.toThrow(ASKED);
+  expect((await enterCode(first.backupCodes[0], "backup")).error).toMatch(
+    /isn't right/,
+  );
+  await expect(enterCode(second.backupCodes[0], "backup")).rejects.toThrow(IN);
+});
+
 test("setting it up needs the password", async () => {
   const answer = await setUpTwoFactorAction({}, form({ password: "a-guess" }));
   expect(answer.error).toMatch(/password/i);

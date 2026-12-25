@@ -15,6 +15,7 @@ let shared: Db | undefined;
 
 // Cloudflare Workers can't reuse a connection across requests, so each request
 // gets its own, through Hyperdrive, which keeps the real pool near the database.
+// Its query cache must be off (see the README): the app reads what it just wrote.
 const perRequest = new WeakMap<object, Db>();
 
 function current(): Db {

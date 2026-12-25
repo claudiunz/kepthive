@@ -104,8 +104,14 @@ near the database.
 
    ```bash
    pnpm wrangler login
-   pnpm wrangler hyperdrive create kepthive-db --connection-string="postgres://..."
+   pnpm wrangler hyperdrive create kepthive-db --caching-disabled --connection-string="postgres://..."
    ```
+
+   Keep `--caching-disabled`. By default Hyperdrive answers a repeated query from
+   its cache for a minute, so what was just saved can look missing: turning on
+   two-factor sign-in fails, and a signed-out session can keep working. To fix a
+   config made without it, run
+   `pnpm wrangler hyperdrive update <id> --caching-disabled`.
 
 4. Set the secrets, then deploy:
 
