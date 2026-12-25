@@ -188,6 +188,24 @@ them through `src/lib/email.ts`, the only file that knows the email services.
 - **The email has no name or username in it**, as anyone can sign up with someone
   else's email and choose those.
 
+## Two-factor sign-in
+
+Better Auth's two-factor plugin makes and checks the codes, and
+`src/lib/two-factor.ts` adds what the pages need around it.
+
+- **A password alone gets nothing.** Until the code is right there's no session
+  and no token, whether you sign in with an email or a username, on the page or
+  through the API.
+- **It's on only after a first code**, so a half-finished setup can't lock anyone
+  out. The backup codes are shown before that, for the same reason.
+- **Turning it on signs out other devices**, as they got in without a code.
+- **Guessing is limited**: 5 tries per sign-in, and 10 wrong codes in a row lock
+  the account's codes for 15 minutes. This applies whatever `LIMITS` says.
+- **No "trust this device".** Staying signed in already saves typing codes, and
+  it would be one more thing to steal.
+- **The QR code is drawn by the server**, so the secret goes to no other site.
+- **Turning it off, or getting new backup codes, needs the password again.**
+
 ## Design rules
 
 - **Library and commons stay separate.** Library code never depends on the

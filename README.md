@@ -177,7 +177,10 @@ Keys with less access, for AI assistants, work with the
 [MCP server](#mcp-server) and nothing else. Keys are stored
 only as a hash, shown once when created, and can be revoked at any time. The
 session cookie also works, as does the token from the `set-auth-token` header
-returned by `POST /api/auth/sign-in/email`.
+returned by `POST /api/auth/sign-in/email`. For an account with
+[two-factor sign-in](#two-factor-sign-in), that answers `twoFactorRedirect` and a
+cookie instead: send the cookie back with a code, as `{"code": "123456"}` to
+`POST /api/auth/two-factor/verify-totp`, to get the token.
 
 ```sh
 curl -H "Authorization: Bearer $KEPTHIVE_KEY" -F url=https://example.com \
@@ -286,6 +289,26 @@ Kepthive's address, or nothing if no account has that email:
 
 ```bash
 docker compose exec db psql -U kepthive -qtc "insert into verification (id, identifier, value, expires_at) select gen_random_uuid(), 'reset-password:' || gen_random_uuid(), id, now() at time zone 'utc' + interval '1 hour' from \"user\" where email = 'you@example.com' returning replace(identifier, 'reset-password:', '/sign-in/reset?token=')"
+```
+
+### Two-factor sign-in
+
+Turn it on in Settings, and signing in needs a code from an authenticator app
+after your password. It's off until you do, and each person decides for their
+own account. You get ten backup codes, each good for one sign-in without your
+phone.
+
+- **Setting a new password doesn't turn it off**, so someone who gets into your
+  email still can't sign in.
+- **API keys don't need a code.** Revoke those you no longer use in Settings.
+- **Keep the same `BETTER_AUTH_SECRET`.** It encrypts what the codes are checked
+  against, so with another one nobody's codes work.
+
+If someone lost both their phone and their backup codes, make sure it's them, then
+turn it off for them:
+
+```bash
+docker compose exec db psql -U kepthive -c "with gone as (delete from two_factor where user_id = (select id from \"user\" where email = 'you@example.com')) update \"user\" set two_factor_enabled = false where email = 'you@example.com'"
 ```
 
 [cloudflare-email]: https://developers.cloudflare.com/email-service/

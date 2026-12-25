@@ -8,6 +8,7 @@ import { aiEnabled } from "@/lib/ai";
 import { listApiKeys } from "@/lib/api-keys";
 import { getUser } from "@/lib/auth";
 import { getSyncTarget, hubUrl, unsent } from "@/lib/sync";
+import { codesLeft } from "@/lib/two-factor";
 import {
   disconnectSyncAction,
   receiveAction,
@@ -19,6 +20,11 @@ import { ApiKeyForm } from "./api-key-form";
 import { Bookmarklet } from "./bookmarklet";
 import { ConnectForm } from "./connect-form";
 import { ImportForm } from "./import-form";
+import {
+  NewBackupCodes,
+  TurnOffTwoFactor,
+  TurnOnTwoFactor,
+} from "./two-factor-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -298,6 +304,53 @@ function Assistants() {
   );
 }
 
+async function TwoFactor({ userId, on }: { userId: string; on: boolean }) {
+  if (!on)
+    return (
+      <section className="card space-y-3">
+        <h2 className="font-medium">Two-factor sign-in</h2>
+        <p className="muted">
+          Also ask for a code from an app on your phone when you sign in, so
+          your password alone isn't enough.
+        </p>
+        <TurnOnTwoFactor />
+      </section>
+    );
+
+  const left = await codesLeft(userId);
+  return (
+    <section className="card space-y-3">
+      <h2 className="font-medium">Two-factor sign-in is on</h2>
+      <p className="muted">
+        Signing in needs your password and a code from your authenticator app.
+        API keys don't need a code, so revoke those you no longer use.
+      </p>
+      <details>
+        <summary className="cursor-pointer text-sm">
+          {left} backup {left === 1 ? "code" : "codes"} left
+        </summary>
+        <div className="mt-3 space-y-3">
+          <p className="muted">
+            New codes replace the old ones, which stop working.
+          </p>
+          <NewBackupCodes />
+        </div>
+      </details>
+      <details>
+        <summary className="cursor-pointer text-sm">
+          Turn off, or move to another phone
+        </summary>
+        <div className="mt-3 space-y-3">
+          <p className="muted">
+            To move to another phone, turn it off and set it up again there.
+          </p>
+          <TurnOffTwoFactor />
+        </div>
+      </details>
+    </section>
+  );
+}
+
 async function Settings() {
   const user = await getUser();
   if (!user) redirect("/sign-in");
@@ -315,6 +368,7 @@ async function Settings() {
         </p>
         <ImportForm />
       </section>
+      <TwoFactor userId={user.id} on={user.twoFactorEnabled === true} />
       <Assistants />
       <ApiKeys userId={user.id} />
       <Sync userId={user.id} />

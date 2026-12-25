@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { bearer, captcha, username } from "better-auth/plugins";
+import { bearer, captcha, twoFactor, username } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
@@ -31,6 +31,9 @@ export const auth = betterAuth({
     },
   },
   // username: public hive URLs, e.g. /hive/ana
+  // twoFactor: codes from an authenticator app, for accounts that turn it on in
+  // settings (see two-factor.ts). Before bearer, so a password alone never gets
+  // a token.
   // bearer: lets the mobile app call the API with a session token. Share
   // shortcuts and scripts use API keys from settings instead (see getUser).
   // captcha: Turnstile on the APIs to sign up and to ask for a password link,
@@ -39,6 +42,8 @@ export const auth = betterAuth({
   // nextCookies must stay last so Server Actions can set cookies.
   plugins: [
     username(),
+    // 0: never skip the code on a "trusted" device. Staying signed in is enough.
+    twoFactor({ trustDeviceMaxAge: 0 }),
     bearer(),
     ...(captchaSiteKey()
       ? [
