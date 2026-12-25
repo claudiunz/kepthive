@@ -49,6 +49,14 @@ import {
 import { share, unshare } from "@/lib/sharing";
 import { DangerousSite } from "@/lib/sites";
 import { connect, disconnect, pull, push } from "@/lib/sync";
+import {
+  newBackupCodes,
+  type Setup,
+  setUp,
+  signInWithCode,
+  turnOff,
+  turnOn,
+} from "@/lib/two-factor";
 import { LinkNeeded, type Suggestion } from "@/lib/unlinked";
 import { fields, formList, localPath, UserError } from "@/lib/utils";
 
@@ -430,6 +438,8 @@ export async function authenticate(
   form: FormData,
 ): Promise<FormState> {
   const password = String(form.get("password"));
+  const next = localPath(form.get("next"));
+  let needsCode = false;
   try {
     if (form.get("mode") === "sign-up") {
       const name = String(form.get("name"));
@@ -440,16 +450,31 @@ export async function authenticate(
     } else {
       // Sign in with an email or a username.
       const login = String(form.get("login")).trim();
-      if (login.includes("@"))
-        await auth.api.signInEmail({ body: { email: login, password } });
-      else
-        await auth.api.signInUsername({ body: { username: login, password } });
+      const answer = login.includes("@")
+        ? await auth.api.signInEmail({ body: { email: login, password } })
+        : await auth.api.signInUsername({
+            body: { username: login, password },
+          });
+      needsCode = answer !== null && "twoFactorRedirect" in answer;
     }
   } catch (error) {
     const state = failed(error, form);
     if (/username is already taken/i.test(state.error ?? ""))
       state.error = "That username is taken. If it's yours, sign in instead.";
     return state;
+  }
+  redirect(needsCode ? `/sign-in/code?next=${encodeURIComponent(next)}` : next);
+}
+
+/** The second step of signing in, for accounts with two-factor sign-in on. */
+export async function signInCodeAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  try {
+    await signInWithCode(form.get("code"), form.get("kind") === "backup");
+  } catch (error) {
+    return failed(error);
   }
   redirect(localPath(form.get("next")));
 }
@@ -498,6 +523,67 @@ export async function resetPasswordAction(
 export async function signOut() {
   await auth.api.signOut({ headers: await headers() });
   redirect("/");
+}
+
+export type TwoFactorState = {
+  error?: string;
+  setup?: Setup;
+  backupCodes?: string[];
+};
+
+/** Starts turning on two-factor sign-in: what to add to the app. */
+export async function setUpTwoFactorAction(
+  _: TwoFactorState,
+  form: FormData,
+): Promise<TwoFactorState> {
+  await requireUser();
+  try {
+    return { setup: await setUp(form.get("password")) };
+  } catch (error) {
+    return failed(error);
+  }
+}
+
+/** Turns on two-factor sign-in, with a first code from the app. */
+export async function turnOnTwoFactorAction(
+  _: TwoFactorState,
+  form: FormData,
+): Promise<TwoFactorState> {
+  const user = await requireUser();
+  try {
+    await turnOn(user, form.get("code"));
+  } catch (error) {
+    return failed(error);
+  }
+  redirect("/settings");
+}
+
+export async function turnOffTwoFactorAction(
+  _: TwoFactorState,
+  form: FormData,
+): Promise<TwoFactorState> {
+  await requireUser();
+  try {
+    await turnOff(form.get("password"));
+  } catch (error) {
+    return failed(error);
+  }
+  redirect("/settings");
+}
+
+/** Replaces the backup codes. The new ones come back once. */
+export async function newBackupCodesAction(
+  _: TwoFactorState,
+  form: FormData,
+): Promise<TwoFactorState> {
+  await requireUser();
+  try {
+    const backupCodes = await newBackupCodes(form.get("password"));
+    refresh();
+    return { backupCodes };
+  } catch (error) {
+    return failed(error);
+  }
 }
 
 /** Creates an API key. The key comes back once, in `values.key`. */
