@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       user.id,
     );
     const id = await contribute(user.id, found.id, input);
-    if (found.waiting) describeLater({ id: found.id, context: input.body });
+    if (found.waiting) describeLater(found.id);
     return Response.json({ id }, { status: 201 });
   } catch (error) {
     if (error instanceof UserError)

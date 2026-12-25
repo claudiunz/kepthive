@@ -111,11 +111,19 @@ sharing again updates them.
 the hub ignores any title or summary in synced saves. A link it hasn't seen
 becomes a placeholder ("Describing this link…") and the share is answered
 straight away. After answering, the hub reads the page and describes it with
-its own AI and neutral prompt; a public share's text is passed along as
-context, private notes and summary instructions never are. If that fails, it's
+its own AI and neutral prompt. Nothing anyone wrote about the link goes in: not
+a public share, a private note, or summary instructions. If that fails, it's
 tried again (at most once an hour) when someone opens the item, or shares or
 syncs another link. A known item is never overwritten, so no instance, and no
 one's AI or instructions, decides what everyone sees.
+
+**The same goes for what you save on the hub itself.** When you add a note, tags,
+a picture or summary instructions, or import a file, what the AI makes of them
+stays on your save: its title and private summary. The item is described
+separately, from its page. You see your own title until the page gives a name,
+which some pages, such as social posts behind a login, never do. An assistant
+reading your library therefore doesn't get other people's words from a link's
+title. What a page says about another link isn't used for that link either.
 
 ### Limits
 

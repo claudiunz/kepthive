@@ -229,6 +229,9 @@ export const save = pgTable(
       onDelete: "set null",
     }),
     status: saveStatus("status").default("later").notNull(),
+    // What it's called for you, from your own words or file, when its page
+    // doesn't say. Items are shared, so it never goes there.
+    title: text("title"),
     note: text("note"),
     tags: text("tags").array().default([]).notNull(),
     sourceUrl: text("source_url"),

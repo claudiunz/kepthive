@@ -44,6 +44,14 @@ function isoDate(value?: string) {
   return match ? match.slice(1).filter(Boolean).join("-") : null;
 }
 
+/** Whether a page's title says what it is. Login walls and app shells only give the site's name. */
+export const isNamed = (page: Page | null) =>
+  Boolean(page?.title) &&
+  page?.title !== page?.siteName &&
+  !/^(facebook|instagram|x|threads|tiktok|linkedin|reddit)$|^(log ?in|sign in)\b/i.test(
+    page?.title ?? "",
+  );
+
 /**
  * Describes a link from its page alone: used when there is no AI, or when the
  * AI fails, so saving always works.
@@ -55,19 +63,13 @@ export function describeFromPage(
 ): ExtractedThing {
   const { host, pathname } = new URL(url);
   const firstLine = text?.trim().split("\n")[0]?.slice(0, 200);
-  // Login walls and app shells only give the site's name: your caption says more.
   const pageTitle = page?.title;
-  const generic =
-    !pageTitle ||
-    pageTitle === page?.siteName ||
-    /^(facebook|instagram|x|threads|tiktok|linkedin|reddit)$|^(log ?in|sign in)\b/i.test(
-      pageTitle,
-    );
   return {
     url,
     type: guessType(url, page),
     title:
-      (generic ? firstLine || pageTitle : pageTitle) ||
+      // Your caption says more than a site's name.
+      (isNamed(page) ? pageTitle : firstLine || pageTitle) ||
       `${host}${pathname}`.replace(/\/$/, ""),
     summary: (page?.description ?? "").slice(0, 200),
     authors: page?.authors ?? [],

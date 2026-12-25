@@ -36,10 +36,12 @@ export type Kept = Awaited<ReturnType<typeof listKept>>[number];
 export function withoutNotes(kept: Kept[]): Kept[] {
   return kept.flatMap((entry) => {
     if ("note" in entry) return [];
-    const { save, summary } = entry.row;
+    const { item, save, summary, sharedTitle } = entry.row;
     const row = {
       ...entry.row,
-      save: { ...save, note: null },
+      // Your own title for it may be the start of your note.
+      ...(save.note && { item: { ...item, title: sharedTitle } }),
+      save: { ...save, title: save.note ? null : save.title, note: null },
       summary: save.note ? null : summary,
     };
     return [{ ...entry, row }];
@@ -110,8 +112,10 @@ export async function searchKept(
     category.name,
     project.name,
     ...(notes
-      ? [save.note, summary]
-      : [sql`case when ${save.note} is null then ${summary} end`]),
+      ? [save.title, save.note, summary]
+      : [
+          sql`case when ${save.note} is null then concat_ws(' ', ${save.title}, ${summary}) end`,
+        ]),
   );
   const inNote = words(note.title, note.body, project.name);
   const rank = (text: SQL) => sql<number>`ts_rank(${text}, ${wanted})`;

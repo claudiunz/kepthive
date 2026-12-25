@@ -76,17 +76,18 @@ export async function importFile(
   const projects = new Map<string, string | null>();
   for (let i = 0; i < adding.length; i += BATCH) {
     const batch = adding.slice(i, i + BATCH);
-    const ids = await placeholdersFor(batch);
+    const items = await placeholdersFor(batch.map((l) => l.url));
     const values = [];
     for (const link of batch) {
-      const itemId = ids.get(link.url);
-      if (!itemId) continue;
+      const found = items.get(link.url);
+      if (!found) continue;
       if (link.folder && !projects.has(link.folder)) {
         projects.set(link.folder, await projectFor(userId, link.folder));
       }
       values.push({
         userId,
-        itemId,
+        itemId: found.id,
+        title: (found.waiting && link.title?.trim().slice(0, 200)) || null,
         projectId: link.folder ? (projects.get(link.folder) ?? null) : null,
         status: link.status,
         note: link.note?.slice(0, 2000) || null,
