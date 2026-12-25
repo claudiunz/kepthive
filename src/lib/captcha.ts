@@ -1,8 +1,9 @@
 import { UserError } from "./utils";
 
-// Cloudflare Turnstile at sign-up and "Forgot password?", to keep bots from making
-// accounts and sending emails. On only when both keys are set (TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY), so a
-// self-hosted instance needs nothing.
+// Cloudflare Turnstile at sign-up and "Forgot password?", to keep bots from
+// making accounts and sending emails. On only when both keys are set
+// (TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY), so a self-hosted instance needs
+// nothing.
 
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const TIMEOUT_MS = 10_000;
@@ -31,7 +32,13 @@ export async function checkCaptcha(token: unknown, ip?: string | null) {
       body,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    ok = ((await response.json()) as { success?: boolean }).success === true;
+    const answer = (await response.json()) as {
+      success?: boolean;
+      "error-codes"?: string[];
+    };
+    ok = answer.success === true;
+    // "invalid-input-secret" means that TURNSTILE_SECRET_KEY is wrong.
+    if (!ok) console.error("Turnstile refused", answer["error-codes"]);
   } catch (error) {
     console.error("Turnstile check failed", error);
   }
