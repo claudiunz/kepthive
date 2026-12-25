@@ -6,7 +6,7 @@ import type { Related } from "@/lib/related";
 import { Thumb } from "./thumb";
 
 /**
- * What others kept alongside a project or an item, from the commons. It loads
+ * What others kept alongside a project or an item, from the hive. It loads
  * on request: on a self-hosted instance that sends your links to the hub.
  * hub: the hub's host when this instance isn't the hub.
  */
@@ -38,7 +38,7 @@ export function CommunityFinds({
         <span className="muted text-xs">
           {hub
             ? `Sends these links to ${hub} to look them up. Nothing is stored.`
-            : "From what people shared publicly."}
+            : "From what people shared in the hive."}
         </span>
         {result?.error && (
           <span className="text-sm text-red-600" role="alert">
@@ -66,7 +66,7 @@ export function CommunityFinds({
   );
 }
 
-/** Finds from the commons; canSave adds a Save button to each. */
+/** Finds from the hive; canSave adds a Save button to each. */
 export function FindsList({
   items,
   projectId = null,

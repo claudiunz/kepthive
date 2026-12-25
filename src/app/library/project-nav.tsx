@@ -24,7 +24,7 @@ function NavItem({
 }
 
 /** The library's side menu: the general library and your projects. */
-export function Shelves({
+export function ProjectNav({
   projects,
   current,
 }: {
@@ -37,7 +37,7 @@ export function Shelves({
 
   return (
     <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-      <p className="label mb-3 hidden px-3 lg:block">Your shelves</p>
+      <p className="label mb-3 hidden px-3 lg:block">Projects</p>
       <nav className="-mx-1 flex gap-1 overflow-x-auto pb-1 lg:mx-0 lg:flex-col lg:overflow-visible">
         <NavItem href="/library" active={current === "general"}>
           General

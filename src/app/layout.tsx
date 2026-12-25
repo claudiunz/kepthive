@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import { LogoMark } from "@/components/logo";
 import { NavLink } from "@/components/nav-link";
 import { getUser, isModerator } from "@/lib/auth";
-import { countDrafts } from "@/lib/drafts";
 import { countReports } from "@/lib/reports";
 import { signOut } from "./actions";
 import "./globals.css";
@@ -35,13 +34,6 @@ export const metadata: Metadata = {
   description: "What people actually kept.",
 };
 
-/** Shows how many drafts are waiting, on every page. */
-async function DraftsLink() {
-  const user = await getUser();
-  const waiting = user ? await countDrafts(user.id) : 0;
-  return <NavLink href="/drafts">Drafts{waiting > 0 && ` ${waiting}`}</NavLink>;
-}
-
 /** For moderators, with how many reported links are waiting. */
 async function AdminLink() {
   const waiting = await countReports();
@@ -65,7 +57,7 @@ async function Account() {
       className="flex flex-wrap items-center gap-x-4 gap-y-2"
     >
       {isModerator(user) && <AdminLink />}
-      <NavLink href="/notifications">Notices</NavLink>
+      <NavLink href="/notifications">Notifications</NavLink>
       <NavLink href="/profile">Profile</NavLink>
       <NavLink href="/settings">Settings</NavLink>
       <button type="submit" className="masthead-link">
@@ -91,12 +83,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </span>
             </Link>
             <nav className="order-last flex w-full gap-6 overflow-x-auto sm:order-none sm:w-auto">
-              <NavLink href="/">Commons</NavLink>
-              <NavLink href="/categories">Drawers</NavLink>
-              <Suspense fallback={<NavLink href="/drafts">Drafts</NavLink>}>
-                <DraftsLink />
-              </Suspense>
+              <NavLink href="/">Hive</NavLink>
+              <NavLink href="/topics">Topics</NavLink>
               <NavLink href="/library">Library</NavLink>
+              <NavLink href="/drafts">Drafts</NavLink>
             </nav>
             <Suspense>
               <Account />

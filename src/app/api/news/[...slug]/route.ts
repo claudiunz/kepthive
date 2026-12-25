@@ -1,7 +1,7 @@
 import { getCategory } from "@/lib/categories";
 import { categoryFeed } from "@/lib/feeds";
 
-/** Public news for a category: /api/news/tech/ai */
+/** Public news for a topic: /api/news/tech/ai */
 export async function GET(
   _: Request,
   { params }: RouteContext<"/api/news/[...slug]">,

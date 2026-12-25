@@ -5,7 +5,7 @@ import { getUser, isModerator } from "@/lib/auth";
 import { pendingCategories } from "@/lib/categories";
 import { reviewCategoryAction } from "../../actions";
 
-export const metadata: Metadata = { title: "Category suggestions" };
+export const metadata: Metadata = { title: "Topic suggestions" };
 
 async function Pending() {
   if (!isModerator(await getUser())) notFound();
@@ -46,10 +46,10 @@ async function Pending() {
   );
 }
 
-export default function AdminCategoriesPage() {
+export default function AdminTopicsPage() {
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">Category suggestions</h1>
+      <h1 className="mb-4 text-2xl font-semibold">Topic suggestions</h1>
       <Suspense fallback={<p className="muted">Loading…</p>}>
         <Pending />
       </Suspense>

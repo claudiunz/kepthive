@@ -5,7 +5,7 @@ import { getUser } from "@/lib/auth";
 import { categoryTree } from "@/lib/categories";
 import { SuggestForm } from "./suggest-form";
 
-export const metadata: Metadata = { title: "Suggest a category" };
+export const metadata: Metadata = { title: "Suggest a topic" };
 
 async function Suggest() {
   if (!(await getUser())) redirect("/sign-in");
@@ -16,10 +16,10 @@ async function Suggest() {
 export default function SuggestPage() {
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="mb-2 text-2xl font-semibold">Suggest a category</h1>
+      <h1 className="mb-2 text-2xl font-semibold">Suggest a topic</h1>
       <p className="muted mb-6">
         An admin reviews every suggestion. Until then, your items stay in the
-        closest existing category.
+        closest existing topic.
       </p>
       <Suspense fallback={<p className="muted">Loading…</p>}>
         <Suggest />

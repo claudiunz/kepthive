@@ -52,7 +52,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
   // A link shared from another instance, not described yet: try again now.
   if (!item.describedAt && !danger) describeLater({ id: item.id });
   const hub = hubUrl();
-  // On the hub, the commons is right here: show it to everyone.
+  // On the hub, the hive is right here: show it to everyone.
   const finds = hub ? [] : await relatedTo([item.id]);
   const picks = contributions.filter((c) => c.contribution.kind === "pick");
   const others = contributions

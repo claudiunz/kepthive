@@ -48,7 +48,7 @@ vi.stubEnv("EMAIL_FROM", "noreply@kepthive.app");
 
 // Better Auth reads the settings above when it loads, so load it after them.
 const { auth, getUser } = await import("./auth");
-const { getHive } = await import("./follows");
+const { getPerson } = await import("./follows");
 const { emailFor } = await import("./email-change");
 const {
   confirmEmailAction,
@@ -135,11 +135,11 @@ test("a new name and username, which moves the public page", async () => {
   expect(await setDetails(" Ana María ", "Ana.Maria")).toEqual({
     message: "Saved.",
   });
-  expect(await getHive("ana.maria")).toMatchObject({
+  expect(await getPerson("ana.maria")).toMatchObject({
     id: anaId,
     name: "Ana María",
   });
-  expect(await getHive("ana")).toBeNull();
+  expect(await getPerson("ana")).toBeNull();
   // And it's what she signs in with.
   await expect(
     auth.api.signInUsername({

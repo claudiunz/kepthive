@@ -24,10 +24,10 @@ export async function GET(request: Request) {
     return Response.json({ error: "Not found" }, { status: 404 });
 
   const kept = await listKept(user.id, general ? null : project?.id);
-  const shelf = project?.slug ?? (general ? "general" : "library");
+  const part = project?.slug ?? (general ? "general" : "library");
   const title = project?.name ?? (general ? "general library" : "library");
   return download(
-    `kepthive-${shelf}`,
+    `kepthive-${part}`,
     `Kepthive: ${title}`,
     kept.map(keptSection),
   );

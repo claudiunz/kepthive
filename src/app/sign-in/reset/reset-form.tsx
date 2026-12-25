@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { LibraryCard } from "@/components/library-card";
+import { FormCard } from "@/components/form-card";
 import { SubmitButton } from "@/components/submit-button";
 import { type FormState, resetPasswordAction } from "../../actions";
 
@@ -10,7 +10,7 @@ export function ResetForm({ token }: { token: string }) {
   const [state, action] = useActionState(resetPasswordAction, {} as FormState);
 
   return (
-    <LibraryCard title="Set a new password" action={action}>
+    <FormCard title="Set a new password" action={action}>
       <p className="text-sm">
         You'll be signed out everywhere, and can then sign in with the new
         password.
@@ -41,6 +41,6 @@ export function ResetForm({ token }: { token: string }) {
       >
         Get a new link
       </Link>
-    </LibraryCard>
+    </FormCard>
   );
 }

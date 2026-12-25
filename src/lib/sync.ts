@@ -211,7 +211,7 @@ async function requireHub(userId: string) {
   if (!target) {
     const host = new URL(hubUrl() ?? "https://kepthive.app").host;
     throw new UserError(
-      `Public sharing happens on ${host}. Connect to it in Settings first.`,
+      `The hive is at ${host}. Connect to it in Settings first.`,
     );
   }
   return target;

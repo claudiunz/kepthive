@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { LibraryCard } from "@/components/library-card";
+import { FormCard } from "@/components/form-card";
 import { TurnstileWidget } from "@/components/turnstile";
 import { authenticate, type FormState } from "../actions";
 
@@ -28,10 +28,7 @@ function AuthForm({
   const signUp = mode === "sign-up";
 
   return (
-    <LibraryCard
-      title={signUp ? "Get a library card" : "Sign in"}
-      action={action}
-    >
+    <FormCard title={signUp ? "Create an account" : "Sign in"} action={action}>
       {passwordChanged && !signUp && !state.error && (
         <p role="status" className="text-sm">
           Your password is changed. Sign in with the new one.
@@ -56,7 +53,7 @@ function AuthForm({
             maxLength={30}
             pattern="[a-zA-Z0-9_.]+"
             defaultValue={state.values?.username}
-            placeholder="Username, for your public hive"
+            placeholder="Username, for your public page"
             autoComplete="username"
             className="input"
           />
@@ -115,9 +112,9 @@ function AuthForm({
         onClick={onSwitch}
         className="label w-full pt-2 hover:text-ink"
       >
-        {signUp ? "Have an account? Sign in" : "New here? Get a library card"}
+        {signUp ? "Have an account? Sign in" : "New here? Create an account"}
       </button>
-    </LibraryCard>
+    </FormCard>
   );
 }
 

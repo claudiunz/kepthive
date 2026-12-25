@@ -2,11 +2,21 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  // Drafts was the Inbox, inside the library.
+  // Addresses from before sections were renamed.
   redirects: async () => [
     {
       source: "/library/inbox/:path*",
       destination: "/drafts/:path*",
+      permanent: true,
+    },
+    {
+      source: "/categories/:path*",
+      destination: "/topics/:path*",
+      permanent: true,
+    },
+    {
+      source: "/admin/categories",
+      destination: "/admin/topics",
       permanent: true,
     },
   ],
