@@ -248,9 +248,10 @@ adding, replacing or removing one doesn't touch the rest of the app.
 
 The **MCP server** (`src/integrations/mcp`, at `/mcp`) lets AI assistants save
 links with what they're about, and notes without a link. With a key that can also
-read, they can search your library, open a save, load a project and sort your
-Drafts into projects. Notes are left out unless you allow them for that key. The
-assistant does the thinking with its own AI, so this costs the instance none.
+read, they can search your library, open a save, load a project, and sort
+your drafts and saves into projects. Notes are left out unless you allow them for
+that key. The assistant does the thinking with its own AI, so this costs the
+instance none.
 
 Other planned adapters, roughly in order:
 

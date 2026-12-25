@@ -90,7 +90,7 @@ async function ApiKeys({ userId }: { userId: string }) {
         <code>Authorization: Bearer kh_…</code> to the API. Anyone with a full
         access key can read, add to and share from your account. The other two
         are for AI assistants. One that can save and read adds links and notes,
-        reads your library and sorts your Drafts, but doesn't see your notes
+        reads and sorts your library and Drafts, but doesn't see your notes
         unless you turn that on. One that can only save sees your project names,
         nothing else. Revoke keys you no longer use.
       </p>
@@ -273,8 +273,8 @@ function Assistants() {
       <p className="muted">
         Let Muse, or another assistant that supports MCP, answer from what you
         saved, load a project to work on it with you, save links and notes to
-        your Drafts or a project, and sort your Drafts into projects. It can't
-        change or delete your saves.
+        your Drafts or a project, and sort your drafts and saves into projects.
+        It can't edit or delete your saves.
       </p>
       <ol className="muted list-decimal space-y-1 pl-5">
         <li>

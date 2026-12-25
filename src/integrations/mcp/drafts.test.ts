@@ -15,7 +15,8 @@ import {
 } from "@/db/schema";
 import { createApiKey } from "@/lib/api-keys";
 
-// Sorting Drafts through an assistant's key: what moves, what stays, and who can.
+// Sorting drafts and saves through an assistant's key: what moves, what stays,
+// and who can.
 
 // Describing links happens after the answer, and opens them: not here.
 vi.mock("next/server", () => ({ after: vi.fn() }));
@@ -184,6 +185,75 @@ describe("moving drafts", () => {
   });
 });
 
+describe("moving saves", () => {
+  const moveSaves = (key: string, ids: string[], to = "Video Tools") =>
+    call(key, "move_saves", { ids, project: to });
+
+  /** A save with a note, and a note without a link, in Ana's Audio Tools. */
+  async function fileBoth() {
+    const drafts = [await addLink("cut", "zebra"), await addNote("ostrich")];
+    await move(await keyFor("ana", "read_notes"), drafts, "Audio Tools");
+    const [saved] = await db.select({ id: save.id }).from(save);
+    const [noted] = await db.select({ id: note.id }).from(note);
+    return [saved.id, noted.id];
+  }
+
+  const noteProjects = () =>
+    db
+      .select({ project: project.name })
+      .from(note)
+      .leftJoin(project, eq(note.projectId, project.id));
+
+  test("changes the project and nothing else", async () => {
+    const ids = await fileBoth();
+    const [before] = await db.select().from(save);
+    const answer = await moveSaves(await keyFor("ana", "read_notes"), ids);
+
+    expect(answer).toBe("Moved 2 to Video Tools.");
+    const [after] = await db.select().from(save);
+    expect(after).toEqual({
+      ...before,
+      projectId: after.projectId,
+      // Later than the last sync, so other copies get the move too.
+      updatedAt: after.updatedAt,
+    });
+    expect(await saves()).toEqual([
+      {
+        url: "https://cut.example.com/",
+        note: "zebra",
+        project: "Video Tools",
+      },
+    ]);
+    expect(await noteProjects()).toEqual([{ project: "Video Tools" }]);
+  });
+
+  test("without notes, a key moves saves only", async () => {
+    const ids = await fileBoth();
+    for (const access of ["read", "full"] as const) {
+      const answer = await moveSaves(await keyFor("ana", access), ids);
+      expect(answer).toContain("Moved 1 to Video Tools.");
+      expect(answer).toContain("1 weren't found");
+      expect(answer).not.toMatch(/zebra|ostrich/);
+    }
+    expect(await noteProjects()).toEqual([{ project: "Audio Tools" }]);
+  });
+
+  test("to a project that isn't yours leaves them where they are", async () => {
+    const ids = await fileBoth();
+    const key = await keyFor("ana", "read_notes");
+    expect(await moveSaves(key, ids, "Ben's")).toContain("There's no project");
+    expect((await saves())[0].project).toBe("Audio Tools");
+  });
+
+  test("nobody moves someone else's", async () => {
+    const ids = await fileBoth();
+    const key = await keyFor("ben", "read_notes");
+    expect(await moveSaves(key, ids, "Ben's")).toContain("Moved 0");
+    expect((await saves())[0].project).toBe("Audio Tools");
+    expect(await noteProjects()).toEqual([{ project: "Audio Tools" }]);
+  });
+});
+
 test("listing goes through every draft once, also while they're being moved", async () => {
   for (let i = 0; i < 120; i++) await addLink(`tool${i}`);
   const key = await keyFor("ana", "read");
@@ -200,7 +270,7 @@ test("listing goes through every draft once, also while they're being moved", as
 });
 
 describe("who can", () => {
-  test("a key that can only save gets neither tool", async () => {
+  test("a key that can only save gets none of these tools", async () => {
     const { result } = await send(
       await keyFor("ana", "save"),
       "tools/list",
@@ -209,6 +279,7 @@ describe("who can", () => {
     const names = result.tools.map((tool: { name: string }) => tool.name);
     expect(names).not.toContain("list_drafts");
     expect(names).not.toContain("move_drafts");
+    expect(names).not.toContain("move_saves");
   });
 
   test("without notes, a key sees and moves links only", async () => {
