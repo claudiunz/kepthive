@@ -1,10 +1,27 @@
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  sql,
+} from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { draft, item, note, save } from "@/db/schema";
-import { itemForLink } from "./describing";
+import { describeLater, itemForLink, placeholdersFor } from "./describing";
+import { allowance, use } from "./limits";
 import { type NoteInput, parseNote, titleOf } from "./notes";
-import { createSave, linkIn, type SaveInput, saveItem } from "./saves";
+import {
+  createSave,
+  findByLinks,
+  linkIn,
+  type SaveInput,
+  saveItem,
+} from "./saves";
 import {
   checkSites,
   DangerousSite,
@@ -167,12 +184,42 @@ export async function getDraft(userId: string, id: string) {
   return { ...found, danger: dangerIn(dangerous, found) };
 }
 
-async function countDrafts(userId: string) {
+/** Your drafts, or only the links among them. */
+const waitingFor = (userId: string, notes: boolean) =>
+  and(eq(draft.userId, userId), notes ? undefined : isNotNull(draft.url));
+
+/** How many drafts wait. Without notes, only links count. */
+export async function countDrafts(userId: string, notes = true) {
   const [row] = await db
     .select({ waiting: count() })
     .from(draft)
-    .where(eq(draft.userId, userId));
+    .where(waitingFor(userId, notes));
   return row.waiting;
+}
+
+/**
+ * Some drafts at a time, to go through them all. after: the last one's id from
+ * the time before, which works even if that one was moved since. Without notes,
+ * only links come, and without what you wrote about them.
+ */
+export async function nextDrafts(
+  userId: string,
+  { after, notes, max }: { after?: string; notes: boolean; max: number },
+) {
+  const drafts = await db
+    .select()
+    .from(draft)
+    .where(
+      and(waitingFor(userId, notes), after ? gt(draft.id, after) : undefined),
+    )
+    .orderBy(asc(draft.id))
+    .limit(max);
+  const dangerous = await dangerousAmong(drafts.flatMap(hostsOf));
+  return drafts.map((d) => ({
+    ...d,
+    note: notes ? d.note : null,
+    danger: dangerIn(dangerous, d),
+  }));
 }
 
 /** Keeps a dangerous link in Drafts, unopened, until you decide about it. */
@@ -248,22 +295,88 @@ export async function moveToLibrary(
         },
       );
   // If it was in your library already, that save doesn't have this note yet.
-  if (found.note) {
-    await db
-      .update(save)
-      .set({
-        note: sql`concat_ws(E'\\n\\n', ${save.note}, ${found.note}::text)`,
-      })
-      .where(
-        and(
-          eq(save.userId, userId),
-          eq(save.itemId, saved.id),
-          sql`position(${found.note}::text in coalesce(${save.note}, '')) = 0`,
-        ),
-      );
-  }
+  if (found.note) await addToNote(userId, saved.id, found.note);
   await dismissDraft(userId, id);
   return saved;
+}
+
+/** Adds to your note on a saved item, unless it says that already. */
+async function addToNote(userId: string, itemId: string, text: string) {
+  await db
+    .update(save)
+    .set({ note: sql`concat_ws(E'\\n\\n', ${save.note}, ${text}::text)` })
+    .where(
+      and(
+        eq(save.userId, userId),
+        eq(save.itemId, itemId),
+        sql`position(${text}::text in coalesce(${save.note}, '')) = 0`,
+      ),
+    );
+}
+
+/**
+ * Moves several drafts to a project at once. New links become placeholders,
+ * described later (see describing.ts), so this is quick and runs no AI. What
+ * can't move stays in Drafts: links that are dangerous, and new ones over
+ * today's limit. Without notes, drafts that have no link are left alone.
+ */
+export async function moveDrafts(
+  userId: string,
+  ids: string[],
+  projectId: string,
+  notes: boolean,
+) {
+  const drafts = await db
+    .select()
+    .from(draft)
+    .where(and(waitingFor(userId, notes), inArray(draft.id, ids)));
+  const links = drafts.flatMap((d) => (d.url ? [{ ...d, url: d.url }] : []));
+  const known = await findByLinks(links.map((l) => l.url));
+
+  const hosts = (link: (typeof links)[number]) => {
+    const item = known.get(link.url);
+    return [...hostsOf(link), ...(item ? hostsOf(item) : [])];
+  };
+  const flagged = await checkSites(links.flatMap(hosts));
+  const dangerous = [];
+  const safe = [];
+  for (const link of links) {
+    const host = hosts(link).find((h) => h && flagged.has(h));
+    if (!host) {
+      safe.push(link);
+      continue;
+    }
+    dangerous.push({ ...link, danger: host });
+    await holdDangerous(userId, link.url, undefined, host);
+  }
+
+  const fresh = safe.filter((l) => !known.has(l.url));
+  const room = Math.min(fresh.length, await allowance(userId, "sync"));
+  if (room) await use(userId, "sync", room);
+  const created = await placeholdersFor(
+    fresh
+      .slice(0, room)
+      .map(({ url, title }) => ({ url, title: title ?? undefined })),
+  );
+
+  let moved = 0;
+  // Each leaves Drafts last, so if this stops halfway, nothing is lost and
+  // moving the rest again adds no copies.
+  for (const { id, url, note } of safe) {
+    const itemId = known.get(url)?.id ?? created.get(url);
+    if (!itemId) continue;
+    await saveItem(userId, itemId, projectId);
+    if (note) await addToNote(userId, itemId, note);
+    await dismissDraft(userId, id);
+    moved++;
+  }
+  for (const { id, url } of drafts) {
+    if (url) continue;
+    await keepNote(userId, id, projectId);
+    moved++;
+  }
+  if (created.size) describeLater();
+  return { moved, dangerous, postponed: fresh.length - room };
 }
 
 /**

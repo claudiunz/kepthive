@@ -140,6 +140,21 @@ async function findByLink(url: string) {
   return viaSave?.item;
 }
 
+/** The items for several links, by link, as findByLink finds one. */
+export async function findByLinks(urls: string[]) {
+  const found = new Map<string, typeof item.$inferSelect>();
+  if (!urls.length) return found;
+  const viaSaves = await db
+    .select({ url: save.sourceUrl, item })
+    .from(save)
+    .innerJoin(item, eq(save.itemId, item.id))
+    .where(inArray(save.sourceUrl, urls));
+  for (const { url, item } of viaSaves) if (url) found.set(url, item);
+  const items = await db.select().from(item).where(inArray(item.url, urls));
+  for (const known of items) found.set(known.url, known);
+  return found;
+}
+
 type Categories = Awaited<ReturnType<typeof approvedCategories>>;
 
 /** Reads an item's page. If it leads to a dangerous site, the item remembers. */
