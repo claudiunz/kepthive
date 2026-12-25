@@ -1,7 +1,7 @@
 import { UserError } from "./utils";
 
-// Cloudflare Turnstile at sign-up, to keep bots from making accounts. On only
-// when both keys are set (TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY), so a
+// Cloudflare Turnstile at sign-up and "Forgot password?", to keep bots from making
+// accounts and sending emails. On only when both keys are set (TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY), so a
 // self-hosted instance needs nothing.
 
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";

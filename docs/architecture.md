@@ -132,9 +132,9 @@ app shows it; an instance syncing shows the hub's message too.
 | Synced saves                     | 1000/day | `LIMIT_SYNCED_PER_DAY`    |
 
 An account's first day gets 20% of each (`LIMIT_NEW_ACCOUNT_PERCENT`), so
-throwaway accounts are of little use. Sign-up has a Cloudflare Turnstile check
-when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set, on the form and
-the sign-up API alike. Saving a link that's already known
+throwaway accounts are of little use. Sign-up and "Forgot password?" have a
+Cloudflare Turnstile check when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`
+are set, on the forms and their APIs alike. Saving a link that's already known
 costs nothing. Limits are on by default on the hub and off on a self-hosted
 instance; `LIMITS=on` or `off` changes that.
 
@@ -172,6 +172,21 @@ New scam sites take a while to reach any list, so people can report a link
   whatever the list says and even with checks off.
 - **Each instance has its own reports.** Public links live on the hub, so that's
   where to report them for everyone.
+
+## Forgotten passwords
+
+Better Auth makes and checks the links, and `src/lib/password-reset.ts` emails
+them through `src/lib/email.ts`, the only file that knows the email services.
+
+- **Asking tells nothing.** The answer is the same whether or not the email has an
+  account, and the email is sent after answering, so the time it takes is no clue.
+- **A link works once, for an hour.** Setting a password cancels the account's
+  other links and signs it out everywhere.
+- **At most 3 emails an hour** per account, so nobody can fill someone's inbox.
+  This applies everywhere, whatever `LIMITS` says.
+- **The link's address comes from `BETTER_AUTH_URL`**, never from the request.
+- **The email has no name or username in it**, as anyone can sign up with someone
+  else's email and choose those.
 
 ## Design rules
 

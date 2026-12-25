@@ -261,6 +261,36 @@ and can block the site for everyone.
 
 [families]: https://developers.cloudflare.com/1.1.1.1/setup/#1111-for-families
 
+### Passwords
+
+**Forgot password?** on the sign-in page emails a link to set a new password. It
+works once, for an hour, and signs the account out everywhere. API keys keep
+working: revoke those you don't recognise in Settings.
+
+To send the emails, set up a domain with one of these, then set `EMAIL_FROM` to an
+address on it and the keys below (see `.env.example`):
+
+- **[Cloudflare Email Service][cloudflare-email]**, with the Workers Paid plan. In the
+  dashboard, open **Compute → Email Service → Email Sending** and onboard the
+  domain. Create an API token with only the **Email Sending: Edit** permission.
+  Set `CLOUDFLARE_EMAIL_TOKEN` to it, and `CLOUDFLARE_EMAIL_ACCOUNT_ID` to that
+  account's id. It can be another account than the one Kepthive runs in.
+- **[Resend][resend]**, which has a free plan. Add the domain, create an API key
+  with **Sending access** only, and set `RESEND_API_KEY` to it.
+
+On Workers, `EMAIL_FROM` is in `wrangler.jsonc`, and the others are secrets:
+`pnpm wrangler secret put <NAME>`.
+
+Without email, make the link yourself. This prints the part to add to your
+Kepthive's address, or nothing if no account has that email:
+
+```bash
+docker compose exec db psql -U kepthive -qtc "insert into verification (id, identifier, value, expires_at) select gen_random_uuid(), 'reset-password:' || gen_random_uuid(), id, now() at time zone 'utc' + interval '1 hour' from \"user\" where email = 'you@example.com' returning replace(identifier, 'reset-password:', '/sign-in/reset?token=')"
+```
+
+[cloudflare-email]: https://developers.cloudflare.com/email-service/
+[resend]: https://resend.com
+
 ### Admins
 
 Admins and moderators review reported links and category suggestions at
