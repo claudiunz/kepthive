@@ -218,10 +218,12 @@ Drafts as a note.
 
 ### MCP server
 
-AI assistants that support [MCP][mcp], such as Muse, can use your library as
+AI assistants that support [MCP][mcp], such as Claude or Muse, can use your library as
 their memory, and save links for you, at `https://your-instance/mcp` (streamable
-HTTP, with an API key as the bearer token). Give each one its own key: Settings
-has the steps.
+HTTP, with an API key as the bearer token). Give each one its own key.
+**[Connect an AI assistant](docs/assistants.md)** has the steps for each app, and
+Settings shows them with your instance's address.
+
 The assistant should send its own `User-Agent` header, as Cloudflare blocks some
 scripts' default one (error 1010). An online assistant can't reach `localhost`.
 
