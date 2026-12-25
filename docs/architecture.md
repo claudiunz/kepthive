@@ -188,6 +188,26 @@ them through `src/lib/email.ts`, the only file that knows the email services.
 - **The email has no name or username in it**, as anyone can sign up with someone
   else's email and choose those.
 
+## Changing account details
+
+The profile page (`src/lib/profile.ts`) changes a name, username, email or
+password. `src/lib/email-change.ts` makes and checks the links for a new email.
+
+- **A new email or password needs the current password**, so an open laptop isn't
+  enough. That's why Better Auth's own way to change an email stays off: it only
+  asks for a session.
+- **A new email counts once its link is used**, so a typo can't lock anyone out.
+  The link opens a page with a button, as some email apps open every link.
+- **The old address is warned first**, while it can still set a new password. That
+  stops the change.
+- **A link works once, for an hour**, and only the newest one does. At most 3
+  changes can be asked for an hour. Only a hash of the link's token is stored.
+- **A taken email gets the same answer** as a free one, so it doesn't tell who has
+  an account.
+- **A new password signs out other devices**, and cancels links sent before it.
+- **A new username moves the public page.** The old address stops working, and
+  anyone can take the old name.
+
 ## Two-factor sign-in
 
 Better Auth's two-factor plugin makes and checks the codes, and

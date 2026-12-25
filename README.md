@@ -291,6 +291,13 @@ Kepthive's address, or nothing if no account has that email:
 docker compose exec db psql -U kepthive -qtc "insert into verification (id, identifier, value, expires_at) select gen_random_uuid(), 'reset-password:' || gen_random_uuid(), id, now() at time zone 'utc' + interval '1 hour' from \"user\" where email = 'you@example.com' returning replace(identifier, 'reset-password:', '/sign-in/reset?token=')"
 ```
 
+### Profile
+
+People change their name, username, email and password on their own **Profile**
+page. A new email or password needs the current password. A new email is confirmed
+with a link sent to it, once emails are set up as above. Without them it changes
+straight away.
+
 ### Two-factor sign-in
 
 Turn it on in Settings, and signing in needs a code from an authenticator app

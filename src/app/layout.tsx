@@ -60,9 +60,13 @@ async function Account() {
     );
 
   return (
-    <form action={signOut} className="flex items-center gap-4">
+    <form
+      action={signOut}
+      className="flex flex-wrap items-center gap-x-4 gap-y-2"
+    >
       {isModerator(user) && <AdminLink />}
       <NavLink href="/notifications">Notices</NavLink>
+      <NavLink href="/profile">Profile</NavLink>
       <NavLink href="/settings">Settings</NavLink>
       <button type="submit" className="masthead-link">
         Sign out

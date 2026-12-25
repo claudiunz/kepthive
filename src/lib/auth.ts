@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { user } from "@/db/schema";
 import { apiKeyIn, findApiKey } from "./api-keys";
 import { captchaSiteKey } from "./captcha";
+import { cancelEmailChange } from "./email-change";
 import { cancelLinks, LINK_SECONDS, sendResetLink } from "./password-reset";
 
 export type Role = "user" | "moderator" | "admin";
@@ -18,7 +19,10 @@ export const auth = betterAuth({
     enabled: true,
     sendResetPassword: sendResetLink,
     resetPasswordTokenExpiresIn: LINK_SECONDS,
-    onPasswordReset: cancelLinks,
+    onPasswordReset: async ({ user }) => {
+      await cancelLinks({ user });
+      await cancelEmailChange(user.id);
+    },
     // Whoever knew the old password is signed out too.
     revokeSessionsOnPasswordReset: true,
   },

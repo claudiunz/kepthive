@@ -15,6 +15,7 @@ import {
   moveToLibrary,
   saveOrDraft,
 } from "@/lib/drafts";
+import { confirmEmail } from "@/lib/email-change";
 import { toggleFollow } from "@/lib/follows";
 import {
   proposeInstructions,
@@ -24,6 +25,7 @@ import {
 import { deleteNote, updateNote } from "@/lib/notes";
 import { markAllRead } from "@/lib/notifications";
 import { canResetByEmail } from "@/lib/password-reset";
+import { changeDetails, changeEmail, changePassword } from "@/lib/profile";
 import {
   createProject,
   deleteProject,
@@ -584,6 +586,72 @@ export async function newBackupCodesAction(
   } catch (error) {
     return failed(error);
   }
+}
+
+/** Changes your name and username. */
+export async function detailsAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  await requireUser();
+  try {
+    await changeDetails(form.get("name"), form.get("username"));
+  } catch (error) {
+    return failed(error, form);
+  }
+  refresh();
+  return { message: "Saved." };
+}
+
+/** Changes your email, or emails a link to confirm the new one. */
+export async function emailAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    const message = await changeEmail(
+      user,
+      form.get("email"),
+      form.get("password"),
+    );
+    refresh();
+    return { message };
+  } catch (error) {
+    return failed(error, form);
+  }
+}
+
+/** Uses the link that was sent to a new email. Works without signing in. */
+export async function confirmEmailAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  try {
+    await confirmEmail(String(form.get("token")));
+  } catch (error) {
+    return failed(error);
+  }
+  return { message: "Your email is changed. Sign in with it from now on." };
+}
+
+export async function passwordAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await changePassword(
+      user.id,
+      form.get("password"),
+      form.get("new-password"),
+    );
+  } catch (error) {
+    // Without the form, so no password goes back to the browser.
+    return failed(error);
+  }
+  // This device has a new session now, which only a new request sees.
+  redirect("/profile?password=changed");
 }
 
 /** Creates an API key. The key comes back once, in `values.key`. */
