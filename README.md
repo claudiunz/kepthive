@@ -271,6 +271,7 @@ drizzle/          SQL migrations
 pnpm lint          # Biome lint + format check
 pnpm format        # fix formatting and imports
 pnpm typecheck
+pnpm test          # needs no database
 pnpm db:generate   # after changing src/db/schema.ts
 pnpm db:migrate
 ```

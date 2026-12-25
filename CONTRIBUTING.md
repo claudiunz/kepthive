@@ -29,7 +29,7 @@ Every change, the maintainer's included, goes through a pull request:
 1. **Branch** from `main`. Contributors work in a fork; maintainers can branch
    in this repository.
 2. **Open a pull request** early. A draft is fine while you work.
-3. **CI** runs the `check` job: lint, types, migrations and build. It must
+3. **CI** runs the `check` job: lint, types, tests, migrations and build. It must
    pass before merging.
 4. **Review**: a maintainer reviews within a week. Resolve every conversation
    before merging.
@@ -71,7 +71,7 @@ See [Getting started](README.md#getting-started). You need Node 24+, pnpm and
 Docker. Before pushing, run what CI runs:
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm build
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
 `pnpm format` fixes most lint problems.
@@ -89,6 +89,9 @@ should be an example for other contributors: clear, safe and tested.
   action and API route.
 - **Fix the cause of security and quality warnings.** Don't dismiss or hide
   them.
+- **Test what must not break**, first of all who can see private things. Tests sit
+  next to the code as `*.test.ts` and get an empty in-memory database, so they
+  need no setup and never touch your library.
 - **Settings over hard-coded values.** Limits, keys and addresses come from
   the environment, documented in `.env.example`.
 - **Comments explain why**, not what.
