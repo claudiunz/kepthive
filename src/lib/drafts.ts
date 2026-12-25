@@ -353,19 +353,17 @@ export async function moveDrafts(
   const fresh = safe.filter((l) => !known.has(l.url));
   const room = Math.min(fresh.length, await allowance(userId, "sync"));
   if (room) await use(userId, "sync", room);
-  const created = await placeholdersFor(
-    fresh
-      .slice(0, room)
-      .map(({ url, title }) => ({ url, title: title ?? undefined })),
-  );
+  const created = await placeholdersFor(fresh.slice(0, room).map((l) => l.url));
 
   let moved = 0;
   // Each leaves Drafts last, so if this stops halfway, nothing is lost and
   // moving the rest again adds no copies.
-  for (const { id, url, note } of safe) {
-    const itemId = known.get(url)?.id ?? created.get(url);
+  for (const { id, url, title, note } of safe) {
+    const added = created.get(url);
+    const itemId = known.get(url)?.id ?? added?.id;
     if (!itemId) continue;
-    await saveItem(userId, itemId, projectId);
+    const own = added?.waiting ? title?.slice(0, 200) : null;
+    await saveItem(userId, itemId, projectId, own);
     if (note) await addToNote(userId, itemId, note);
     await dismissDraft(userId, id);
     moved++;

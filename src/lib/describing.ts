@@ -5,6 +5,7 @@ import {
   eq,
   exists,
   inArray,
+  isNotNull,
   isNull,
   lt,
   or,
@@ -12,20 +13,19 @@ import {
 } from "drizzle-orm";
 import { after } from "next/server";
 import { db } from "@/db";
-import { item, itemTopic, save } from "@/db/schema";
-import { aiEnabled, extract } from "./ai";
+import { contribution, item, itemTopic, save } from "@/db/schema";
+import { aiEnabled, type ExtractedThing, extract } from "./ai";
 import { approvedCategories, resolveTopics, setItemTopics } from "./categories";
-import { describeFromPage } from "./describe";
+import { describeFromPage, isNamed } from "./describe";
 import { LimitError, use } from "./limits";
-import type { Page } from "./pages";
-import { itemDetails, readItem } from "./saves";
+import { type Page, readPage } from "./pages";
 import { DangerousSite, notDangerous } from "./sites";
-import { canonicalUrl, domainOf } from "./urls";
-import { UserError } from "./utils";
+import { canonicalUrl, doiOf, domainOf } from "./urls";
+import { parseTags, UserError } from "./utils";
 
 // Public items are described by this instance only, never by whoever sent the
-// link. A link shared or synced from another instance becomes a placeholder,
-// described in the background after the request is answered.
+// link. A link shared, synced, imported or saved with someone's own words becomes
+// a placeholder, described in the background after the request is answered.
 
 // Placeholders described per request, so background work stays short.
 const PER_REQUEST = 2;
@@ -74,16 +74,48 @@ export async function itemForLink(link: string, userId?: string) {
   return { id: found.id, url, waiting: !found.describedAt };
 }
 
+/** Reads an item's page. If it leads to a dangerous site, the item remembers. */
+export async function readItem({ id, url }: { id: string; url: string }) {
+  try {
+    return await readPage(url);
+  } catch (error) {
+    if (error instanceof DangerousSite && error.host !== domainOf(url))
+      await db.update(item).set({ leadsTo: error.host }).where(eq(item.id, id));
+    throw error;
+  }
+}
+
+/** An item's details from what the AI (or the page) found. */
+export function itemDetails(
+  url: string,
+  thing: ExtractedThing,
+  page?: Page | null,
+) {
+  return {
+    type: thing.type,
+    // The AI sometimes names a mention with nothing: the site will do.
+    title: (thing.title.trim() || domainOf(url)).slice(0, 200),
+    summary: thing.summary.slice(0, 500),
+    imageUrl: page?.imageUrl,
+    authors: (thing.authors.length
+      ? thing.authors
+      : (page?.authors ?? [])
+    ).slice(0, 50),
+    published: /^\d{4}(-\d{2}){0,2}$/.test(thing.published ?? "")
+      ? thing.published
+      : null,
+    publisher: thing.publisher?.trim().slice(0, 200) || null,
+    doi: doiOf(thing.doi ?? "") ?? doiOf(page?.doi ?? "") ?? doiOf(url),
+    tags: parseTags(thing.tags.join(",")).slice(0, 5),
+  };
+}
+
 /**
- * Describes a placeholder from its page, with this instance's own AI and
- * neutral prompt. context: what the person sharing it wrote, if public.
- * Returns whether it was described. One on a dangerous site isn't opened: it
+ * Describes a placeholder from its page alone, with this instance's own AI and
+ * neutral prompt: nothing anyone wrote about it goes in. Returns whether it was described. One on a dangerous site isn't opened: it
  * waits until the site is off the list.
  */
-export async function describeItem(
-  id: string,
-  context?: string,
-): Promise<boolean> {
+export async function describeItem(id: string): Promise<boolean> {
   // Claim it, so two requests don't describe the same item at once.
   const [claimed] = await db
     .update(item)
@@ -106,11 +138,11 @@ export async function describeItem(
     throw error;
   }
   const cats = await approvedCategories();
-  let thing = describeFromPage(claimed.url, page, context);
+  let thing = describeFromPage(claimed.url, page);
   if (aiEnabled()) {
     try {
       const { output } = await extract(
-        { url: claimed.url, text: context, page },
+        { url: claimed.url, page },
         cats.map((c) => c.slug),
         // No one's in particular, so there's no private summary to write.
         { summary: false },
@@ -140,17 +172,24 @@ export async function describeItem(
     .where(eq(item.id, id));
   await db.delete(itemTopic).where(eq(itemTopic.itemId, id));
   await setItemTopics(id, topics);
+  // Its page has a name for it now, so people's own aren't needed. That's no
+  // change of theirs, so its date stays.
+  if (page && isNamed(page))
+    await db
+      .update(save)
+      .set({ title: null, updatedAt: sql`${save.updatedAt}` })
+      .where(and(eq(save.itemId, id), isNotNull(save.title)));
   return true;
 }
 
 /**
- * After the response is sent: describes this placeholder first, then the
- * oldest others still waiting, a couple per request.
+ * After the response is sent: describes this placeholder first, then others that
+ * someone saved or shared, a couple per request.
  */
-export function describeLater(first?: { id: string; context?: string }) {
+export function describeLater(first?: string) {
   after(async () => {
     try {
-      if (first) await describeItem(first.id, first.context);
+      if (first) await describeItem(first);
       const waiting = await db
         .select({ id: item.id })
         .from(item)
@@ -158,6 +197,22 @@ export function describeLater(first?: { id: string; context?: string }) {
           and(
             isNull(item.describedAt),
             notDangerous(),
+            // Not what a page only mentions: that can wait until someone
+            // opens or saves it.
+            or(
+              exists(
+                db
+                  .select({ one: sql`1` })
+                  .from(save)
+                  .where(eq(save.itemId, item.id)),
+              ),
+              exists(
+                db
+                  .select({ one: sql`1` })
+                  .from(contribution)
+                  .where(eq(contribution.itemId, item.id)),
+              ),
+            ),
             or(
               isNull(item.describeTriedAt),
               lt(item.describeTriedAt, RETRY_AFTER),
@@ -174,28 +229,25 @@ export function describeLater(first?: { id: string; context?: string }) {
 }
 
 /**
- * Placeholders for many links at once, e.g. from an imported file. A title
- * from the file is shown until it's described. Returns each link's item id.
+ * Placeholders for many links at once, e.g. from an imported file. Returns each
+ * link's item, and whether it's still waiting to be described: until then, a
+ * title from the file can go on the save.
  */
-export async function placeholdersFor(
-  links: { url: string; title?: string }[],
-) {
-  const ids = new Map<string, string>();
-  if (!links.length) return ids;
+export async function placeholdersFor(urls: string[]) {
+  const items = new Map<string, { id: string; waiting: boolean }>();
+  if (!urls.length) return items;
   const cats = await approvedCategories();
   const [other] = resolveTopics(["other"], cats);
   const created = await db
     .insert(item)
     .values(
-      links.map(({ url, title }) => {
+      urls.map((url) => {
         const { hostname, pathname } = new URL(url);
         return {
           url,
           domain: domainOf(url),
           type: "other" as const,
-          title: (
-            title?.trim() || `${hostname}${pathname}`.replace(/\/$/, "")
-          ).slice(0, 200),
+          title: `${hostname}${pathname}`.replace(/\/$/, "").slice(0, 200),
           summary: "",
           categoryId: other,
           describedAt: null,
@@ -211,16 +263,12 @@ export async function placeholdersFor(
       .onConflictDoNothing();
   }
   const found = await db
-    .select({ id: item.id, url: item.url })
+    .select({ id: item.id, url: item.url, describedAt: item.describedAt })
     .from(item)
-    .where(
-      inArray(
-        item.url,
-        links.map((l) => l.url),
-      ),
-    );
-  for (const { id, url } of found) ids.set(url, id);
-  return ids;
+    .where(inArray(item.url, urls));
+  for (const { id, url, describedAt } of found)
+    items.set(url, { id, waiting: !describedAt });
+  return items;
 }
 
 /** Placeholders in someone's library that can be tried now. */

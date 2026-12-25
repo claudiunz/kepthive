@@ -63,6 +63,8 @@ export const itemSchema = z.object({
 export const recordSchema = itemSchema.extend({
   save: z.object({
     status: z.enum(SAVE_STATUSES),
+    // What you call it, while the item is a placeholder.
+    title: text(200).nullish(),
     note: longText.nullish(),
     tags: z.array(text(500)).max(10).default([]),
     sourceUrl: text(2000).nullish(),
@@ -153,6 +155,7 @@ export function toRecord({
     ...(!i.describedAt && { title: "" }),
     save: {
       status: s.status,
+      title: s.title,
       note: s.note,
       tags: s.tags,
       sourceUrl: s.sourceUrl,
@@ -309,6 +312,7 @@ async function importRecord(
     syncedAt,
     sourceUrl,
     status: record.save.status,
+    ...(found.waiting && record.save.title && { title: record.save.title }),
     note: record.save.note || null,
     tags: parseTags(record.save.tags.join(",")),
     projectId: record.project

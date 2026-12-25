@@ -38,6 +38,12 @@ import {
   topicsOf,
 } from "./categories";
 import { describeFromPage, firstLink } from "./describe";
+import {
+  describeLater,
+  itemDetails,
+  itemForLink,
+  readItem,
+} from "./describing";
 import { isHub } from "./hub";
 import { instructionsFor } from "./instructions";
 import { use } from "./limits";
@@ -47,7 +53,6 @@ import { projectIdFor } from "./projects";
 import { reportedAmong } from "./reports";
 import {
   checkSites,
-  DangerousSite,
   dangerIn,
   dangerousAmong,
   hostsOf,
@@ -63,7 +68,7 @@ import {
   sealRead,
   suggestSite,
 } from "./unlinked";
-import { addressOf, canonicalUrl, doiOf, domainOf, homeOf } from "./urls";
+import { addressOf, canonicalUrl, domainOf, homeOf } from "./urls";
 import { fields, parseTags, UserError } from "./utils";
 
 // Things that are a page of their own, never the site they're on.
@@ -157,40 +162,10 @@ export async function findByLinks(urls: string[]) {
 
 type Categories = Awaited<ReturnType<typeof approvedCategories>>;
 
-/** Reads an item's page. If it leads to a dangerous site, the item remembers. */
-export async function readItem({ id, url }: { id: string; url: string }) {
-  try {
-    return await readPage(url);
-  } catch (error) {
-    if (error instanceof DangerousSite && error.host !== domainOf(url))
-      await db.update(item).set({ leadsTo: error.host }).where(eq(item.id, id));
-    throw error;
-  }
-}
-
-/** An item's details from what the AI (or the page) found. */
-export function itemDetails(
-  url: string,
-  thing: ExtractedThing,
-  page?: Page | null,
-) {
-  return {
-    type: thing.type,
-    // The AI sometimes names a mention with nothing: the site will do.
-    title: (thing.title.trim() || domainOf(url)).slice(0, 200),
-    summary: thing.summary.slice(0, 500),
-    imageUrl: page?.imageUrl,
-    authors: (thing.authors.length
-      ? thing.authors
-      : (page?.authors ?? [])
-    ).slice(0, 50),
-    published: /^\d{4}(-\d{2}){0,2}$/.test(thing.published ?? "")
-      ? thing.published
-      : null,
-    publisher: thing.publisher?.trim().slice(0, 200) || null,
-    doi: doiOf(thing.doi ?? "") ?? doiOf(page?.doi ?? "") ?? doiOf(url),
-    tags: parseTags(thing.tags.join(",")).slice(0, 5),
-  };
+/** Finds the item for a link, or adds a placeholder with nothing but the link. */
+async function placeholder(url: string) {
+  await itemForLink(url);
+  return findItem(url);
 }
 
 /** Finds the item for a URL, or creates it from what the AI found. */
@@ -215,6 +190,13 @@ async function upsertItem(
   return created ?? (await findItem(url));
 }
 
+/**
+ * The item for something a page mentions. On the hub it's a placeholder: a page
+ * doesn't decide what everyone reads about another one.
+ */
+const mentionedItem = (url: string, thing: ExtractedThing, cats: Categories) =>
+  isHub() ? placeholder(url) : upsertItem(url, thing, cats);
+
 /** The first few things a page mentions that have a link, without dangerous ones. */
 async function safeMentions(mentions: ExtractedThing[]) {
   const linked = mentions.slice(0, 3).flatMap((thing) => {
@@ -233,7 +215,12 @@ async function addSave(
   userId: string,
   itemId: string,
   projectId: string | null,
-  extra: { note?: string; tags?: string[]; sourceUrl?: string | null } = {},
+  extra: {
+    title?: string | null;
+    note?: string;
+    tags?: string[];
+    sourceUrl?: string | null;
+  } = {},
 ) {
   const [created] = await db
     .insert(save)
@@ -241,6 +228,7 @@ async function addSave(
       userId,
       itemId,
       projectId,
+      title: extra.title,
       note: extra.note?.trim() || null,
       tags: extra.tags ?? [],
       sourceUrl: extra.sourceUrl,
@@ -315,6 +303,7 @@ export async function createSave(
   // Read the page itself (as typed: some sites only answer on "www.").
   const page = link ? await readPage(link) : null;
   const cats = await approvedCategories();
+  const wishes = ai ? await instructionsFor(userId, projectId) : undefined;
   // The same page under another address: after redirects, or its main one.
   const address = url && addressOf(url, page);
   if (address && address !== url) {
@@ -332,7 +321,7 @@ export async function createSave(
       described = await extract(
         { url: input.url, text: input.text, image: input.image, page },
         cats.map((c) => c.slug),
-        { instructions: await instructionsFor(userId, projectId) },
+        { instructions: wishes },
       );
     } catch (error) {
       if (!url) throw error;
@@ -358,13 +347,23 @@ export async function createSave(
     output.item.title = output.item.title.trim() || fromPage.title;
     output.item.summary = output.item.summary.trim() || fromPage.summary;
   }
+  // On the hub, everyone sees the item. What came from your words, or a picture,
+  // stays on your save, and the item is described later from its page alone.
+  const hub = isHub();
+  const yours =
+    hub &&
+    Boolean(input.text || input.image || read || input.tags?.length || wishes);
   // Your choices win over the AI's.
-  if (!described && input.tags?.length) output.item.tags = input.tags;
+  if (!hub && !described && input.tags?.length) output.item.tags = input.tags;
 
   const mentioned = [];
+  // What the AI called each of them.
+  const names = new Map<string, string>();
   for (const { mentionUrl, thing } of await safeMentions(output.mentions)) {
     if (mentionUrl !== url) {
-      mentioned.push(await upsertItem(mentionUrl, thing, cats));
+      const about = await mentionedItem(mentionUrl, thing, cats);
+      mentioned.push(about);
+      names.set(about.id, thing.title);
     }
   }
 
@@ -378,9 +377,14 @@ export async function createSave(
   const ownUrl =
     filed || (output.item.url ? canonicalUrl(output.item.url) : null);
   if (ownUrl) await refuseDangerous(domainOf(ownUrl));
-  const main = ownUrl
-    ? await upsertItem(ownUrl, output.item, cats, filed ? page : null)
-    : mentioned.shift();
+  let main: typeof item.$inferSelect | undefined;
+  if (!ownUrl) {
+    main = mentioned.shift();
+  } else if (yours) {
+    main = await placeholder(ownUrl);
+  } else {
+    main = await upsertItem(ownUrl, output.item, cats, filed ? page : null);
+  }
   if (!main) {
     throw new LinkNeeded(
       nameOf(output.item.title),
@@ -396,8 +400,12 @@ export async function createSave(
       .onConflictDoNothing();
   }
 
+  const waiting = !main.describedAt;
+  const name = (!ownUrl && names.get(main.id)) || output.item.title;
+  const title = (yours && waiting && name.trim().slice(0, 200)) || null;
   const created = await addSave(userId, main.id, projectId, {
     ...mine,
+    title,
     sourceUrl: pasted(main),
   });
   if (created) {
@@ -421,7 +429,8 @@ export async function createSave(
         : []),
     ]);
   }
-  return main;
+  if (waiting) describeLater(main.id);
+  return { ...main, title: title ?? main.title };
 }
 
 /**
@@ -526,7 +535,7 @@ export async function describeAgain(userId: string, itemId: string) {
 
   for (const { mentionUrl, thing } of await safeMentions(output.mentions)) {
     if (mentionUrl === url) continue;
-    const mentioned = await upsertItem(mentionUrl, thing, cats);
+    const mentioned = await mentionedItem(mentionUrl, thing, cats);
     await db
       .insert(mention)
       .values({ itemId, mentionedId: mentioned.id })
@@ -562,7 +571,11 @@ export async function summariseSave(userId: string, saveId: string) {
   const content = await summarise(
     {
       url: found.item.url,
-      text: [found.item.title, found.item.summary, found.save.note]
+      text: [
+        found.save.title ?? found.item.title,
+        found.item.summary,
+        found.save.note,
+      ]
         .filter(Boolean)
         .join("\n"),
       page,
@@ -584,13 +597,17 @@ async function addSummary(saveId: string, content: string, extractor: string) {
     .where(eq(save.id, saveId));
 }
 
-/** Saves a known item, e.g. a tool mentioned in a post you saved. */
+/**
+ * Saves a known item, e.g. a tool mentioned in a post you saved. title: what you
+ * call it, while its page hasn't said.
+ */
 export async function saveItem(
   userId: string,
   itemId: string,
   projectId: string | null = null,
+  title?: string | null,
 ) {
-  await addSave(userId, itemId, projectId);
+  await addSave(userId, itemId, projectId, { title });
 }
 
 const updateSchema = z.object({
@@ -689,6 +706,9 @@ export async function listSaves(
   ]);
   return saves.map((s) => ({
     ...s,
+    item: { ...s.item, title: s.save.title ?? s.item.title },
+    // What it's called without your own words.
+    sharedTitle: s.item.title,
     // The dangerous site it's on or leads to, if any.
     danger: dangerIn(dangerous, s.item),
     // Whether you reported it as dangerous.

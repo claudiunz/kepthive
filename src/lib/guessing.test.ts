@@ -79,12 +79,26 @@ async function guess(times: number, login = "ana") {
   return answers.filter((a) => REFUSED.test(a.error ?? "")).length;
 }
 
+/**
+ * As if there were many more wrong passwords like those so far. Really checking
+ * each one is slow on purpose.
+ */
+async function repeatGuesses(times: number) {
+  const rows = await db.select().from(verification);
+  await db.insert(verification).values(
+    rows.flatMap((row) =>
+      Array.from({ length: times - 1 }, () => ({
+        ...row,
+        id: crypto.randomUUID(),
+      })),
+    ),
+  );
+}
+
 /** Guesses from as many networks as it takes to use up Ana's account limit. */
 async function guessFromEverywhere() {
-  for (let i = 1; i <= 5; i++) {
-    browser.ip = `198.51.100.${i}`;
-    await guess(20);
-  }
+  await guess(1);
+  await repeatGuesses(100);
   browser.ip = "198.51.100.99";
 }
 
@@ -100,9 +114,12 @@ beforeEach(async () => {
 });
 
 test("one network gets 20 wrong passwords, whatever the account", async () => {
-  expect(await guess(15)).toBe(0);
-  expect(await guess(10, "ben@example.com")).toBeGreaterThanOrEqual(5);
-  await guess(5);
+  await guess(1);
+  await guess(1, "ben@example.com");
+  await repeatGuesses(9);
+  // 18 so far. Sent at once, no more than 2 of these get through.
+  expect(await guess(4)).toBeGreaterThanOrEqual(2);
+  await guess(2);
   expect((await signIn()).error).toMatch(REFUSED);
   expect((await signInByApi(PASSWORD)).status).toBe(429);
 
@@ -112,8 +129,8 @@ test("one network gets 20 wrong passwords, whatever the account", async () => {
 });
 
 test("wrong passwords through the API count too", async () => {
-  for (let i = 0; i < 20; i++)
-    expect((await signInByApi(`a-guess-${i}`)).status).toBe(401);
+  expect((await signInByApi("a-guess")).status).toBe(401);
+  await repeatGuesses(20);
   expect((await signInByApi(PASSWORD)).status).toBe(429);
   expect((await signIn()).error).toMatch(REFUSED);
 });
@@ -140,7 +157,8 @@ test("setting a new password by email clears the account's limit", async () => {
 });
 
 test("right passwords don't count", async () => {
-  for (let i = 0; i < 25; i++) await expect(signIn()).rejects.toThrow(IN);
+  await expect(signIn()).rejects.toThrow(IN);
+  expect((await signInByApi(PASSWORD)).status).toBe(200);
   expect(await db.$count(verification)).toBe(0);
 });
 
@@ -153,8 +171,8 @@ test("what was typed isn't stored as it is", async () => {
 
 test("an open laptop can't be used to guess the password", async () => {
   await expect(signIn()).rejects.toThrow(IN);
-  for (let i = 0; i < 20; i++)
-    await setUpTwoFactorAction({}, form({ password: `a-guess-${i}` }));
+  await setUpTwoFactorAction({}, form({ password: "a-guess" }));
+  await repeatGuesses(20);
   const answer = await setUpTwoFactorAction({}, form({ password: PASSWORD }));
   expect(answer.error).toMatch(REFUSED);
   expect(answer.setup).toBeUndefined();

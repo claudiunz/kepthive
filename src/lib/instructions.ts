@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { item, project, save, user } from "@/db/schema";
 import { aiEnabled, suggestInstructions } from "./ai";
@@ -62,7 +62,7 @@ export async function proposeInstructions(
       note: save.note,
       tags: save.tags,
       type: item.type,
-      title: item.title,
+      title: sql<string>`coalesce(${save.title}, ${item.title})`,
       itemTags: item.tags,
     })
     .from(save)

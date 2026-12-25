@@ -35,7 +35,10 @@ async function load(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await load(params);
   return found
-    ? { title: found.item.title, description: found.item.summary }
+    ? {
+        title: found.saved?.title ?? found.item.title,
+        description: found.item.summary,
+      }
     : {};
 }
 
@@ -44,13 +47,14 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
   if (!found) notFound();
   const { item, topics, contributions, mentions, mentionedIn, user, saved } =
     found;
+  const title = saved?.title ?? item.title;
   const danger = dangerIn(await dangerousAmong(hostsOf(item)), item);
   checkLater(hostsOf(item));
   const reported =
     user !== null && (await reportedAmong(user.id, [item.id])).size > 0;
   const warned = danger !== null || reported;
   // A link shared from another instance, not described yet: try again now.
-  if (!item.describedAt && !danger) describeLater({ id: item.id });
+  if (!item.describedAt && !danger) describeLater(item.id);
   const hub = hubUrl();
   // On the hub, the hive is right here: show it to everyone.
   const finds = hub ? [] : await relatedTo([item.id]);
@@ -88,9 +92,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
           ))}
           <span className="muted">{item.type}</span>
         </p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-          {item.title}
-        </h1>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight">{title}</h1>
         <p className="my-3 text-stone-700 dark:text-neutral-300">
           {item.describedAt || danger
             ? item.summary
