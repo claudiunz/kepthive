@@ -234,6 +234,7 @@ A key that can only save gets just those. One that can save and read also gets:
 | `open_project`   | A project's description and instructions, and its newest 100 saves                                      |
 | `list_drafts`    | What's waiting in Drafts, up to 100 at a time, and how many there are                                   |
 | `move_drafts`    | Moves up to 100 drafts at once to a project                                                             |
+| `move_saves`     | Moves up to 100 saves and notes at once to another project                                              |
 
 **Your notes stay out of it** until you press **Let it read my notes** next to
 the key in Settings. Until then the assistant doesn't get, or find anything by,
@@ -241,12 +242,13 @@ notes on saves and drafts, notes without a link, or the private summary of a sav
 that has a note, as that may repeat it. A key with full access also works here,
 without your notes, though it can read them through the API.
 
-It can't change or delete your saves. Saving a link again adds the new details to
-your note, and moves it if another project is given.
+It can move your saves between projects, but not edit or delete them. Saving a
+link again adds the new details to your note, and moves it if another project is
+given.
 
-Drafts moved this way are filed at once and described later, like imported links,
-so sorting hundreds is quick. New links count towards `LIMIT_SYNCED_PER_DAY`.
-Dangerous links stay in Drafts for you to decide.
+Drafts moved with `move_drafts` are filed at once and described later, like imported
+links, so sorting hundreds is quick. New links count towards
+`LIMIT_SYNCED_PER_DAY`. Dangerous links stay in Drafts for you to decide.
 
 [mcp]: https://modelcontextprotocol.io
 [better-auth]: https://www.better-auth.com/docs

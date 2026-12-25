@@ -14,6 +14,7 @@ import {
   type Kept,
   keptSection,
   listKept,
+  moveSaves,
   searchKept,
   withoutNotes,
 } from "@/lib/library";
@@ -26,8 +27,8 @@ import { version } from "../../../package.json";
 
 // An MCP server for AI assistants, e.g. Muse. What it offers depends on the key:
 // one that can only save gets no tool that reads the library, and the others
-// see notes only when that's turned on for them. Those can also move drafts to a
-// project. Nothing here deletes anything, or takes it out of the library.
+// see notes only when that's turned on for them. Those can also move drafts and
+// saves to a project. Nothing here deletes anything, or takes it out of the library.
 
 const text = (message: string, isError = false) => ({
   content: [{ type: "text" as const, text: message }],
@@ -245,19 +246,36 @@ function addReadingTools(server: McpServer, userId: string, notes: boolean) {
   );
 }
 
-// Drafts listed or moved at once, so an answer stays short enough to read.
-const MAX_DRAFTS = 100;
+// Drafts listed, or drafts and saves moved, at once, so an answer stays short enough to read.
+const MAX_AT_ONCE = 100;
 
 const waiting = (left: number) =>
   left === 1 ? "1 draft is waiting." : `${left} drafts are waiting.`;
 
-/** The tools that sort Drafts, with your notes or without. */
+/** What to move and where, for the tools that do. */
+const moving = (ids: string) =>
+  z.object({
+    ids: z.array(z.uuid()).min(1).max(MAX_AT_ONCE).describe(ids),
+    project: z
+      .string()
+      .max(80)
+      .describe("The project's name, from list_projects"),
+  });
+
+/** The project to move things to, or an error if there's none by that name. */
+async function destination(userId: string, name: string) {
+  const project = projectNamed(await activeProjects(userId), name);
+  if (!project) throw new UserError(`There's no project called "${name}".`);
+  return project;
+}
+
+/** The tools that sort drafts and saves, with your notes or without. */
 function addSortingTools(server: McpServer, userId: string, notes: boolean) {
   server.registerTool(
     "list_drafts",
     {
       title: "List drafts",
-      description: `The links and notes waiting in the person's Drafts to be sorted, up to ${MAX_DRAFTS} at a time, and how many there are in all. Use move_drafts to file them.`,
+      description: `The links and notes waiting in the person's Drafts to be sorted, up to ${MAX_AT_ONCE} at a time, and how many there are in all. Use move_drafts to file them.`,
       inputSchema: z.object({
         after: z
           .uuid()
@@ -272,12 +290,12 @@ function addSortingTools(server: McpServer, userId: string, notes: boolean) {
       answer(async () => {
         const [left, drafts] = await Promise.all([
           countDrafts(userId, notes),
-          nextDrafts(userId, { after, notes, max: MAX_DRAFTS }),
+          nextDrafts(userId, { after, notes, max: MAX_AT_ONCE }),
         ]);
         return [
           waiting(left),
           drafts.map(draftBrief).join("\n"),
-          drafts.length === MAX_DRAFTS &&
+          drafts.length === MAX_AT_ONCE &&
             `There may be more: call list_drafts again with after: ${drafts.at(-1)?.id}`,
           !notes && NO_NOTES,
         ]
@@ -292,17 +310,7 @@ function addSortingTools(server: McpServer, userId: string, notes: boolean) {
       title: "Move drafts to a project",
       description:
         "Moves drafts to one of the person's projects, when they ask you to sort them. Each leaves Drafts and keeps its note, so nothing is copied: don't save it again with save_link or save_note. Leave a draft where it is if no project fits.",
-      inputSchema: z.object({
-        ids: z
-          .array(z.uuid())
-          .min(1)
-          .max(MAX_DRAFTS)
-          .describe("The drafts' ids, from list_drafts"),
-        project: z
-          .string()
-          .max(80)
-          .describe("The project's name, from list_projects"),
-      }),
+      inputSchema: moving("The drafts' ids, from list_drafts"),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -312,9 +320,7 @@ function addSortingTools(server: McpServer, userId: string, notes: boolean) {
     },
     ({ ids, project: name }) =>
       answer(async () => {
-        const project = projectNamed(await activeProjects(userId), name);
-        if (!project)
-          throw new UserError(`There's no project called "${name}".`);
+        const project = await destination(userId, name);
         const { moved, dangerous, postponed } = await moveDrafts(
           userId,
           ids,
@@ -332,6 +338,35 @@ function addSortingTools(server: McpServer, userId: string, notes: boolean) {
           missing &&
             `${missing} weren't in Drafts, e.g. because they were moved already.`,
           waiting(await countDrafts(userId, notes)),
+          missing && !notes && NO_NOTES,
+        ]
+          .filter(Boolean)
+          .join("\n\n");
+      }),
+  );
+
+  server.registerTool(
+    "move_saves",
+    {
+      title: "Move saves to another project",
+      description:
+        "Moves saves and notes that are already in the library to one of the person's projects, out of the one they're in, when they ask you to reorganise them. Nothing else about them changes. For what's still in Drafts, use move_drafts.",
+      inputSchema: moving("Their ids, from search_library or open_project"),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    ({ ids, project: name }) =>
+      answer(async () => {
+        const project = await destination(userId, name);
+        const moved = await moveSaves(userId, ids, project.id, notes);
+        const missing = new Set(ids).size - moved;
+        return [
+          `Moved ${moved} to ${project.name}.`,
+          missing && `${missing} weren't found in the library.`,
           missing && !notes && NO_NOTES,
         ]
           .filter(Boolean)

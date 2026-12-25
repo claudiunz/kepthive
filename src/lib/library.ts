@@ -1,4 +1,4 @@
-import { and, desc, eq, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { category, extraction, item, note, project, save } from "@/db/schema";
@@ -155,6 +155,30 @@ export async function searchKept(
   const kept = await listKept(userId, undefined, ids);
   const place = (entry: Kept) => ids.indexOf(idOf(entry));
   return kept.sort((a, b) => place(a) - place(b));
+}
+
+/**
+ * Moves saves and notes to a project, and returns how many. Without notes, those
+ * that have no link are left alone.
+ */
+export async function moveSaves(
+  userId: string,
+  ids: string[],
+  projectId: string,
+  notes: boolean,
+) {
+  const saves = await db
+    .update(save)
+    .set({ projectId })
+    .where(and(eq(save.userId, userId), inArray(save.id, ids)))
+    .returning({ id: save.id });
+  if (!notes) return saves.length;
+  const moved = await db
+    .update(note)
+    .set({ projectId })
+    .where(and(eq(note.userId, userId), inArray(note.id, ids)))
+    .returning({ id: note.id });
+  return saves.length + moved.length;
 }
 
 export const idOf = (entry: Kept) =>
