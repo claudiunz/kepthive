@@ -150,13 +150,19 @@ export const item = pgTable(
 );
 
 /**
- * Whether a site was reported for malware or phishing, when last checked. One
- * row per site, so one check covers every draft, save and share on it.
+ * Whether a site was reported for malware or phishing, when last checked, or
+ * was blocked by a moderator. One row per site, so it covers every draft, save
+ * and share on it.
  */
 export const siteCheck = pgTable("site_check", {
   host: text("host").primaryKey(),
   dangerous: boolean("dangerous").notNull(),
   checkedAt: timestamp("checked_at").defaultNow().notNull(),
+  // Set by a moderator, and kept whatever the checks say.
+  blockedAt: timestamp("blocked_at"),
+  blockedBy: text("blocked_by").references(() => user.id, {
+    onDelete: "set null",
+  }),
 });
 
 /** What an item is about: up to 3 categories, so it shows in each. */
@@ -324,6 +330,24 @@ export const contribution = pgTable(
     index().on(t.itemId),
     index().on(t.userId, t.createdAt),
   ],
+);
+
+/**
+ * A link someone reported as dangerous. It only changes what they see, until a
+ * moderator blocks the site. Private saves are never shown to moderators.
+ */
+export const report = pgTable(
+  "report",
+  {
+    userId: userRef("user_id"),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => item.id, { onDelete: "cascade" }),
+    // When a moderator dismissed it or blocked the site.
+    reviewedAt: timestamp("reviewed_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.itemId] }), index().on(t.itemId)],
 );
 
 /** "This helped me" on a contribution. */

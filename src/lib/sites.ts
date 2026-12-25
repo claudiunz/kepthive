@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { and, inArray, notExists, type SQL, sql } from "drizzle-orm";
+import { and, inArray, isNotNull, notExists, or, sql } from "drizzle-orm";
 import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
@@ -30,6 +30,14 @@ const filterUrl = () => {
 /** What to tell people, and their assistants, about a dangerous site. */
 export const dangerWarning = (host: string) =>
   `${host} was reported for malware or phishing. Don't open this link.`;
+
+/** The warning on something in your library, if there's one. */
+export const warningOn = (row: { danger: string | null; reported: boolean }) =>
+  row.danger
+    ? dangerWarning(row.danger)
+    : row.reported
+      ? "Reported as dangerous by the person who saved it. Don't open this link."
+      : null;
 
 /** Thrown instead of opening a link on a dangerous site, or one leading to it. */
 export class DangerousSite extends UserError {
@@ -76,18 +84,25 @@ function canAsk(host: string) {
   }
 }
 
+/** In a query on site checks: the dangerous ones. A block counts with checks off. */
+const flagged = () =>
+  or(
+    isNotNull(siteCheck.blockedAt),
+    filterUrl() ? siteCheck.dangerous : undefined,
+  );
+
 type Hosts = (string | null | undefined)[];
 
 const unique = (hosts: Hosts) => [...new Set(hosts.filter((h) => h != null))];
 
-/** Which of these sites were dangerous when last checked. Asks no one. */
+/** Which of these sites are blocked, or were dangerous when last checked. Asks no one. */
 export async function dangerousAmong(hosts: Hosts): Promise<Set<string>> {
   const wanted = unique(hosts);
-  if (!filterUrl() || !wanted.length) return new Set();
+  if (!wanted.length) return new Set();
   const rows = await db
     .select({ host: siteCheck.host })
     .from(siteCheck)
-    .where(and(siteCheck.dangerous, inArray(siteCheck.host, wanted)));
+    .where(and(flagged(), inArray(siteCheck.host, wanted)));
   return new Set(rows.map((r) => r.host));
 }
 
@@ -99,7 +114,7 @@ export async function dangerousAmong(hosts: Hosts): Promise<Set<string>> {
 export async function checkSites(hosts: Hosts): Promise<Set<string>> {
   const filter = filterUrl();
   const wanted = unique(hosts).filter(canAsk);
-  if (!filter || !wanted.length) return new Set();
+  if (!filter || !wanted.length) return dangerousAmong(hosts);
 
   const known = await db
     .select()
@@ -130,7 +145,7 @@ export async function checkSites(hosts: Hosts): Promise<Set<string>> {
         },
       });
   }
-  return dangerousAmong(wanted);
+  return dangerousAmong(hosts);
 }
 
 /** Checks the sites on a page after it's sent, as good ones get hacked. */
@@ -163,15 +178,14 @@ export const dangerIn = (
 ) => hostsOf(thing).find((host) => host && dangerous.has(host)) ?? null;
 
 /** In a query on items: leaves out those on, or leading to, a dangerous site. */
-export function notDangerous(): SQL | undefined {
-  if (!filterUrl()) return;
+export function notDangerous() {
   return notExists(
     db
       .select({ one: sql`1` })
       .from(siteCheck)
       .where(
         and(
-          siteCheck.dangerous,
+          flagged(),
           sql`${siteCheck.host} in (${item.domain}, ${item.leadsTo})`,
         ),
       ),

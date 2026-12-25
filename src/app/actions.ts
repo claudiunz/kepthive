@@ -31,6 +31,13 @@ import {
 } from "@/lib/projects";
 import { findsFor, type Related } from "@/lib/related";
 import {
+  blockSite,
+  dismissReports,
+  reportItem,
+  unblockSite,
+  withdrawReport,
+} from "@/lib/reports";
+import {
   deleteSave,
   describeAgain,
   parseSaveForm,
@@ -365,6 +372,40 @@ export async function reviewCategoryAction(
   const user = await requireUser();
   if (!isModerator(user)) notFound();
   await reviewCategory(user.id, id, approve, String(form.get("reason") ?? ""));
+  refresh();
+}
+
+/** Marks a link as dangerous for you and, if it's public, asks a moderator. */
+export async function reportAction(itemId: string): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await reportItem(user.id, itemId);
+    refresh();
+    return {};
+  } catch (error) {
+    return failed(error);
+  }
+}
+
+export async function withdrawReportAction(itemId: string) {
+  const user = await requireUser();
+  await withdrawReport(user.id, itemId);
+  refresh();
+}
+
+/** Blocks a reported link's site for everyone, or leaves it as it is. */
+export async function reviewReportAction(itemId: string, block: boolean) {
+  const user = await requireUser();
+  if (!isModerator(user)) notFound();
+  if (block) await blockSite(user.id, itemId);
+  else await dismissReports(itemId);
+  refresh();
+}
+
+export async function unblockSiteAction(host: string) {
+  const user = await requireUser();
+  if (!isModerator(user)) notFound();
+  await unblockSite(host);
   refresh();
 }
 

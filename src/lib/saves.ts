@@ -44,6 +44,7 @@ import { use } from "./limits";
 import { type Page, readPage } from "./pages";
 import { MAX_IMAGE_BYTES, TOO_LARGE } from "./pictures";
 import { projectIdFor } from "./projects";
+import { reportedAmong } from "./reports";
 import {
   checkSites,
   DangerousSite,
@@ -667,11 +668,16 @@ export async function listSaves(
     : [];
 
   const topics = await topicsOf(itemIds);
-  const dangerous = await dangerousAmong(saves.flatMap((s) => hostsOf(s.item)));
+  const [dangerous, reported] = await Promise.all([
+    dangerousAmong(saves.flatMap((s) => hostsOf(s.item))),
+    reportedAmong(userId, itemIds),
+  ]);
   return saves.map((s) => ({
     ...s,
     // The dangerous site it's on or leads to, if any.
     danger: dangerIn(dangerous, s.item),
+    // Whether you reported it as dangerous.
+    reported: reported.has(s.item.id),
     topics: topics.get(s.item.id) ?? [],
     // Newest first, so the first match is the latest summary.
     summary: summaries.find((x) => x.saveId === s.save.id)?.content ?? null,

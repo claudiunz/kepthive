@@ -126,6 +126,7 @@ app shows it; an instance syncing shows the hub's message too.
 | What                             | Default  | Setting                   |
 | -------------------------------- | -------- | ------------------------- |
 | Shares (picks, reviews, tips...) | 30/hour  | `LIMIT_SHARES_PER_HOUR`   |
+| Links reported as dangerous      | 20/day   | `LIMIT_REPORTS_PER_DAY`   |
 | New links to read and describe   | 100/day  | `LIMIT_NEW_LINKS_PER_DAY` |
 | Private summaries on request     | 50/day   | `LIMIT_SUMMARIES_PER_DAY` |
 | Synced saves                     | 1000/day | `LIMIT_SYNCED_PER_DAY`    |
@@ -156,6 +157,21 @@ site's address. An answer of `0.0.0.0` means it's blocked. The answer is kept in
   warnings go and its shares come back.
 - **If the service can't be reached**, its last answer counts and a new site is
   let through, so saving still works.
+
+### Reports
+
+New scam sites take a while to reach any list, so people can report a link
+(`src/lib/reports.ts`).
+
+- **A report only changes what its author sees**: a warning, and they can't
+  share the link. Otherwise anyone could take down a site they dislike.
+- **Moderators review reports of public links** at `/admin/reports`. A link that's
+  only in private libraries stays private, reported or not.
+- **Blocking covers the whole site**, exactly like one on the list: it's never
+  opened, and its shares are hidden. It stays until it's unblocked there,
+  whatever the list says and even with checks off.
+- **Each instance has its own reports.** Public links live on the hub, so that's
+  where to report them for everyone.
 
 ## Design rules
 

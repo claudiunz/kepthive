@@ -6,7 +6,7 @@ import {
   deleteContribution,
   parseContribution,
 } from "./contributions";
-import { hostsOf, refuseDangerous } from "./sites";
+import { checkShareable } from "./reports";
 import { isHub, publishToHub, unpublishFromHub } from "./sync";
 import { UserError } from "./utils";
 
@@ -20,7 +20,7 @@ export async function share(userId: string, itemId: string, input: unknown) {
 
   const [found] = await db.select().from(item).where(eq(item.id, itemId));
   if (!found) throw new UserError("Item not found.");
-  await refuseDangerous(...hostsOf(found));
+  await checkShareable(userId, found);
   const hubId = await publishToHub(userId, found.url, parsed);
   return contribute(userId, itemId, parsed, hubId);
 }

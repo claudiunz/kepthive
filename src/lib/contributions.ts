@@ -20,7 +20,7 @@ import {
 } from "./categories";
 import { use } from "./limits";
 import { notify } from "./notifications";
-import { hostsOf, refuseDangerous } from "./sites";
+import { checkShareable } from "./reports";
 import { UserError } from "./utils";
 
 const schema = z.object({
@@ -62,7 +62,7 @@ export async function contribute(
   await use(userId, "share");
   const [target] = await db.select().from(item).where(eq(item.id, itemId));
   if (!target) throw new UserError("Item not found.");
-  await refuseDangerous(...hostsOf(target));
+  await checkShareable(userId, target);
   const cats = await approvedCategories();
   const topics = cleanTopics(suggested, cats);
   await fillTopics(target, topics, cats);

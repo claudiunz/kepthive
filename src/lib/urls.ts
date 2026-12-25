@@ -64,6 +64,9 @@ export function addressOf(
 const SHARED_HOSTS =
   /(^|\.)(github\.com|gitlab\.com|bitbucket\.org|huggingface\.co|youtube\.com|youtu\.be|vimeo\.com|medium\.com|substack\.com|reddit\.com|x\.com|twitter\.com|facebook\.com|instagram\.com|tiktok\.com|linkedin\.com|threads\.net|producthunt\.com|apps\.apple\.com|play\.google\.com|chromewebstore\.google\.com|notion\.site|vercel\.app|netlify\.app|github\.io|pages\.dev|wikipedia\.org|arxiv\.org|doi\.org)$/;
 
+/** Whether a site is a platform, where anyone can publish. */
+export const isPlatform = (host: string) => SHARED_HOSTS.test(host);
+
 // A site's own pages about itself, rather than things on it.
 const SITE_PAGES =
   /^\/(home|index(\.html?)?|pricing|plans|features|about|download|downloads|app|product|enterprise|teams|business|signup|sign-up|login|get-started|start)$/i;

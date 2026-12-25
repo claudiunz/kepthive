@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { DangerNotice } from "@/components/danger-notice";
+import { DangerNotice, ReportedNotice } from "@/components/danger-notice";
 import { Markdown } from "@/components/markdown";
+import { ReportButton } from "@/components/report-button";
 import { SummariseButton } from "@/components/summarise-button";
 import { SyncButton } from "@/components/sync-button";
 import { Thumb } from "@/components/thumb";
@@ -27,7 +28,7 @@ type Project = { id: string; name: string };
 
 /** One save: a calm card to read, with its edit form one click away. */
 export function SaveCard({
-  row: { save, item, topics, project, mentions, summary, danger },
+  row: { save, item, topics, project, mentions, summary, danger, reported },
   projects,
   showProject,
   ai,
@@ -41,6 +42,7 @@ export function SaveCard({
   // Whether you've connected to the hub to sync saves to.
   sync: boolean;
 }) {
+  const warned = danger !== null || reported;
   const meta = [
     item.authors.join(", "),
     item.published?.slice(0, 4),
@@ -50,13 +52,17 @@ export function SaveCard({
 
   return (
     <li className="card">
-      {danger && (
+      {warned && (
         <div className="mb-3">
-          <DangerNotice host={danger} />
+          {danger ? (
+            <DangerNotice host={danger} />
+          ) : (
+            <ReportedNotice itemId={item.id} />
+          )}
         </div>
       )}
       <div className="flex gap-4">
-        <Thumb imageUrl={danger ? null : item.imageUrl} domain={item.domain} />
+        <Thumb imageUrl={warned ? null : item.imageUrl} domain={item.domain} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <Link
@@ -135,7 +141,7 @@ export function SaveCard({
               <span className="group-open:hidden">Edit</span>
               <span className="hidden group-open:inline">Close</span>
             </span>
-            {!danger && (
+            {!warned && (
               <Link
                 href={`/items/${item.id}`}
                 className="muted hover:text-stone-900 dark:hover:text-neutral-100"
@@ -205,6 +211,7 @@ export function SaveCard({
               </button>
             </div>
           </form>
+          {!warned && <ReportButton itemId={item.id} />}
         </details>
 
         {sync &&
@@ -223,7 +230,7 @@ export function SaveCard({
               />
             </div>
           ))}
-        {ai && !danger && (
+        {ai && !warned && (
           <div className="shrink-0 self-start">
             <SummariseButton
               saveId={save.id}

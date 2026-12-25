@@ -255,11 +255,16 @@ without opening it. To use another service or turn this off, set
 `SITE_FILTER_URL` (see `.env.example`). How it works is in
 [docs/architecture.md](docs/architecture.md#dangerous-links).
 
+If you spot a bad link that isn't on the list, press **Report as dangerous**. You
+get the warning and can't share the link. If it's public, a moderator reviews it
+and can block the site for everyone.
+
 [families]: https://developers.cloudflare.com/1.1.1.1/setup/#1111-for-families
 
 ### Admins
 
-Admins and moderators review category suggestions at `/admin/categories`. To
+Admins and moderators review reported links and category suggestions at
+`/admin`. Links that are only in someone's private library never show there. To
 make someone an admin:
 
 ```bash

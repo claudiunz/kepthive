@@ -74,14 +74,25 @@ about, and lets five reels lead to one tool page.
 
 ### `site_check`: dangerous sites (shared)
 
-Whether a site was reported for malware or phishing. See
+Whether a site was reported for malware or phishing, or blocked here. See
 [Dangerous links](architecture.md#dangerous-links).
 
-| Field        | Notes                              |
-| ------------ | ---------------------------------- |
-| `host`       | The site, without `www.`           |
-| `dangerous`  | What the service said              |
-| `checked_at` | When. It's asked again after a day |
+| Field                      | Notes                                |
+| -------------------------- | ------------------------------------ |
+| `host`                     | The site, without `www.`             |
+| `dangerous`                | What the service said                |
+| `checked_at`               | When. It's asked again after a day   |
+| `blocked_at`, `blocked_by` | When a moderator blocked it, and who |
+
+### `report`: links reported as dangerous (private)
+
+One per user and item. Moderators see how many people reported a public link,
+not who. See [Reports](architecture.md#reports).
+
+| Field                | Notes                                             |
+| -------------------- | ------------------------------------------------- |
+| `user_id`, `item_id` | Who reported what                                 |
+| `reviewed_at`        | When a moderator dismissed it or blocked the site |
 
 ### `save`: your copy (private)
 

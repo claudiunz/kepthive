@@ -6,6 +6,7 @@ import { LogoMark } from "@/components/logo";
 import { NavLink } from "@/components/nav-link";
 import { getUser, isModerator } from "@/lib/auth";
 import { countDrafts } from "@/lib/drafts";
+import { countReports } from "@/lib/reports";
 import { signOut } from "./actions";
 import "./globals.css";
 
@@ -41,6 +42,12 @@ async function DraftsLink() {
   return <NavLink href="/drafts">Drafts{waiting > 0 && ` ${waiting}`}</NavLink>;
 }
 
+/** For moderators, with how many reported links are waiting. */
+async function AdminLink() {
+  const waiting = await countReports();
+  return <NavLink href="/admin">Admin{waiting > 0 && ` ${waiting}`}</NavLink>;
+}
+
 async function Account() {
   const user = await getUser();
   if (!user)
@@ -54,7 +61,7 @@ async function Account() {
 
   return (
     <form action={signOut} className="flex items-center gap-4">
-      {isModerator(user) && <NavLink href="/admin/categories">Admin</NavLink>}
+      {isModerator(user) && <AdminLink />}
       <NavLink href="/notifications">Notices</NavLink>
       <NavLink href="/settings">Settings</NavLink>
       <button type="submit" className="masthead-link">
