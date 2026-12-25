@@ -18,6 +18,7 @@ import {
   setReadsNotesAction,
 } from "../actions";
 import { ApiKeyForm } from "./api-key-form";
+import { AssistantGuide } from "./assistant-guide";
 import { Bookmarklet } from "./bookmarklet";
 import { ConnectForm } from "./connect-form";
 import { ImportForm } from "./import-form";
@@ -268,34 +269,18 @@ function Assistants() {
   return (
     <Connections
       title="Use it from an AI assistant"
-      localNote="For AI apps on this computer. Online assistants like Muse can't reach it: set them up in the Settings of your online one, e.g. kepthive.app."
+      localNote="For AI apps on this computer. Online assistants, like Claude and Muse, can't reach it: set them up in the Settings of your online one, e.g. kepthive.app."
     >
       <p className="muted">
-        Let Muse, or another assistant that supports MCP, answer from what you
-        saved, load a project to work on it with you, save links and notes to
-        your Drafts or a project, and sort your drafts and saves into projects.
-        It can't edit or delete your saves.
+        Let Claude, Muse, or another assistant that supports MCP, answer from
+        what you saved, load a project to work on it with you, save links and
+        notes to your Drafts or a project, and sort your drafts and saves into
+        projects. It can't edit or delete your saves.
       </p>
-      <ol className="muted list-decimal space-y-1 pl-5">
-        <li>
-          Under API keys below, create a key that{" "}
-          <strong>can save and read</strong>. It doesn't see your notes, or
-          summaries written with them, unless you turn that on next to the key.
-          If it should only save, choose <strong>can only save</strong>.
-        </li>
-        <li>
-          Send your assistant this message:
-          <span className="mt-1 block select-all border-l-[3px] border-honey bg-honey-soft px-2 py-1">
-            Create a custom connector called Kepthive. It's a remote MCP server
-            at {new URL(site).origin}/mcp using streamable HTTP, with a bearer
-            token. Send the header "User-Agent: Kepthive-Connector/1.0" with
-            every request. Ask me for the token securely, then list its tools.
-          </span>
-        </li>
-        <li>
-          Paste the key only where it asks for a credential, never in the chat.
-        </li>
-      </ol>
+      <AssistantGuide
+        address={`${new URL(site).origin}/mcp`}
+        local={isLocal()}
+      />
     </Connections>
   );
 }
