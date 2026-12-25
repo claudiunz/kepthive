@@ -137,6 +137,26 @@ the sign-up API alike. Saving a link that's already known
 costs nothing. Limits are on by default on the hub and off on a self-hosted
 instance; `LIMITS=on` or `off` changes that.
 
+## Dangerous links
+
+`src/lib/sites.ts` asks a DNS service that blocks malware and phishing for a
+site's address. An answer of `0.0.0.0` means it's blocked. The answer is kept in
+`site_check`, one row per site, and everything on that site follows it.
+
+- **Nothing opens it.** `readPage` checks each address before requesting it,
+  redirects included, and throws `DangerousSite`. Every feature that reads a
+  page goes through it, so nothing reaches the AI either.
+- **A new link waits in Drafts** with a warning, to delete or **Move to library anyway**.
+  Moved anyway, it's saved without being opened or described.
+- **It's never public.** Sharing it is refused, on the instance and on the hub,
+  and feeds, search, news and "what others kept" leave it out.
+- **Imported and synced links** go to the library as they are, with the warning.
+- **Sites are checked again** at most once a day, when a page that shows them is
+  opened: up to 20 at a time, after the page is sent. If a site is cleared, the
+  warnings go and its shares come back.
+- **If the service can't be reached**, its last answer counts and a new site is
+  let through, so saving still works.
+
 ## Design rules
 
 - **Library and commons stay separate.** Library code never depends on the

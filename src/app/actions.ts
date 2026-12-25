@@ -9,7 +9,12 @@ import { auth, getUser, isModerator } from "@/lib/auth";
 import { checkCaptcha } from "@/lib/captcha";
 import { reviewCategory, suggestCategory } from "@/lib/categories";
 import { toggleVote } from "@/lib/contributions";
-import { addDrafts, dismissDraft, moveToLibrary } from "@/lib/drafts";
+import {
+  addDrafts,
+  dismissDraft,
+  moveToLibrary,
+  saveOrDraft,
+} from "@/lib/drafts";
 import { toggleFollow } from "@/lib/follows";
 import {
   proposeInstructions,
@@ -26,7 +31,6 @@ import {
 } from "@/lib/projects";
 import { findsFor, type Related } from "@/lib/related";
 import {
-  createSave,
   deleteSave,
   describeAgain,
   parseSaveForm,
@@ -35,6 +39,7 @@ import {
   updateSave,
 } from "@/lib/saves";
 import { share, unshare } from "@/lib/sharing";
+import { DangerousSite } from "@/lib/sites";
 import { connect, disconnect, pull, push } from "@/lib/sync";
 import { LinkNeeded, type Suggestion } from "@/lib/unlinked";
 import { fields, formList, localPath, UserError } from "@/lib/utils";
@@ -68,6 +73,8 @@ function failed(error: unknown, form?: FormData): FormState {
           .map(([k, v]) => [k, typeof v === "string" ? v : ""]),
       )
     : undefined;
+  // It's in Drafts now, or marked there: show that.
+  if (error instanceof DangerousSite) refresh();
   if (error instanceof UserError || error instanceof APIError) {
     return { error: error.message, values };
   }
@@ -82,7 +89,7 @@ export async function saveAction(
   const user = await requireUser();
   try {
     const projectId = await projectIdFor(user.id, form.get("project"));
-    const saved = await createSave(
+    const saved = await saveOrDraft(
       user.id,
       await parseSaveForm(form),
       projectId,
@@ -104,7 +111,7 @@ export async function draftAction(
 ): Promise<FormState> {
   const user = await requireUser();
   try {
-    const { added, known } = await addDrafts(user.id, form);
+    const { added, known, dangerous } = await addDrafts(user.id, form);
     refresh();
     const message = !added
       ? "Already in your Drafts."
@@ -112,22 +119,29 @@ export async function draftAction(
         ? "Added to your Drafts."
         : `Added ${added} links to your Drafts.`;
     const rest = added && known ? ` ${known} already there.` : "";
-    return { message: message + rest, draft: true };
+    const warning = dangerous.length
+      ? ` Careful: ${dangerous.join(", ")} was reported for malware or phishing.`
+      : "";
+    return { message: message + rest + warning, draft: true };
   } catch (error) {
     return failed(error, form);
   }
 }
 
-/** Moves a draft to a project or the general library. */
+/**
+ * Moves a draft to a project or the general library. unopened: a dangerous link
+ * you move anyway.
+ */
 export async function moveToLibraryAction(
   id: string,
+  unopened: boolean,
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
   const user = await requireUser();
   try {
     const projectId = await projectIdFor(user.id, form.get("project"));
-    await moveToLibrary(user.id, id, projectId);
+    await moveToLibrary(user.id, id, projectId, unopened);
   } catch (error) {
     return failed(error, form);
   }
@@ -169,7 +183,7 @@ export async function saveLinkAction(
 ): Promise<FormState> {
   const user = await requireUser();
   try {
-    const saved = await createSave(
+    const saved = await saveOrDraft(
       user.id,
       { url },
       await projectIdFor(user.id, projectId),

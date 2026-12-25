@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DangerNotice } from "@/components/danger-notice";
 import { Markdown } from "@/components/markdown";
 import { SummariseButton } from "@/components/summarise-button";
 import { SyncButton } from "@/components/sync-button";
@@ -26,7 +27,7 @@ type Project = { id: string; name: string };
 
 /** One save: a calm card to read, with its edit form one click away. */
 export function SaveCard({
-  row: { save, item, topics, project, mentions, summary },
+  row: { save, item, topics, project, mentions, summary, danger },
   projects,
   showProject,
   ai,
@@ -49,8 +50,13 @@ export function SaveCard({
 
   return (
     <li className="card">
+      {danger && (
+        <div className="mb-3">
+          <DangerNotice host={danger} />
+        </div>
+      )}
       <div className="flex gap-4">
-        <Thumb imageUrl={item.imageUrl} domain={item.domain} />
+        <Thumb imageUrl={danger ? null : item.imageUrl} domain={item.domain} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <Link
@@ -129,12 +135,14 @@ export function SaveCard({
               <span className="group-open:hidden">Edit</span>
               <span className="hidden group-open:inline">Close</span>
             </span>
-            <Link
-              href={`/items/${item.id}`}
-              className="muted hover:text-stone-900 dark:hover:text-neutral-100"
-            >
-              Share publicly
-            </Link>
+            {!danger && (
+              <Link
+                href={`/items/${item.id}`}
+                className="muted hover:text-stone-900 dark:hover:text-neutral-100"
+              >
+                Share publicly
+              </Link>
+            )}
           </summary>
 
           <form
@@ -215,7 +223,7 @@ export function SaveCard({
               />
             </div>
           ))}
-        {ai && (
+        {ai && !danger && (
           <div className="shrink-0 self-start">
             <SummariseButton
               saveId={save.id}

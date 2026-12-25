@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { DangerNotice } from "@/components/danger-notice";
 import { FullNote } from "@/components/full-note";
 import { getUser } from "@/lib/auth";
 import { getDraft } from "@/lib/drafts";
@@ -25,7 +26,7 @@ async function Waiting({ params }: Pick<Props, "params">) {
   ]);
   // Just kept or dismissed: back to what's left.
   if (!found) redirect("/drafts");
-  const { link, url, title, note, createdAt } = found;
+  const { link, url, title, note, createdAt, danger } = found;
 
   return (
     <article>
@@ -38,6 +39,11 @@ async function Waiting({ params }: Pick<Props, "params">) {
       <h1 className="mt-2 break-words text-3xl">
         {title ?? url?.replace("https://", "")}
       </h1>
+      {danger && (
+        <div className="mt-4">
+          <DangerNotice host={danger} />
+        </div>
+      )}
       <div className="mt-6">
         {note ? (
           <FullNote>{note}</FullNote>
@@ -46,8 +52,8 @@ async function Waiting({ params }: Pick<Props, "params">) {
         )}
       </div>
       <div className="mt-6 flex flex-wrap items-start justify-between gap-4 border-t border-dashed border-rule pt-6">
-        <SortButtons id={id} projects={projects} />
-        {link && url && (
+        <SortButtons id={id} dangerous={!!danger} projects={projects} />
+        {link && url && !danger && (
           <a
             href={link}
             target="_blank"

@@ -9,6 +9,7 @@ import { getUser } from "@/lib/auth";
 import { listKept } from "@/lib/library";
 import { getProject, listProjects } from "@/lib/projects";
 import { basicItems } from "@/lib/saves";
+import { checkLater, hostsOf } from "@/lib/sites";
 import { getSyncTarget, hubUrl } from "@/lib/sync";
 import { archiveProjectAction, deleteProjectAction } from "../actions";
 import { NoteCard } from "./note-card";
@@ -38,6 +39,9 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
     getSyncTarget(user.id),
     ai ? basicItems(user.id) : [],
   ]);
+  checkLater(
+    kept.flatMap((entry) => ("row" in entry ? hostsOf(entry.row.item) : [])),
+  );
   const sync = target !== null;
   const hub = hubUrl();
   // A save's own project stays selectable even when it's archived.

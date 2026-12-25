@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  boolean,
   index,
   integer,
   pgEnum,
@@ -131,6 +132,8 @@ export const item = pgTable(
       .references(() => category.id),
     tags: text("tags").array().default([]).notNull(),
     language: text("language"),
+    // Another site it leads to that was dangerous, e.g. behind a short link.
+    leadsTo: text("leads_to"),
     // When this instance described it. Empty while it's a placeholder for a
     // link another instance shared or synced, waiting for its own description.
     describedAt: timestamp("described_at").defaultNow(),
@@ -145,6 +148,16 @@ export const item = pgTable(
     index().on(t.describeTriedAt).where(sql`${t.describedAt} is null`),
   ],
 );
+
+/**
+ * Whether a site was reported for malware or phishing, when last checked. One
+ * row per site, so one check covers every draft, save and share on it.
+ */
+export const siteCheck = pgTable("site_check", {
+  host: text("host").primaryKey(),
+  dangerous: boolean("dangerous").notNull(),
+  checkedAt: timestamp("checked_at").defaultNow().notNull(),
+});
 
 /** What an item is about: up to 3 categories, so it shows in each. */
 export const itemTopic = pgTable(
@@ -242,6 +255,8 @@ export const draft = pgTable(
     url: text("url"),
     title: text("title"),
     note: text("note"),
+    // Another site it leads to that was dangerous, as on an item.
+    leadsTo: text("leads_to"),
     syncedAt: timestamp("synced_at"),
     createdAt: createdAt(),
   },

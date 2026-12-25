@@ -1,6 +1,7 @@
 import { getUser } from "@/lib/auth";
+import { saveOrDraft } from "@/lib/drafts";
 import { getProject, projectIdFor } from "@/lib/projects";
-import { createSave, listSaves, parseSaveForm } from "@/lib/saves";
+import { listSaves, parseSaveForm } from "@/lib/saves";
 import { UserError } from "@/lib/utils";
 
 /**
@@ -23,6 +24,7 @@ export async function GET(request: Request) {
 /**
  * Save a link, text or screenshot from multipart form data: `url`, `text`
  * and/or `image`, and optionally a `project` slug or id.
+ * A dangerous link goes to Drafts instead, and the error says so.
  * Used by the mobile app and share shortcuts.
  */
 export async function POST(request: Request) {
@@ -32,7 +34,7 @@ export async function POST(request: Request) {
   try {
     const form = await request.formData();
     const projectId = await projectIdFor(user.id, form.get("project"));
-    const item = await createSave(
+    const item = await saveOrDraft(
       user.id,
       await parseSaveForm(form),
       projectId,

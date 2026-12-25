@@ -14,6 +14,7 @@ import {
 import { db } from "@/db";
 import { category, contribution, item, mention, user, vote } from "@/db/schema";
 import { inCategory, topicsOf } from "./categories";
+import { notDangerous } from "./sites";
 
 const published = eq(contribution.status, "published");
 
@@ -46,7 +47,7 @@ function contributions(filter?: SQL, viewerId?: string) {
     .innerJoin(item, eq(contribution.itemId, item.id))
     .innerJoin(category, eq(item.categoryId, category.id))
     .innerJoin(user, eq(contribution.userId, user.id))
-    .where(and(published, filter))
+    .where(and(published, notDangerous(), filter))
     .orderBy(desc(contribution.createdAt))
     .limit(50);
 }
@@ -101,6 +102,7 @@ export async function mostKept(categoryId: string) {
     .where(
       and(
         published,
+        notDangerous(),
         eq(contribution.kind, "pick"),
         gt(contribution.createdAt, sql`now() - interval '30 days'`),
         inCategory(categoryId),
@@ -125,10 +127,13 @@ export async function searchItems(query: string) {
     .innerJoin(category, eq(item.categoryId, category.id))
     .innerJoin(contribution, and(eq(contribution.itemId, item.id), published))
     .where(
-      or(
-        ilike(item.title, pattern),
-        ilike(item.summary, pattern),
-        sql`array_to_string(${item.tags}, ' ') ilike ${pattern}`,
+      and(
+        notDangerous(),
+        or(
+          ilike(item.title, pattern),
+          ilike(item.summary, pattern),
+          sql`array_to_string(${item.tags}, ' ') ilike ${pattern}`,
+        ),
       ),
     )
     .groupBy(item.id, category.id)
@@ -138,7 +143,8 @@ export async function searchItems(query: string) {
 
 /**
  * An item with its public contributions and related items. Hidden unless
- * someone shared it publicly or the viewer saved it.
+ * someone shared it publicly or the viewer saved it. Shares of a dangerous
+ * site don't count, so only people who saved it see it.
  */
 export async function getItem(id: string, viewerId?: string, saved = false) {
   const [found] = await db
@@ -173,5 +179,5 @@ function related(
     .select({ id: item.id, title: item.title, type: item.type })
     .from(mention)
     .innerJoin(item, eq(join, item.id))
-    .where(filter);
+    .where(and(filter, notDangerous()));
 }

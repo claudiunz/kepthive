@@ -8,16 +8,21 @@ import {
   moveToLibraryAction,
 } from "../actions";
 
-/** Move something waiting to the library or a project in it, or dismiss it. */
+/**
+ * Move something waiting to the library or a project in it, or dismiss it. A
+ * dangerous link moves as it is, without being opened.
+ */
 export function SortButtons({
   id,
+  dangerous,
   projects,
 }: {
   id: string;
+  dangerous: boolean;
   projects: { id: string; name: string }[];
 }) {
   const [state, keep] = useActionState(
-    moveToLibraryAction.bind(null, id),
+    moveToLibraryAction.bind(null, id, dangerous),
     {} as FormState,
   );
 
@@ -42,13 +47,19 @@ export function SortButtons({
               ))}
             </select>
           )}
-          <SubmitButton pending="Moving…" className="button">
-            Move to library
+          <SubmitButton
+            pending="Moving…"
+            className={dangerous ? "button-outline" : "button"}
+          >
+            {dangerous ? "Move to library anyway" : "Move to library"}
           </SubmitButton>
         </form>
         <form action={dismissDraftAction.bind(null, id)}>
-          <SubmitButton pending="…" className="muted hover:text-red-600">
-            Dismiss
+          <SubmitButton
+            pending="…"
+            className={dangerous ? "button" : "muted hover:text-red-600"}
+          >
+            {dangerous ? "Delete" : "Dismiss"}
           </SubmitButton>
         </form>
       </div>

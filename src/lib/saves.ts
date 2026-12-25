@@ -45,6 +45,15 @@ import { type Page, readPage } from "./pages";
 import { MAX_IMAGE_BYTES, TOO_LARGE } from "./pictures";
 import { projectIdFor } from "./projects";
 import {
+  checkSites,
+  DangerousSite,
+  dangerIn,
+  dangerousAmong,
+  hostsOf,
+  notDangerous,
+  refuseDangerous,
+} from "./sites";
+import {
   isAbout,
   LinkNeeded,
   nameOf,
@@ -132,6 +141,17 @@ async function findByLink(url: string) {
 
 type Categories = Awaited<ReturnType<typeof approvedCategories>>;
 
+/** Reads an item's page. If it leads to a dangerous site, the item remembers. */
+export async function readItem({ id, url }: { id: string; url: string }) {
+  try {
+    return await readPage(url);
+  } catch (error) {
+    if (error instanceof DangerousSite && error.host !== domainOf(url))
+      await db.update(item).set({ leadsTo: error.host }).where(eq(item.id, id));
+    throw error;
+  }
+}
+
 /** An item's details from what the AI (or the page) found. */
 export function itemDetails(
   url: string,
@@ -179,6 +199,16 @@ async function upsertItem(
   return created ?? (await findItem(url));
 }
 
+/** The first few things a page mentions that have a link, without dangerous ones. */
+async function safeMentions(mentions: ExtractedThing[]) {
+  const linked = mentions.slice(0, 3).flatMap((thing) => {
+    const mentionUrl = thing.url && canonicalUrl(thing.url);
+    return mentionUrl ? [{ mentionUrl, thing }] : [];
+  });
+  const dangerous = await checkSites(linked.map((m) => domainOf(m.mentionUrl)));
+  return linked.filter((m) => !dangerous.has(domainOf(m.mentionUrl)));
+}
+
 /**
  * Adds an item to your library, in a project or the general library. If it's
  * already saved, it moves to the given project. Returns the save only if new.
@@ -210,11 +240,16 @@ async function addSave(
   return created;
 }
 
+/** The link in what you save. Without AI, one in a caption counts too. */
+export const linkIn = (input: SaveInput) =>
+  input.url || (aiEnabled() ? undefined : firstLink(input.text));
+
 /**
  * Saves a link, text or screenshot to the user's library. The page behind the
  * link is read, and the AI (if there is one) describes it and finds the things
  * it mentions. Without AI, or if it fails, the save is built from the page.
- * A link that's already known needs neither.
+ * A link that's already known needs neither. Throws DangerousSite, and saves
+ * nothing, for a link that's dangerous to open (see saveOrDraft in drafts.ts).
  */
 export async function createSave(
   userId: string,
@@ -230,8 +265,7 @@ export async function createSave(
     throw new UserError("Add a link, some text or a screenshot.");
   }
   const ai = aiEnabled();
-  // Without AI, a caption with a link in it is saved as that link.
-  const link = input.url || (ai ? undefined : firstLink(input.text));
+  const link = linkIn(input);
   const url = link ? canonicalUrl(link) : null;
   if (link && !url) throw new UserError("That link doesn't look right.");
   // Your caption or notes, and tags, stay on your save.
@@ -239,6 +273,7 @@ export async function createSave(
   const pasted = (found: { url: string }) =>
     url && url !== found.url ? url : null;
   const addKnown = async (known: typeof item.$inferSelect) => {
+    await refuseDangerous(...hostsOf(known));
     await addSave(userId, known.id, projectId, {
       ...mine,
       sourceUrl: pasted(known),
@@ -254,6 +289,7 @@ export async function createSave(
   };
 
   if (url) {
+    await refuseDangerous(domainOf(url));
     const known = await findByLink(url);
     if (known) return addKnown(known);
   }
@@ -310,9 +346,8 @@ export async function createSave(
   if (!described && input.tags?.length) output.item.tags = input.tags;
 
   const mentioned = [];
-  for (const thing of output.mentions.slice(0, 3)) {
-    const mentionUrl = thing.url && canonicalUrl(thing.url);
-    if (mentionUrl && mentionUrl !== url) {
+  for (const { mentionUrl, thing } of await safeMentions(output.mentions)) {
+    if (mentionUrl !== url) {
       mentioned.push(await upsertItem(mentionUrl, thing, cats));
     }
   }
@@ -326,6 +361,7 @@ export async function createSave(
   const filed = address && (isContent ? address : homeOf(address));
   const ownUrl =
     filed || (output.item.url ? canonicalUrl(output.item.url) : null);
+  if (ownUrl) await refuseDangerous(domainOf(ownUrl));
   const main = ownUrl
     ? await upsertItem(ownUrl, output.item, cats, filed ? page : null)
     : mentioned.shift();
@@ -391,6 +427,7 @@ export async function basicItems(userId: string, itemId?: string) {
         itemId ? eq(item.id, itemId) : undefined,
         // Placeholders are described in the background (see describing.ts).
         isNotNull(item.describedAt),
+        notDangerous(),
         eq(category.slug, "other"),
         notExists(
           db
@@ -433,7 +470,7 @@ export async function describeAgain(userId: string, itemId: string) {
     .from(extraction)
     .where(and(eq(extraction.saveId, saveId), eq(extraction.kind, "summary")))
     .limit(1);
-  const page = await readPage(url);
+  const page = await readItem(found.item);
   const cats = await approvedCategories();
   const { output, extractor } = await extract(
     { url, page, text: (!hub && found.save.note) || undefined },
@@ -471,9 +508,8 @@ export async function describeAgain(userId: string, itemId: string) {
     await setItemTopics(itemId, topics);
   }
 
-  for (const thing of output.mentions.slice(0, 3)) {
-    const mentionUrl = thing.url && canonicalUrl(thing.url);
-    if (!mentionUrl || mentionUrl === url) continue;
+  for (const { mentionUrl, thing } of await safeMentions(output.mentions)) {
+    if (mentionUrl === url) continue;
     const mentioned = await upsertItem(mentionUrl, thing, cats);
     await db
       .insert(mention)
@@ -506,7 +542,7 @@ export async function summariseSave(userId: string, saveId: string) {
     .where(and(eq(save.id, saveId), eq(save.userId, userId)));
   if (!found) throw new UserError("Save not found.");
 
-  const page = await readPage(found.item.url);
+  const page = await readItem(found.item);
   const content = await summarise(
     {
       url: found.item.url,
@@ -604,7 +640,7 @@ export async function listSaves(
         .select({ itemId: mention.itemId, item })
         .from(mention)
         .innerJoin(item, eq(mention.mentionedId, item.id))
-        .where(inArray(mention.itemId, itemIds))
+        .where(and(inArray(mention.itemId, itemIds), notDangerous()))
     : [];
   // Mentions saved anywhere in your library, not just in this view.
   const mentionedIds = mentions.map((m) => m.item.id);
@@ -631,8 +667,11 @@ export async function listSaves(
     : [];
 
   const topics = await topicsOf(itemIds);
+  const dangerous = await dangerousAmong(saves.flatMap((s) => hostsOf(s.item)));
   return saves.map((s) => ({
     ...s,
+    // The dangerous site it's on or leads to, if any.
+    danger: dangerIn(dangerous, s.item),
     topics: topics.get(s.item.id) ?? [],
     // Newest first, so the first match is the latest summary.
     summary: summaries.find((x) => x.saveId === s.save.id)?.content ?? null,

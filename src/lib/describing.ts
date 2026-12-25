@@ -17,8 +17,9 @@ import { aiEnabled, extract } from "./ai";
 import { approvedCategories, resolveTopics, setItemTopics } from "./categories";
 import { describeFromPage } from "./describe";
 import { LimitError, use } from "./limits";
-import { readPage } from "./pages";
-import { itemDetails } from "./saves";
+import type { Page } from "./pages";
+import { itemDetails, readItem } from "./saves";
+import { DangerousSite, notDangerous } from "./sites";
 import { canonicalUrl, domainOf } from "./urls";
 import { UserError } from "./utils";
 
@@ -76,7 +77,8 @@ export async function itemForLink(link: string, userId?: string) {
 /**
  * Describes a placeholder from its page, with this instance's own AI and
  * neutral prompt. context: what the person sharing it wrote, if public.
- * Returns whether it was described.
+ * Returns whether it was described. One on a dangerous site isn't opened: it
+ * waits until the site is off the list.
  */
 export async function describeItem(
   id: string,
@@ -96,7 +98,13 @@ export async function describeItem(
     .returning();
   if (!claimed) return false;
 
-  const page = await readPage(claimed.url);
+  let page: Page | null;
+  try {
+    page = await readItem(claimed);
+  } catch (error) {
+    if (error instanceof DangerousSite) return false;
+    throw error;
+  }
   const cats = await approvedCategories();
   let thing = describeFromPage(claimed.url, page, context);
   if (aiEnabled()) {
@@ -149,6 +157,7 @@ export function describeLater(first?: { id: string; context?: string }) {
         .where(
           and(
             isNull(item.describedAt),
+            notDangerous(),
             or(
               isNull(item.describeTriedAt),
               lt(item.describeTriedAt, RETRY_AFTER),
@@ -218,6 +227,7 @@ export async function placeholdersFor(
 function waitingFor(userId: string) {
   return and(
     isNull(item.describedAt),
+    notDangerous(),
     or(isNull(item.describeTriedAt), lt(item.describeTriedAt, RETRY_AFTER)),
     exists(
       db

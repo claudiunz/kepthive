@@ -1,6 +1,7 @@
 import { getUser } from "@/lib/auth";
 import { listDrafts } from "@/lib/drafts";
 import { download, section } from "@/lib/markdown";
+import { dangerWarning } from "@/lib/sites";
 
 /** The signed-in user's drafts, as a Markdown file to download. */
 export async function GET(request: Request) {
@@ -12,7 +13,12 @@ export async function GET(request: Request) {
     "kepthive-drafts",
     "Kepthive drafts",
     drafts.map((d) =>
-      section(d.title ?? d.link ?? "", d.createdAt, { Link: d.link }, [d.note]),
+      section(
+        d.title ?? d.link ?? "",
+        d.createdAt,
+        { Warning: d.danger && dangerWarning(d.danger), Link: d.link },
+        [d.note],
+      ),
     ),
   );
 }

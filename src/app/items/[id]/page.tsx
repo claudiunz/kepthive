@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CommunityFinds, FindsList } from "@/components/community-finds";
+import { DangerNotice } from "@/components/danger-notice";
 import { DescribeButton } from "@/components/describe-button";
 import { Feed } from "@/components/feed";
 import { FullNote } from "@/components/full-note";
@@ -13,6 +14,7 @@ import { describeLater } from "@/lib/describing";
 import { getItem } from "@/lib/feeds";
 import { relatedTo } from "@/lib/related";
 import { getSave } from "@/lib/saves";
+import { checkLater, dangerIn, dangerousAmong, hostsOf } from "@/lib/sites";
 import { hubUrl } from "@/lib/sync";
 import { saveItemAction } from "../../actions";
 import { ContributeForm } from "./contribute-form";
@@ -40,8 +42,10 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
   if (!found) notFound();
   const { item, topics, contributions, mentions, mentionedIn, user, saved } =
     found;
+  const danger = dangerIn(await dangerousAmong(hostsOf(item)), item);
+  checkLater(hostsOf(item));
   // A link shared from another instance, not described yet: try again now.
-  if (!item.describedAt) describeLater({ id: item.id });
+  if (!item.describedAt && !danger) describeLater({ id: item.id });
   const hub = hubUrl();
   // On the hub, the commons is right here: show it to everyone.
   const finds = hub ? [] : await relatedTo([item.id]);
@@ -53,7 +57,12 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
   return (
     <article>
       <header className="mb-8">
-        {item.imageUrl && (
+        {danger && (
+          <div className="mb-6">
+            <DangerNotice host={danger} />
+          </div>
+        )}
+        {item.imageUrl && !danger && (
           // biome-ignore lint/performance/noImgElement: remote images from any host
           <img
             src={item.imageUrl}
@@ -74,7 +83,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
           {item.title}
         </h1>
         <p className="my-3 text-stone-700 dark:text-neutral-300">
-          {item.describedAt
+          {item.describedAt || danger
             ? item.summary
             : "Describing this link… Check back in a minute."}
         </p>
@@ -94,14 +103,16 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
           </p>
         )}
         <div className="flex flex-wrap items-center gap-4 text-sm">
-          <a
-            href={item.url}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="button-outline"
-          >
-            Open {item.domain.replace(/^www\./, "")} ↗
-          </a>
+          {!danger && (
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="button-outline"
+            >
+              Open {item.domain.replace(/^www\./, "")} ↗
+            </a>
+          )}
           {picks.length > 0 && (
             <span className="muted">Kept by {picks.length}</span>
           )}
@@ -117,7 +128,9 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
               ✓ In your library
             </Link>
           )}
-          {saved && aiEnabled() && <DescribeButton itemId={item.id} />}
+          {saved && aiEnabled() && !danger && (
+            <DescribeButton itemId={item.id} />
+          )}
         </div>
       </header>
 
@@ -173,7 +186,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
             </section>
           )}
 
-      {user && (
+      {user && !danger && (
         <ContributeForm
           // Start again from the new topics when they change.
           key={topics.map((t) => t.slug).join()}
@@ -194,13 +207,17 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
         </p>
       )}
 
-      <h2 className="mb-3 mt-8 font-medium">Reviews, tips and guides</h2>
-      <Feed
-        entries={others}
-        showItem={false}
-        viewerId={user?.id}
-        empty="None yet. Be the first to share."
-      />
+      {!danger && (
+        <>
+          <h2 className="mb-3 mt-8 font-medium">Reviews, tips and guides</h2>
+          <Feed
+            entries={others}
+            showItem={false}
+            viewerId={user?.id}
+            empty="None yet. Be the first to share."
+          />
+        </>
+      )}
 
       {picks.length > 0 && (
         <>

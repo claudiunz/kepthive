@@ -14,6 +14,7 @@ import {
 import { day } from "@/lib/markdown";
 import { MAX_NOTE } from "@/lib/notes";
 import { activeProjects, getProject, listProjects } from "@/lib/projects";
+import { dangerWarning } from "@/lib/sites";
 import { slugify, UserError } from "@/lib/utils";
 import { version } from "../../../package.json";
 
@@ -90,9 +91,11 @@ function brief(entry: Kept) {
           ],
           entry.row.summary ?? entry.row.item.summary,
         ];
+  const danger = "row" in entry && entry.row.danger;
   const line = (text: string) => text.replace(/\s+/g, " ").trim();
   return [
     `- ${line(title)}`,
+    ...(danger ? [`  Warning: ${dangerWarning(danger)}`] : []),
     `  id: ${idOf(entry)}`,
     `  ${[...details, `added ${day(entry.createdAt)}`].filter(Boolean).join(" · ")}`,
     `  ${line(about).slice(0, 400)}`,
@@ -269,13 +272,17 @@ export function mcpServer(userId: string, access: KeyAccess) {
     ({ project: name, ...link }) =>
       answer(async () => {
         const project = projectNamed(await activeProjects(userId), name);
-        if (!project) {
-          await saveLink(userId, link, null);
+        const { saved, danger } = await saveLink(
+          userId,
+          link,
+          project?.id ?? null,
+        );
+        if (danger)
+          return `${inDrafts(name)} Warn the person: ${dangerWarning(danger)} In Drafts they can delete it or move it to their library anyway.`;
+        if (!project)
           return name?.trim()
             ? `${inDrafts(name)} To file it, save it again with a name from list_projects.`
             : inDrafts();
-        }
-        const saved = await saveLink(userId, link, project.id);
         return saved
           ? `Saved "${saved.title}" to ${project.name}.`
           : `Saved to ${project.name}.`;
