@@ -14,7 +14,7 @@ import {
 import { day } from "@/lib/markdown";
 import { MAX_NOTE } from "@/lib/notes";
 import { activeProjects, getProject, listProjects } from "@/lib/projects";
-import { dangerWarning } from "@/lib/sites";
+import { dangerWarning, warningOn } from "@/lib/sites";
 import { slugify, UserError } from "@/lib/utils";
 import { version } from "../../../package.json";
 
@@ -91,11 +91,11 @@ function brief(entry: Kept) {
           ],
           entry.row.summary ?? entry.row.item.summary,
         ];
-  const danger = "row" in entry && entry.row.danger;
+  const warning = "row" in entry && warningOn(entry.row);
   const line = (text: string) => text.replace(/\s+/g, " ").trim();
   return [
     `- ${line(title)}`,
-    ...(danger ? [`  Warning: ${dangerWarning(danger)}`] : []),
+    ...(warning ? [`  Warning: ${warning}`] : []),
     `  id: ${idOf(entry)}`,
     `  ${[...details, `added ${day(entry.createdAt)}`].filter(Boolean).join(" · ")}`,
     `  ${line(about).slice(0, 400)}`,

@@ -3,16 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CommunityFinds, FindsList } from "@/components/community-finds";
-import { DangerNotice } from "@/components/danger-notice";
+import { DangerNotice, ReportedNotice } from "@/components/danger-notice";
 import { DescribeButton } from "@/components/describe-button";
 import { Feed } from "@/components/feed";
 import { FullNote } from "@/components/full-note";
+import { ReportButton } from "@/components/report-button";
 import { aiEnabled } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
 import { categoryTree } from "@/lib/categories";
 import { describeLater } from "@/lib/describing";
 import { getItem } from "@/lib/feeds";
 import { relatedTo } from "@/lib/related";
+import { reportedAmong } from "@/lib/reports";
 import { getSave } from "@/lib/saves";
 import { checkLater, dangerIn, dangerousAmong, hostsOf } from "@/lib/sites";
 import { hubUrl } from "@/lib/sync";
@@ -44,6 +46,9 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
     found;
   const danger = dangerIn(await dangerousAmong(hostsOf(item)), item);
   checkLater(hostsOf(item));
+  const reported =
+    user !== null && (await reportedAmong(user.id, [item.id])).size > 0;
+  const warned = danger !== null || reported;
   // A link shared from another instance, not described yet: try again now.
   if (!item.describedAt && !danger) describeLater({ id: item.id });
   const hub = hubUrl();
@@ -57,12 +62,16 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
   return (
     <article>
       <header className="mb-8">
-        {danger && (
+        {warned && (
           <div className="mb-6">
-            <DangerNotice host={danger} />
+            {danger ? (
+              <DangerNotice host={danger} />
+            ) : (
+              <ReportedNotice itemId={item.id} />
+            )}
           </div>
         )}
-        {item.imageUrl && !danger && (
+        {item.imageUrl && !warned && (
           // biome-ignore lint/performance/noImgElement: remote images from any host
           <img
             src={item.imageUrl}
@@ -103,7 +112,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
           </p>
         )}
         <div className="flex flex-wrap items-center gap-4 text-sm">
-          {!danger && (
+          {!warned && (
             <a
               href={item.url}
               target="_blank"
@@ -128,9 +137,10 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
               ✓ In your library
             </Link>
           )}
-          {saved && aiEnabled() && !danger && (
+          {saved && aiEnabled() && !warned && (
             <DescribeButton itemId={item.id} />
           )}
+          {user && !warned && <ReportButton itemId={item.id} />}
         </div>
       </header>
 
@@ -186,7 +196,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
             </section>
           )}
 
-      {user && !danger && (
+      {user && !warned && (
         <ContributeForm
           // Start again from the new topics when they change.
           key={topics.map((t) => t.slug).join()}
@@ -207,7 +217,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
         </p>
       )}
 
-      {!danger && (
+      {(others.length > 0 || !warned) && (
         <>
           <h2 className="mb-3 mt-8 font-medium">Reviews, tips and guides</h2>
           <Feed

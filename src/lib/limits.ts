@@ -15,6 +15,8 @@ const DAY = 24 * HOUR;
 const ACTIONS = {
   // Picks, reviews, tips and guides shared.
   share: { env: "LIMIT_SHARES_PER_HOUR", max: 30, window: HOUR },
+  // Links reported as dangerous.
+  report: { env: "LIMIT_REPORTS_PER_DAY", max: 20, window: DAY },
   // New links this instance reads and describes with AI.
   describe: { env: "LIMIT_NEW_LINKS_PER_DAY", max: 100, window: DAY },
   // Private summaries written on request.
@@ -27,6 +29,7 @@ export type Action = keyof typeof ACTIONS;
 
 const MESSAGES: Record<Action, string> = {
   share: "You've shared a lot in the last hour. Try again later.",
+  report: "You've reported a lot of links today. Try again tomorrow.",
   describe: "You've added a lot of new links today. Try again tomorrow.",
   summary: "You've asked for a lot of summaries today. Try again tomorrow.",
   sync: "You've synced a lot of saves today. The rest will sync tomorrow.",
