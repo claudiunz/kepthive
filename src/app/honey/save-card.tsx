@@ -4,6 +4,7 @@ import { Markdown } from "@/components/markdown";
 import { ReportButton } from "@/components/report-button";
 import { SummariseButton } from "@/components/summarise-button";
 import { SyncButton } from "@/components/sync-button";
+import { TagInput } from "@/components/tag-input";
 import { Thumb } from "@/components/thumb";
 import { SAVE_STATUSES } from "@/db/schema";
 import { STATUS_LABELS } from "@/lib/labels";
@@ -30,6 +31,7 @@ type Project = { id: string; name: string };
 export function SaveCard({
   row: { save, item, topics, project, mentions, summary, danger, reported },
   projects,
+  tags,
   showProject,
   ai,
   sync,
@@ -37,6 +39,8 @@ export function SaveCard({
   row: Row;
   // The projects this save can move to.
   projects: Project[];
+  // The tags to suggest.
+  tags: string[];
   showProject: boolean;
   ai: boolean;
   // Whether you've connected to the hub to sync saves to.
@@ -155,7 +159,7 @@ export function SaveCard({
             action={updateSaveAction.bind(null, save.id)}
             className="mt-3 space-y-2"
           >
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-start gap-2">
               <select
                 name="status"
                 defaultValue={save.status}
@@ -183,12 +187,10 @@ export function SaveCard({
                   ))}
                 </select>
               )}
-              <input
-                name="tags"
-                defaultValue={save.tags.join(", ")}
-                placeholder="Tags, comma separated"
-                aria-label="Tags"
-                className="input min-w-40 flex-1"
+              <TagInput
+                value={save.tags}
+                suggestions={tags}
+                className="min-w-40 flex-1"
               />
             </div>
             <textarea

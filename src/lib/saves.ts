@@ -1,5 +1,6 @@
 import {
   and,
+  count,
   desc,
   eq,
   inArray,
@@ -729,6 +730,22 @@ export async function listSaves(
       .filter((m) => m.itemId === s.item.id)
       .map((m) => ({ ...m.item, saved: savedIds.has(m.item.id) })),
   }));
+}
+
+/** The tags on your saves, the ones you use most first. */
+export async function listTags(userId: string) {
+  const tag = sql<string>`unnest(${save.tags})`.as("tag");
+  const used = db
+    .select({ tag })
+    .from(save)
+    .where(eq(save.userId, userId))
+    .as("used");
+  const rows = await db
+    .select({ tag: used.tag })
+    .from(used)
+    .groupBy(used.tag)
+    .orderBy(desc(count()), used.tag);
+  return rows.map((row) => row.tag);
 }
 
 export async function getSave(userId: string, itemId: string) {

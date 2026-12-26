@@ -30,11 +30,25 @@ export function localPath(value: unknown) {
   return value;
 }
 
+export const MAX_TAGS = 10;
+
 /** "AI, Video editing , ai" -> ["ai", "video editing"] */
 export function parseTags(input: unknown) {
   if (typeof input !== "string") return [];
   const tags = input.split(",").map((t) => t.trim().toLowerCase());
-  return [...new Set(tags.filter(Boolean))].slice(0, 10);
+  return [...new Set(tags.filter(Boolean))].slice(0, MAX_TAGS);
+}
+
+const MAX_SUGGESTED = 6;
+
+/** The tags to offer for what's typed: those that start with it come first. */
+export function suggestTags(all: string[], chosen: string[], typed: string) {
+  const text = typed.trim().toLowerCase();
+  const found = all.filter((t) => t.includes(text) && !chosen.includes(t));
+  return [
+    ...found.filter((t) => t.startsWith(text)),
+    ...found.filter((t) => !t.startsWith(text)),
+  ].slice(0, MAX_SUGGESTED);
 }
 
 /** "Thesis & research" -> "thesis-and-research" */
