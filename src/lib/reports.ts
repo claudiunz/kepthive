@@ -5,16 +5,15 @@ import {
   countDistinct,
   desc,
   eq,
-  exists,
   inArray,
   isNotNull,
   isNull,
   min,
-  or,
   sql,
 } from "drizzle-orm";
 import { db } from "@/db";
-import { contribution, item, report, save, siteCheck } from "@/db/schema";
+import { item, report, siteCheck } from "@/db/schema";
+import { isPublic, visibleTo } from "./feeds";
 import { use } from "./limits";
 import { hostsOf, notDangerous, refuseDangerous } from "./sites";
 import { UserError } from "./utils";
@@ -22,20 +21,6 @@ import { UserError } from "./utils";
 // Links people report as dangerous. A report only changes what its author sees:
 // otherwise anyone could take down a site they dislike. A moderator decides
 // whether to block the site for everyone.
-
-/** In a query on items: those someone shared publicly. */
-const isPublic = () =>
-  exists(
-    db
-      .select({ one: sql`1` })
-      .from(contribution)
-      .where(
-        and(
-          eq(contribution.itemId, item.id),
-          eq(contribution.status, "published"),
-        ),
-      ),
-  );
 
 const own = (userId: string, itemId: string) =>
   and(eq(report.userId, userId), eq(report.itemId, itemId));
@@ -45,8 +30,7 @@ export async function reportItem(userId: string, itemId: string) {
   const [visible] = await db
     .select({ id: item.id })
     .from(item)
-    .leftJoin(save, and(eq(save.itemId, item.id), eq(save.userId, userId)))
-    .where(and(eq(item.id, itemId), or(isNotNull(save.id), isPublic())));
+    .where(and(eq(item.id, itemId), visibleTo(userId)));
   if (!visible) throw new UserError("Item not found.");
   if ((await reportedAmong(userId, [itemId])).size) return;
   await use(userId, "report");

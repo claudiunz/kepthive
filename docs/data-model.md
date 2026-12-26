@@ -70,7 +70,8 @@ category (approved · pending suggestion)
 **Posts about other things.** A reel saying "try this tool" is one item (the
 reel, `type=post`) that **mentions** another (the tool, `type=tool`). Saving the
 reel offers to save the tool too. This keeps the source and the thing it's
-about, and lets five reels lead to one tool page.
+about, and lets five reels lead to one tool page. An item's page only names the
+ones its reader may see: those shared publicly, and those they saved.
 
 ### `site_check`: dangerous sites (shared)
 

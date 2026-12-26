@@ -4,6 +4,7 @@ import {
   count,
   desc,
   eq,
+  exists,
   gt,
   ilike,
   ne,
@@ -12,11 +13,42 @@ import {
   sql,
 } from "drizzle-orm";
 import { db } from "@/db";
-import { category, contribution, item, mention, user, vote } from "@/db/schema";
+import {
+  category,
+  contribution,
+  item,
+  mention,
+  save,
+  user,
+  vote,
+} from "@/db/schema";
 import { inCategory, topicsOf } from "./categories";
 import { notDangerous } from "./sites";
 
 const published = eq(contribution.status, "published");
+
+/** In a query on items: those someone shared publicly. */
+export const isPublic = () =>
+  exists(
+    db
+      .select({ one: sql`1` })
+      .from(contribution)
+      .where(and(eq(contribution.itemId, item.id), published)),
+  );
+
+/** In a query on items: the public ones, and those this person saved. */
+export function visibleTo(viewerId?: string) {
+  if (!viewerId) return isPublic();
+  return or(
+    isPublic(),
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(save)
+        .where(and(eq(save.itemId, item.id), eq(save.userId, viewerId))),
+    ),
+  );
+}
 
 const votes = sql<number>`(
   select count(*) from ${vote} where ${vote.contributionId} = ${contribution.id}
@@ -156,8 +188,8 @@ export async function getItem(id: string, viewerId?: string, saved = false) {
 
   const [shared, mentions, mentionedIn, topics] = await Promise.all([
     contributions(eq(contribution.itemId, id), viewerId),
-    related(eq(mention.itemId, id), mention.mentionedId),
-    related(eq(mention.mentionedId, id), mention.itemId),
+    related(eq(mention.itemId, id), mention.mentionedId, viewerId),
+    related(eq(mention.mentionedId, id), mention.itemId, viewerId),
     topicsOf([id]),
   ]);
   if (!shared.length && !saved) return null;
@@ -171,13 +203,15 @@ export async function getItem(id: string, viewerId?: string, saved = false) {
   };
 }
 
+/** The items on the other side of a mention, if the viewer may see them. */
 function related(
   filter: SQL,
   join: typeof mention.itemId | typeof mention.mentionedId,
+  viewerId?: string,
 ) {
   return db
     .select({ id: item.id, title: item.title, type: item.type })
     .from(mention)
     .innerJoin(item, eq(join, item.id))
-    .where(and(filter, notDangerous()));
+    .where(and(filter, notDangerous(), visibleTo(viewerId)));
 }

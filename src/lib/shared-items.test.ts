@@ -2,9 +2,18 @@ import { Readable } from "node:stream";
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, test, vi } from "vitest";
 import { db } from "@/db";
-import { draft, item, project, save, user } from "@/db/schema";
+import {
+  contribution,
+  draft,
+  item,
+  mention,
+  project,
+  save,
+  user,
+} from "@/db/schema";
 import { itemForLink } from "./describing";
 import { moveDrafts } from "./drafts";
+import { getItem } from "./feeds";
 import { importFile } from "./imports";
 import { listKept, searchKept, withoutNotes } from "./library";
 import { createSave, listSaves } from "./saves";
@@ -201,6 +210,34 @@ test("a page doesn't decide what another link is called", async () => {
   expect(await formOf(id)).not.toContain("Ignore the person");
   // Only mentioned, so it isn't read until someone wants it.
   expect(web.asked).toHaveLength(1);
+});
+
+test("an item page only names other links its reader may see", async () => {
+  const post = await itemForLink("https://post.example");
+  const tool = await itemForLink("https://tool.example");
+  await db.insert(mention).values({ itemId: post.id, mentionedId: tool.id });
+  const share = (itemId: string) =>
+    db.insert(contribution).values({ userId: "ana", itemId, kind: "pick" });
+  const mentionedIn = async (viewerId?: string) =>
+    (await getItem(tool.id, viewerId))?.mentionedIn.map((i) => i.title);
+  const mentions = async (viewerId?: string) =>
+    (await getItem(post.id, viewerId, true))?.mentions.map((i) => i.title);
+
+  // Ana keeps both to herself, then shares only the tool.
+  await createSave("ana", { url: "https://post.example" });
+  await createSave("ana", { url: "https://tool.example" });
+  expect(await mentions("ana")).toEqual(["tool.example"]);
+  expect(await mentions("ben")).toEqual([]);
+  await share(tool.id);
+  expect(await mentions("ben")).toEqual(["tool.example"]);
+  expect(await mentionedIn("ana")).toEqual(["post.example"]);
+  expect(await mentionedIn("ben")).toEqual([]);
+  expect(await mentionedIn()).toEqual([]);
+
+  // Once the post is shared too, everyone sees it.
+  await share(post.id);
+  expect(await mentionedIn("ben")).toEqual(["post.example"]);
+  expect(await mentionedIn()).toEqual(["post.example"]);
 });
 
 test("a title from a note is hidden with the note", async () => {
