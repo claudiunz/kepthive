@@ -481,8 +481,7 @@ async function clearDraft(userId: string, url: string, record: SaveRecord) {
 }
 
 type Result =
-  | { ok: true; changed: boolean; url?: string }
-  | { ok: false; error: string };
+  { ok: true; changed: boolean; url?: string } | { ok: false; error: string };
 
 /**
  * Imports entries one by one and reports how each went. syncedAt: when they
