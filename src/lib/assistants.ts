@@ -27,6 +27,8 @@ import { hash } from "./api-keys";
 
 /** Tokens start with this. An API key starts with kh_, so they never mix. */
 export const TOKEN_PREFIX = "kho_";
+/** The ones an assistant gets new tokens with. */
+export const REFRESH_PREFIX = "khr_";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -119,6 +121,61 @@ export async function setAssistantReadsNotes(
         inArray(assistant.access, ["read", "read_notes"]),
       ),
     );
+}
+
+/**
+ * Keeps the refresh token an app just used, in place of the new one it was
+ * given. Returns false for an app without a secret, which must use the new one:
+ * that's how a stolen one is noticed. With a secret, a stolen one is no use.
+ */
+export async function keepRefreshToken(used: string, given: string) {
+  const [usedHash, givenHash] = await Promise.all(
+    [used, given].map((token) => hash(token.slice(REFRESH_PREFIX.length))),
+  );
+  return db.transaction(async (tx) => {
+    const [old] = await tx
+      .select({ id: oauthRefreshToken.id })
+      .from(oauthRefreshToken)
+      .innerJoin(
+        oauthClient,
+        eq(oauthClient.clientId, oauthRefreshToken.clientId),
+      )
+      .where(
+        and(
+          eq(oauthRefreshToken.token, usedHash),
+          inArray(oauthClient.tokenEndpointAuthMethod, [
+            "client_secret_basic",
+            "client_secret_post",
+          ]),
+        ),
+      );
+    if (!old) return false;
+    const [next] = await tx
+      .select({
+        id: oauthRefreshToken.id,
+        expiresAt: oauthRefreshToken.expiresAt,
+      })
+      .from(oauthRefreshToken)
+      .where(eq(oauthRefreshToken.token, givenHash));
+    // Without one, this answers a retry, and the first try did the rest.
+    if (!next) return true;
+    await tx
+      .update(oauthAccessToken)
+      .set({ refreshId: old.id })
+      .where(eq(oauthAccessToken.refreshId, next.id));
+    await tx.delete(oauthRefreshToken).where(eq(oauthRefreshToken.id, next.id));
+    await tx
+      .update(oauthRefreshToken)
+      .set({
+        expiresAt: next.expiresAt,
+        revoked: null,
+        rotatedAt: null,
+        rotationReplayResponse: null,
+        rotationReplayExpiresAt: null,
+      })
+      .where(eq(oauthRefreshToken.id, old.id));
+    return true;
+  });
 }
 
 /**

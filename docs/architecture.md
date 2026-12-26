@@ -271,7 +271,8 @@ is what they approved.
 - **The page shows where the app is**, not only its name, which it makes up.
 - **Codes are hard to steal**: they go only to an address the app registered, work
   once, and need the secret (PKCE) that the app kept. Using a code or an old
-  refresh token twice ends what it gave.
+  refresh token twice ends what it gave. Apps with a secret of their own keep the
+  same refresh token, as Gemini needs: without the secret, it's no use to a thief.
 - **Apps introduce themselves**, with a public page
   ([CIMD](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/))
   or by registering. Private addresses are refused, registering is limited, and
