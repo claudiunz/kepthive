@@ -239,7 +239,7 @@ export async function createProjectAction(
     return failed(error, form);
   }
   refresh();
-  redirect(`/honey?project=${slug}`);
+  redirect(`/honey?jar=${slug}`);
 }
 
 export async function archiveProjectAction(id: string, archived: boolean) {

@@ -45,14 +45,14 @@ export function ProjectNav({
         {active.map((p) => (
           <NavItem
             key={p.id}
-            href={`/honey?project=${p.slug}`}
+            href={`/honey?jar=${p.slug}`}
             active={current === p.id}
             count={p.saves + p.notes}
           >
             {p.name}
           </NavItem>
         ))}
-        <NavItem href="/honey?project=all" active={current === "all"}>
+        <NavItem href="/honey?jar=all" active={current === "all"}>
           All
         </NavItem>
       </nav>
@@ -66,7 +66,7 @@ export function ProjectNav({
             {archived.map((p) => (
               <NavItem
                 key={p.id}
-                href={`/honey?project=${p.slug}`}
+                href={`/honey?jar=${p.slug}`}
                 active={current === p.id}
               >
                 {p.name}

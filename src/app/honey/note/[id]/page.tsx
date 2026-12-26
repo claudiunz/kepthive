@@ -28,7 +28,7 @@ async function Note({ params }: Pick<Props, "params">) {
   return (
     <article>
       <Link
-        href={current ? `/honey?project=${current.slug}` : "/honey"}
+        href={current ? `/honey?jar=${current.slug}` : "/honey"}
         className="muted hover:underline"
       >
         ← {current?.name ?? "General"}

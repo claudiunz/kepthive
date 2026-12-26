@@ -28,8 +28,9 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
   if (!user) redirect("/sign-in");
 
   // No project: the general library. "all": everything. Otherwise a project slug.
-  const { project: param } = await searchParams;
-  const slug = typeof param === "string" ? param : undefined;
+  // Links from before projects were called jars say ?project=.
+  const { project, jar = project } = await searchParams;
+  const slug = typeof jar === "string" ? jar : undefined;
   const showAll = slug === "all";
   const current = slug && !showAll ? await getProject(user.id, slug) : null;
   if (slug && !showAll && !current) notFound();
