@@ -1,6 +1,6 @@
 # Connect an AI assistant
 
-ChatGPT, Claude, Claude Code, Antigravity, Muse and other assistants that support
+ChatGPT, Claude, Claude Code, Gemini, Antigravity, Muse and other assistants that support
 [MCP](https://modelcontextprotocol.io) can search what you saved, load a project
 to work on it with you, save links and notes, and sort your drafts and saves.
 They can't edit or delete your saves. The [README](../README.md#mcp-server) lists
@@ -17,7 +17,7 @@ There are two ways to connect, depending on the app:
 
 | App                                                   | How                                     |
 | ----------------------------------------------------- | --------------------------------------- |
-| ChatGPT, Claude, Claude Code                          | [By signing in](#connect-by-signing-in) |
+| ChatGPT, Claude, Claude Code, the Gemini app          | [By signing in](#connect-by-signing-in) |
 | Antigravity, Muse, and others that don't do the first | [With a key](#connect-with-a-key)       |
 
 If an app can do both, sign in: there's no key to copy or leak.
@@ -41,14 +41,16 @@ An instance needs `https` for this, except on your own computer.
 
 ### ChatGPT
 
-1. On the web, open [Plugins](https://chatgpt.com/plugins), press **+** and choose
-   **Add custom MCP server**.
+1. On the web, open [Plugins](https://chatgpt.com/plugins), press **Add** and
+   choose **Add custom MCP server**.
 2. Name it Kepthive, enter `https://your-instance/mcp` as the Server URL, and
    choose **OAuth**. If it asks how to register, keep what it suggests.
-3. Create it, then install it and sign in to Kepthive when it asks.
+3. Tick **I understand and want to continue**, and press **Create as a plugin**.
+4. Install it, and sign in to Kepthive when it asks.
+5. In a chat, type `@` and choose Kepthive.
 
-If you can't see that, it may need developer mode, in ChatGPT's settings. In a
-workspace, an admin decides who can add one. See
+It also works on ChatGPT's Free plan. If you can't see that, it may need developer
+mode, in ChatGPT's settings. In a workspace, an admin decides who can add one. See
 [OpenAI's guide](https://developers.openai.com/api/docs/guides/developer-mode).
 
 ### Claude (web, desktop and phone)
@@ -77,8 +79,21 @@ it available in all your projects. See
 
 ### The Gemini app
 
-Google only offers [custom apps](https://support.google.com/gemini/answer/17209137)
-to some accounts in the United States so far. We haven't been able to try it.
+**In the United States only, and not tried with Kepthive yet.** Google offers
+[custom apps](https://support.google.com/gemini/answer/17209137) to adults in the
+US, in English, with a personal Google account and History turned on. Elsewhere,
+you can use Gemini in [Antigravity](#antigravity).
+
+1. On a computer, open [Gemini](https://gemini.google.com), then **Settings →
+   Connected Apps**. If you can't see that, open **Personal Intelligence** first.
+2. Under **Custom apps**, choose **Add a custom app** and enter
+   `https://your-instance/mcp`. Leave the advanced features empty.
+3. Press **Next**, follow the steps, and sign in to Kepthive when it asks. The page
+   should show Google's address, `oauth-redirect.googleusercontent.com`.
+4. In a chat, type `@` and choose Kepthive. It then works in Gemini's phone app too.
+
+If you try it, please
+[tell us how it goes](https://github.com/claudiunz/kepthive/issues).
 
 ## Connect with a key
 
@@ -178,5 +193,6 @@ In a new chat, ask "What are my Kepthive projects?", then "What did I save about
 | It can't reach the server                 | Online assistants, like ChatGPT and Claude, can't reach `localhost` or a private network. Claude Code can |
 
 Apps change their menus often. These steps were last checked in December 2026,
-with Antigravity 2.43.1. ChatGPT's come from its guide. If one is out of date, please open a pull request that
-updates this page and `src/app/settings/assistant-guide.tsx`.
+with Antigravity 2.43.1. The Gemini app's come from Google's guide. If one is out
+of date, please open a pull request that updates this page and
+`src/app/settings/assistant-guide.tsx`.

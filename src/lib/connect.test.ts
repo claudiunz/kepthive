@@ -159,7 +159,11 @@ async function askTokens(values: Record<string, string>) {
     new Request(`${SITE}/api/auth/oauth2/token`, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ resource: `${SITE}/mcp`, ...values }),
+      body: new URLSearchParams(
+        Object.entries({ resource: `${SITE}/mcp`, ...values }).filter(
+          ([, value]) => value,
+        ),
+      ),
     }),
   );
   return { status: response.status, body: await response.json() };
@@ -480,6 +484,122 @@ describe("apps that describe themselves on a page", () => {
     });
     expect((await open("https://evil.example/app.json")).href).toBe(REFUSED);
     expect(await db.$count(oauthClient)).toBe(0);
+  });
+});
+
+describe("Gemini, as Google's guide and other servers' logs describe it", () => {
+  const PLACES = ["", "-sandbox", "-test"].flatMap((kind) =>
+    ["r", "a"].map(
+      (path) =>
+        `https://oauth-redirect${kind}.googleusercontent.com/${path}/user_bound_custom-mcp-1`,
+    ),
+  );
+  const redirect_uri = PLACES[0];
+
+  /** Registers, gets approved and gets its first tokens. */
+  async function connectGemini() {
+    const { body: app } = await register({
+      client_name: "Google",
+      redirect_uris: PLACES,
+      response_types: ["code"],
+      grant_types: ["authorization_code", "refresh_token"],
+      token_endpoint_auth_method: "client_secret_post",
+    });
+    const secret = {
+      client_id: app.client_id,
+      client_secret: app.client_secret,
+    };
+    // It may not say which server the tokens are for.
+    const page = await open(app.client_id, { redirect_uri, resource: "" });
+    const { to } = (await press("allow", page)) as { to: URL };
+    const first = await askTokens({
+      ...secret,
+      grant_type: "authorization_code",
+      code: to.searchParams.get("code") ?? "",
+      redirect_uri,
+      code_verifier: VERIFIER,
+      resource: "",
+    });
+    const refresh = (refresh_token: string, change = {}) =>
+      askTokens({
+        ...secret,
+        grant_type: "refresh_token",
+        refresh_token,
+        resource: "",
+        ...change,
+      });
+    return { app, first: first.body, refresh };
+  }
+
+  /** Time passes, so using a refresh token again isn't a quick retry. */
+  const later = () =>
+    db
+      .update(oauthRefreshToken)
+      .set({ rotationReplayExpiresAt: new Date(Date.now() - 1000) });
+
+  test("finds the sign-in where it looks first", async () => {
+    const response = await auth.handler(
+      new Request(`${SITE}/api/auth/.well-known/oauth-authorization-server`),
+    );
+    expect(response.status).toBe(200);
+    expect(
+      (await response.json()).token_endpoint_auth_methods_supported,
+    ).toContain("client_secret_post");
+  });
+
+  test("stays connected with the refresh token it got first", async () => {
+    const { first, refresh } = await connectGemini();
+    expect(await tools(first.access_token)).toContain("search_library");
+    for (let hour = 1; hour <= 3; hour++) {
+      await later();
+      const { status, body } = await refresh(first.refresh_token);
+      expect(status).toBe(200);
+      expect(body.refresh_token).toBe(first.refresh_token);
+      expect(await refused(body.access_token)).toBe(false);
+    }
+    expect(await db.$count(oauthRefreshToken)).toBe(1);
+  });
+
+  test("gets the same answer when it asks twice at once", async () => {
+    const { first, refresh } = await connectGemini();
+    const answers = await Promise.all([
+      refresh(first.refresh_token),
+      refresh(first.refresh_token),
+    ]);
+    const worked = answers.filter(({ status }) => status === 200);
+    expect(worked.length).toBeGreaterThan(0);
+    for (const { body } of worked) {
+      expect(body.refresh_token).toBe(first.refresh_token);
+      expect(await refused(body.access_token)).toBe(false);
+    }
+    // Whichever came second, it's still connected.
+    await later();
+    expect((await refresh(first.refresh_token)).status).toBe(200);
+  });
+
+  test("a stolen refresh token is no use without its secret", async () => {
+    const { app, first, refresh } = await connectGemini();
+    for (const client_secret of ["", "a-guess"])
+      expect(
+        (await refresh(first.refresh_token, { client_secret })).body.error,
+      ).toMatch(/invalid_/);
+    expect((await renew(await newApp(), first.refresh_token)).status).toBe(400);
+    const [stored] = await db
+      .select()
+      .from(oauthClient)
+      .where(eq(oauthClient.clientId, app.client_id));
+    expect(stored.clientSecret).not.toContain(app.client_secret);
+  });
+
+  test("Disconnect ends it at once, first refresh token included", async () => {
+    const { app, first, refresh } = await connectGemini();
+    const { body } = await refresh(first.refresh_token);
+    await disconnectAssistantAction(app.client_id);
+    expect(await refused(first.access_token)).toBe(true);
+    expect(await refused(body.access_token)).toBe(true);
+    expect((await refresh(first.refresh_token)).body.error).toBe(
+      "invalid_grant",
+    );
   });
 });
 

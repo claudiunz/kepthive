@@ -7,7 +7,13 @@ import { and, gt, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { oauthClient, oauthResource } from "@/db/schema";
 import { hash } from "./api-keys";
-import { isConnected, TOKEN_PREFIX, tidyAssistants } from "./assistants";
+import {
+  isConnected,
+  keepRefreshToken,
+  REFRESH_PREFIX,
+  TOKEN_PREFIX,
+  tidyAssistants,
+} from "./assistants";
 import { isLocal } from "./hub";
 import { publicUrl } from "./public-url";
 
@@ -89,6 +95,24 @@ const guard = {
         }),
       },
     ],
+    after: [
+      {
+        // Better Auth gives a new refresh token each time. Gemini keeps using
+        // its first one, which would look stolen and disconnect it. See
+        // https://developers.google.com/connected-apps/mcp/oauth
+        matcher: ({ path, body }) =>
+          path === "/oauth2/token" && body?.grant_type === "refresh_token",
+        handler: createAuthMiddleware(async (ctx) => {
+          const used = ctx.body.refresh_token;
+          const tokens = ctx.context.returned as { refresh_token?: string };
+          if (
+            tokens?.refresh_token &&
+            (await keepRefreshToken(used, tokens.refresh_token))
+          )
+            return ctx.json({ ...tokens, refresh_token: used });
+        }),
+      },
+    ],
   },
 } satisfies BetterAuthPlugin;
 
@@ -140,7 +164,10 @@ export const connectPlugins = () =>
           // and disconnecting works at once.
           disableJwtPlugin: true,
           storeTokens: { hash },
-          prefix: { opaqueAccessToken: TOKEN_PREFIX, refreshToken: "khr_" },
+          prefix: {
+            opaqueAccessToken: TOKEN_PREFIX,
+            refreshToken: REFRESH_PREFIX,
+          },
           // The MCP server takes plain bearer tokens only.
           dpop: { signingAlgorithms: [] },
           // Assistants sometimes ask for a new token twice at once. Without

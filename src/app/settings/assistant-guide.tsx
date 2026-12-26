@@ -94,15 +94,49 @@ function BySigningIn({ address, local }: Props) {
               <a href="https://chatgpt.com/plugins" className="underline">
                 Plugins
               </a>
-              , press <strong>+</strong> and choose{" "}
+              , press <strong>Add</strong> and choose{" "}
               <strong>Add custom MCP server</strong>. Name it Kepthive, enter
               the address above as the Server URL, and choose{" "}
-              <strong>OAuth</strong>. Create it, then install it and sign in to
-              Kepthive when it asks.
+              <strong>OAuth</strong>. Tick{" "}
+              <strong>I understand and want to continue</strong>, then press{" "}
+              <strong>Create as a plugin</strong>.
+            </p>
+            <p>
+              Install it, and sign in to Kepthive when it asks. In a chat, type
+              @ and choose Kepthive.
             </p>
             <p>
               Can't see that? It may need developer mode, in ChatGPT's settings.
               In a workspace, an admin decides who can add one.
+            </p>
+          </App>
+          <App name="Gemini app (United States only)">
+            <p>
+              Google only offers this to adults in the US, in English, with a
+              personal Google account and History turned on. We haven't been
+              able to try it with Kepthive yet, so{" "}
+              <a
+                href="https://github.com/claudiunz/kepthive/issues"
+                className="underline"
+              >
+                tell us how it goes
+              </a>
+              .
+            </p>
+            <p>
+              On a computer, open{" "}
+              <a href="https://gemini.google.com" className="underline">
+                Gemini
+              </a>
+              , then Settings → Connected Apps, which may be under Personal
+              Intelligence. Under Custom apps, choose{" "}
+              <strong>Add a custom app</strong>, enter the address above and
+              press <strong>Next</strong>. Leave the advanced features empty.
+            </p>
+            <p>
+              Sign in to Kepthive when it asks. The page should show Google's
+              address, <code>oauth-redirect.googleusercontent.com</code>. In a
+              chat, on your phone too, type @ and choose Kepthive.
             </p>
           </App>
           <App name="Claude, on the web, desktop or phone">
