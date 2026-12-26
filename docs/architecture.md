@@ -146,6 +146,50 @@ are set, on the forms and their APIs alike. Saving a link that's already known
 costs nothing. Limits are on by default on the hub and off on a self-hosted
 instance; `LIMITS=on` or `off` changes that.
 
+## Paid AI
+
+`src/lib/ai-balance.ts` decides whether the AI runs for an account, and records what
+it cost. The settings are in the [README](../README.md#paid-ai), and without them the
+AI is for everyone.
+
+- **People use the real cost.** It's the tokens the AI service reports for each
+  call, times your prices. An answer nobody could read counts too, as it was paid
+  for. A call that got no answer costs nothing.
+- **Pollen is only how it's shown.** One is $0.0001. Everything is kept in millionths
+  of a dollar and rounded down to show it, so small calls add up exactly. The name is
+  `UNIT` in that file.
+- **Every call says who pays.** `ask` in `src/lib/ai.ts` is the only way to the AI,
+  and it checks what's left first, so a new feature can't forget to.
+- **Only the AI stops.** Without pollen, a link is described from its page, as on
+  a Kepthive without AI. **Describe with AI** does it properly later.
+- **What's left isn't stored.** It's what the paid month in `ai_month` includes, less
+  everything charged in `ai_usage` since it started, so it can't disagree with the
+  records.
+- **Nothing carries over.** Only the latest month that has started counts. The next one
+  replaces it, whatever was left.
+- **A payment counts once.** Each month has a unique `reference`, such as the invoice's
+  id. `giveMonth` with the same one again does nothing, so a payment service can safely
+  repeat itself.
+- **What a call cost and what it was charged are separate** (`micros` and `charged`).
+  They're the same for whoever pays, and nothing is charged to admins.
+- **Many calls at once can't go far over.** The cost is only known afterwards, so a
+  call under way counts as the most it could cost, and calls start one at a time for
+  each account. The last one can go over by a small part of its cost, which nobody
+  owes.
+- **Descriptions made later count too**, for whoever saved the link first, or shared
+  it. A link saved with your own words is read twice, once for you and once for
+  everyone. If that person has no pollen, or there's nobody, it's described from its
+  page.
+- **The record says nothing about what was read**: only the account, task, model,
+  tokens and cost.
+
+**Why not Cloudflare AI Gateway's cost?** It's [an estimate from the same tokens and
+prices](https://developers.cloudflare.com/ai-gateway/observability/costs/), not the
+bill. It doesn't come with the answer: it takes another request, a key that can read
+your logs, and may be missing. Ours works with any AI service.
+
+The daily [limits](#limits) still apply on top.
+
 ## Dangerous links
 
 `src/lib/sites.ts` asks a DNS service that blocks malware and phishing for a

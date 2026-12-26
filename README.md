@@ -356,6 +356,27 @@ make someone an admin:
 docker compose exec db psql -U kepthive -c "update \"user\" set role = 'admin' where email = 'you@example.com'"
 ```
 
+### Paid AI
+
+On your own Kepthive everyone can use the AI, and it isn't limited. If other people use
+yours, you can keep the AI for those who pay for it by the month:
+
+| Setting                             | What it does                                                                                    |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `AI_PRICE_INPUT`, `AI_PRICE_OUTPUT` | What your model costs, in dollars per million tokens                                            |
+| `AI_PLAN_BUDGET`                    | Dollars of AI in a paid month. The AI then only runs for accounts with a paid month, and admins |
+
+People see it as pollen: 10,000 pollen is $1 of what the AI really costs, so `4` gives
+them 40,000 a month. Each call takes what it cost, worked out from its tokens and your
+prices. A month starts on the day it's paid for, and what's left at the end doesn't carry
+over. Without pollen only the AI stops: links are filled in from their page, and people
+can still connect their own AI assistant.
+
+Kepthive doesn't take payments. Admins can give an account a month at `/admin/ai`, where
+they also see what the AI was used for, in tokens and dollars. Anyone who has AI can turn
+it off for their own account in Settings. How it works is in
+[docs/architecture.md](docs/architecture.md#paid-ai).
+
 ## Project structure
 
 ```

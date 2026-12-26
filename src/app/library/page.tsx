@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CommunityFinds } from "@/components/community-finds";
 import { DescribeAgain } from "@/components/describe-again";
 import { InstructionsForm } from "@/components/instructions-form";
 import { aiEnabled } from "@/lib/ai";
+import { aiStanding, isFree, isUsedUp, refusal } from "@/lib/ai-balance";
 import { getUser } from "@/lib/auth";
 import { listKept } from "@/lib/library";
 import { getProject, listProjects } from "@/lib/projects";
@@ -32,7 +34,9 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
   const current = slug && !showAll ? await getProject(user.id, slug) : null;
   if (slug && !showAll && !current) notFound();
 
-  const ai = aiEnabled();
+  const standing = await aiStanding(user.id);
+  const refused = aiEnabled() ? refusal(standing) : null;
+  const ai = aiEnabled() && !refused;
   const [projects, kept, target, basic] = await Promise.all([
     listProjects(user.id),
     listKept(user.id, showAll ? undefined : (current?.id ?? null)),
@@ -133,6 +137,22 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
           projectId={current?.id ?? null}
           ai={ai}
         />
+
+        {refused && isFree(standing) && (
+          <p className="muted mt-2">
+            Links are filled in from their page. For AI,{" "}
+            <Link href="/settings#assistants" className="underline">
+              connect your own assistant
+            </Link>
+            .
+          </p>
+        )}
+        {/* Whoever turned the AI off knows why. */}
+        {refused && isUsedUp(standing) && !standing.off && (
+          <p className="card mt-4 text-sm">
+            {refused} You can still save: links are filled in from their page.
+          </p>
+        )}
 
         {basic.length > 0 && <DescribeAgain itemIds={basic} />}
 

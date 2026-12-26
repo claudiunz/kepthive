@@ -39,6 +39,13 @@
     // free daily allowance: AI_BASE_URL and AI_API_KEY are secrets.
     "AI_PROVIDER": "openai-compatible",
     "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
-    "AI_STRUCTURED_OUTPUTS": "true"
+    "AI_STRUCTURED_OUTPUTS": "true",
+    // What that model costs, in dollars per million tokens. Change them with it:
+    // https://developers.cloudflare.com/workers-ai/platform/pricing/
+    "AI_PRICE_INPUT": "0.10",
+    "AI_PRICE_OUTPUT": "0.30",
+    // Dollars of AI in a paid month: 4 is 40,000 pollen. Only accounts with one
+    // have AI (see Paid AI in the README).
+    "AI_PLAN_BUDGET": "4"
   }
 }

@@ -25,12 +25,14 @@ import {
 } from "@/db/schema";
 import {
   aiEnabled,
+  canUseAi,
   type ExtractedThing,
   type ExtractInput,
   extract,
   extractorName,
   summarise,
 } from "./ai";
+import { AiRefused, requireAi } from "./ai-balance";
 import {
   approvedCategories,
   resolveTopics,
@@ -245,15 +247,16 @@ async function addSave(
 }
 
 /** The link in what you save. Without AI, one in a caption counts too. */
-export const linkIn = (input: SaveInput) =>
-  input.url || (aiEnabled() ? undefined : firstLink(input.text));
+export const linkIn = (input: SaveInput, ai: boolean) =>
+  input.url || (ai ? undefined : firstLink(input.text));
 
 /**
  * Saves a link, text or screenshot to the user's library. The page behind the
  * link is read, and the AI (if there is one) describes it and finds the things
- * it mentions. Without AI, or if it fails, the save is built from the page.
- * A link that's already known needs neither. Throws DangerousSite, and saves
- * nothing, for a link that's dangerous to open (see saveOrDraft in drafts.ts).
+ * it mentions. If the AI doesn't run for them, or fails, the save is built from
+ * the page. A link that's already known needs neither. Throws DangerousSite,
+ * and saves nothing, for a link that's dangerous to open (see saveOrDraft in
+ * drafts.ts).
  */
 export async function createSave(
   userId: string,
@@ -268,8 +271,8 @@ export async function createSave(
   if (!input.url && !input.text && !input.image) {
     throw new UserError("Add a link, some text or a screenshot.");
   }
-  const ai = aiEnabled();
-  const link = linkIn(input);
+  const ai = await canUseAi(userId);
+  const link = linkIn(input, ai);
   const url = link ? canonicalUrl(link) : null;
   if (link && !url) throw new UserError("That link doesn't look right.");
   // Your caption or notes, and tags, stay on your save.
@@ -321,14 +324,16 @@ export async function createSave(
       described = await extract(
         { url: input.url, text: input.text, image: input.image, page },
         cats.map((c) => c.slug),
-        { instructions: wishes },
+        { payer: userId, instructions: wishes },
       );
     } catch (error) {
       if (!url) throw error;
-      console.error("AI failed, saving from the page instead", error);
+      if (!(error instanceof AiRefused))
+        console.error("AI failed, saving from the page instead", error);
     }
   }
   if (!url && !described) {
+    await requireAi(userId);
     throw new UserError(
       "Add a link: without AI, Kepthive saves from the page.",
     );
@@ -429,7 +434,7 @@ export async function createSave(
         : []),
     ]);
   }
-  if (waiting) describeLater(main.id);
+  if (waiting) describeLater(main.id, userId);
   return { ...main, title: title ?? main.title };
 }
 
@@ -479,6 +484,7 @@ export async function basicItems(userId: string, itemId?: string) {
  */
 export async function describeAgain(userId: string, itemId: string) {
   if (!aiEnabled()) throw new UserError("This needs AI on this instance.");
+  await requireAi(userId);
   const [found] = await db
     .select({ save, item })
     .from(save)
@@ -501,6 +507,7 @@ export async function describeAgain(userId: string, itemId: string) {
     { url, page, text: (!hub && found.save.note) || undefined },
     cats.map((c) => c.slug),
     {
+      payer: userId,
       // A summary you already have stays, so there's no need to wait for one.
       summary: !summarised,
       instructions: hub
@@ -559,6 +566,7 @@ export async function describeAgain(userId: string, itemId: string) {
  */
 export async function summariseSave(userId: string, saveId: string) {
   if (!aiEnabled()) throw new UserError("Summaries need AI on this instance.");
+  await requireAi(userId);
   await use(userId, "summary");
   const [found] = await db
     .select({ save, item })
@@ -580,6 +588,7 @@ export async function summariseSave(userId: string, saveId: string) {
         .join("\n"),
       page,
     },
+    userId,
     await instructionsFor(userId, found.save.projectId),
   );
   if (!content) throw new UserError("Couldn't summarise that. Try again.");

@@ -286,6 +286,32 @@ The `oauth_*` tables in `src/db/oauth-schema.ts` belong to Better Auth's OAuth
 provider: the apps, and their tokens as hashes. See
 [Connecting assistants](architecture.md#connecting-assistants).
 
+### `ai_usage`: calls to the AI (private)
+
+One per call, to know the real cost and take it off paid months. See
+[Paid AI](architecture.md#paid-ai). `user.ai_off` is whether they turned the
+AI off.
+
+| Field                           | Notes                                                                                          |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `user_id`                       | Who it was for. Emptied when the account is deleted                                            |
+| `task`, `model`                 | `extract`, `summarise` or `suggest`, and the model used                                        |
+| `input_tokens`, `output_tokens` | What it used, retries included                                                                 |
+| `micros`                        | Its cost in millionths of a dollar, at that time's prices. While it runs, the most it could be |
+| `charged`                       | What it took off the account's month. 0 when they don't pay for it                             |
+
+### `ai_month`: months of AI people paid for (private)
+
+One per payment. What's left of an account's latest month is what it includes, less
+what its calls were charged since it started.
+
+| Field                  | Notes                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `user_id`              | Whose month. Emptied when the account is deleted, to keep the record         |
+| `reference`            | What paid for it, such as an invoice's id. Unique, so it's never given twice |
+| `micros`               | The AI it includes, in millionths of a dollar                                |
+| `starts_at`, `ends_at` | From the day it was paid for, to the same day a month later                  |
+
 ### Also needed
 
 - **`attachment`**: screenshots and media, kept in object storage (R2, S3 or

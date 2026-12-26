@@ -4,9 +4,16 @@ import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import {
+  aiStanding,
+  findAccount,
+  giveMonth,
+  inUnits,
+  setAiOff,
+} from "@/lib/ai-balance";
 import { createApiKey, revokeApiKey, setReadsNotes } from "@/lib/api-keys";
 import { disconnectAssistant, setAssistantReadsNotes } from "@/lib/assistants";
-import { auth, getUser, isModerator } from "@/lib/auth";
+import { auth, getUser, isAdmin, isModerator } from "@/lib/auth";
 import { checkCaptcha } from "@/lib/captcha";
 import { reviewCategory, suggestCategory } from "@/lib/categories";
 import { approve, decline } from "@/lib/connect";
@@ -274,6 +281,38 @@ export async function describeAgainAction(itemId: string): Promise<FormState> {
     return { message: "Updated." };
   } catch (error) {
     return failed(error);
+  }
+}
+
+/** Turns the AI on or off for your account. */
+export async function setAiOffAction(off: boolean) {
+  const user = await requireUser();
+  await setAiOff(user.id, off);
+  refresh();
+}
+
+/** Gives someone a month of the plan. The form's reference makes it count once. */
+export async function giveMonthAction(
+  reference: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  if (!isAdmin(await requireUser()))
+    return { error: "Only admins can do this." };
+  try {
+    const account = await findAccount(String(form.get("account") ?? ""));
+    const given = await giveMonth(account.id, `manual:${reference}`);
+    const { left } = await aiStanding(account.id);
+    refresh();
+    const now =
+      left === null
+        ? `${account.name} is an admin, so their AI has no limit anyway.`
+        : `${account.name} has ${inUnits(left)} now.`;
+    return {
+      message: given ? `Done. ${now}` : `That was already given. ${now}`,
+    };
+  } catch (error) {
+    return failed(error, form);
   }
 }
 

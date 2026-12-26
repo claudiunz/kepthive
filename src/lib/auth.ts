@@ -113,3 +113,7 @@ export async function getUser(requestHeaders?: Headers) {
 export function isModerator(user: { role?: string | null } | null) {
   return user?.role === "moderator" || user?.role === "admin";
 }
+
+export function isAdmin(user: { role?: string | null } | null) {
+  return user?.role === "admin";
+}
