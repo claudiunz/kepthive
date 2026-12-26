@@ -628,7 +628,8 @@ const updateSchema = z.object({
 
 export async function updateSave(userId: string, id: string, form: FormData) {
   const parsed = updateSchema.safeParse(fields(form));
-  if (!parsed.success) throw new UserError("Invalid update.");
+  if (!parsed.success)
+    throw new UserError("The tags or the note are too long.");
 
   await db
     .update(save)
@@ -730,6 +731,30 @@ export async function listSaves(
       .filter((m) => m.itemId === s.item.id)
       .map((m) => ({ ...m.item, saved: savedIds.has(m.item.id) })),
   }));
+}
+
+/** The latest private summary of your save, if it has one. */
+export async function getSummary(userId: string, saveId: string) {
+  const [latest] = await db
+    .select({ content: extraction.content })
+    .from(extraction)
+    .innerJoin(save, eq(extraction.saveId, save.id))
+    .where(
+      and(
+        eq(save.id, saveId),
+        eq(save.userId, userId),
+        eq(extraction.kind, "summary"),
+      ),
+    )
+    .orderBy(desc(extraction.createdAt))
+    .limit(1);
+  return latest?.content ?? null;
+}
+
+/** What one of your saves mentions, as in your library. */
+export async function listMentions(userId: string, saveId: string) {
+  const [found] = await listSaves(userId, undefined, [saveId]);
+  return found?.mentions ?? [];
 }
 
 /** The tags on your saves, the ones you use most first. */

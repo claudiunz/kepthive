@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { AskLink } from "@/components/ask-link";
+import { Field } from "@/components/field";
 import { TagInput } from "@/components/tag-input";
 import { parseTags } from "@/lib/utils";
 import { draftAction, type FormState, saveAction } from "../actions";
@@ -58,43 +59,47 @@ export function QuickSave({
         <h1 className="text-2xl">Save to Kepthive</h1>
         {title && <p className="muted mt-1 line-clamp-2">{title}</p>}
       </div>
-      <input
-        name="url"
-        type="text"
-        inputMode="url"
-        defaultValue={v?.url ?? url}
-        placeholder="Link"
-        aria-label="Link"
-        className="input"
-      />
-      <textarea
-        name="text"
-        rows={3}
-        defaultValue={v?.text ?? note}
-        placeholder="Notes (optional)"
-        aria-label="Notes"
-        className="input"
-      />
-      <div className="flex flex-wrap items-start gap-2">
-        <TagInput
-          value={parseTags(v?.tags)}
-          suggestions={tags}
-          className="min-w-40 flex-1"
+      <Field label="Link" id="url">
+        <input
+          id="url"
+          name="url"
+          type="text"
+          inputMode="url"
+          defaultValue={v?.url ?? url}
+          placeholder="https://"
+          className="input"
         />
+      </Field>
+      <Field label="Notes" id="notes">
+        <textarea
+          id="notes"
+          name="text"
+          rows={3}
+          defaultValue={v?.text ?? note}
+          placeholder="Optional"
+          className="input"
+        />
+      </Field>
+      <div className="flex flex-wrap items-start gap-2">
+        <Field label="Tags" id="tags" className="min-w-40 flex-1">
+          <TagInput id="tags" value={parseTags(v?.tags)} suggestions={tags} />
+        </Field>
         {projects.length > 0 && (
-          <select
-            name="project"
-            defaultValue={v?.project ?? ""}
-            aria-label="Jar"
-            className="input w-auto"
-          >
-            <option value="">General</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+          <Field label="Jar" id="jar">
+            <select
+              id="jar"
+              name="project"
+              defaultValue={v?.project ?? ""}
+              className="input w-auto"
+            >
+              <option value="">General</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </Field>
         )}
       </div>
       <AskLink state={state} pending={pending} />

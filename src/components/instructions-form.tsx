@@ -6,6 +6,7 @@ import {
   instructionsAction,
   suggestInstructionsAction,
 } from "@/app/actions";
+import { AiButton } from "./ai-button";
 
 /** Edit how the AI writes your private summaries, with a suggestion button. */
 export function InstructionsForm({
@@ -46,14 +47,9 @@ export function InstructionsForm({
         className="input"
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={suggest}
-          disabled={suggesting}
-          className="muted underline"
-        >
-          {suggesting ? "Suggesting…" : "Suggest from my saves"}
-        </button>
+        <AiButton onClick={suggest} busy={suggesting} pending="Suggesting…">
+          Suggest from my saves
+        </AiButton>
         <div className="flex items-center gap-3">
           <span className="muted">{hint ?? state.message}</span>
           <button type="submit" disabled={saving} className="button">

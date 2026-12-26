@@ -133,12 +133,30 @@ main:not(:has(> .wide)) {
     @apply w-full border-[1.5px] border-ink bg-card px-3 py-2.5 text-sm text-ink outline-none transition-shadow placeholder:text-ink-3 focus:shadow-[3px_3px_0_var(--kh-stamp)];
   }
 
+  /* Safari draws its own grey menu, so the arrow is drawn here instead. */
+  select.input {
+    @apply h-11 appearance-none bg-no-repeat py-0 pr-9;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--kh-ink) 50%),
+      linear-gradient(-45deg, transparent 50%, var(--kh-ink) 50%);
+    background-position:
+      right 17px center,
+      right 12px center;
+    background-size: 5px 5px;
+  }
+
   .button {
     @apply inline-flex items-center justify-center gap-2 border-[1.5px] border-ink bg-ink px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.08em] text-paper shadow-[3px_3px_0_var(--kh-stamp)] transition-[transform,box-shadow] hover:-translate-x-px hover:-translate-y-px hover:shadow-[4px_4px_0_var(--kh-stamp)] active:translate-x-px active:translate-y-px active:shadow-[1px_1px_0_var(--kh-stamp)] disabled:opacity-50;
   }
 
   .button-outline {
     @apply inline-flex items-center justify-center gap-2 border-[1.5px] border-ink bg-transparent px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-paper;
+  }
+
+  /* With button-outline, for what the AI does. In light mode honey is too faint
+     for a border, so it's the background. */
+  .button-ai {
+    @apply bg-honey-soft hover:border-honey hover:bg-honey hover:text-black dark:border-honey dark:bg-transparent dark:hover:bg-honey;
   }
 
   .card {
@@ -215,6 +233,10 @@ main:not(:has(> .wide)) {
 
   .pill {
     @apply inline-flex items-center border border-ink bg-paper px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-ink;
+  }
+
+  a.pill {
+    @apply hover:underline focus-visible:underline;
   }
 
   /* A rubber stamp: statuses like Kept, Done and Dropped. */

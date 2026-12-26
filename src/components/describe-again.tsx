@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { describeAgainAction } from "@/app/actions";
+import { AiButton } from "./ai-button";
 
 /** Describes saves again that have no topic yet, one at a time. */
 export function DescribeAgain({ itemIds }: { itemIds: string[] }) {
@@ -47,14 +48,9 @@ export function DescribeAgain({ itemIds }: { itemIds: string[] }) {
           </p>
         )}
       </div>
-      <button
-        type="button"
-        onClick={run}
-        disabled={progress !== null}
-        className="button"
-      >
-        {progress ?? "Describe with AI"}
-      </button>
+      <AiButton onClick={run} busy={progress !== null} pending={progress ?? ""}>
+        Describe with AI
+      </AiButton>
     </div>
   );
 }

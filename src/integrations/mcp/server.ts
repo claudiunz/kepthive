@@ -8,7 +8,7 @@ import {
   saveLink,
   saveNote,
 } from "@/lib/drafts";
-import { STATUS_LABELS } from "@/lib/labels";
+import { STATUS_LABELS, typeLabel } from "@/lib/labels";
 import {
   idOf,
   type Kept,
@@ -104,7 +104,7 @@ function brief(entry: Kept) {
           entry.row.item.title,
           [
             entry.row.item.url,
-            entry.row.item.type,
+            typeLabel(entry.row.item.type),
             STATUS_LABELS[entry.row.save.status],
             entry.row.project?.name,
           ],

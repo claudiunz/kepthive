@@ -1,11 +1,14 @@
-import type { ContributionKind, SaveStatus } from "@/db/schema";
+import type { ContributionKind, ItemType, SaveStatus } from "@/db/schema";
 
 export const STATUS_LABELS: Record<SaveStatus, string> = {
-  later: "Later",
-  done: "Done",
-  kept: "Kept",
-  dropped: "Dropped",
+  later: "To try",
+  done: "Tried",
+  kept: "Worth keeping",
+  dropped: "Not for me",
 };
+
+/** What kind of thing it is. Nothing for "other", which says nothing. */
+export const typeLabel = (type: ItemType) => (type === "other" ? null : type);
 
 export const KIND_LABELS: Record<ContributionKind, string> = {
   pick: "kept",
