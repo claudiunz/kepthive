@@ -172,7 +172,7 @@ export function SaveCard({
                 <select
                   name="project"
                   defaultValue={save.projectId ?? ""}
-                  aria-label="Project"
+                  aria-label="Jar"
                   className="input w-auto"
                 >
                   <option value="">General</option>

@@ -24,9 +24,9 @@ export function fields(form: FormData) {
  * link can't use sign-in to send people elsewhere.
  */
 export function localPath(value: unknown) {
-  if (typeof value !== "string" || !value.startsWith("/")) return "/library";
+  if (typeof value !== "string" || !value.startsWith("/")) return "/honey";
   // "//evil.com" and "/\evil.com" are other sites to a browser.
-  if (value.startsWith("//") || value.startsWith("/\\")) return "/library";
+  if (value.startsWith("//") || value.startsWith("/\\")) return "/honey";
   return value;
 }
 

@@ -10,13 +10,13 @@ import { NoteForm } from "./note-form";
 
 export const metadata: Metadata = { title: "Note" };
 
-type Props = PageProps<"/library/note/[id]">;
+type Props = PageProps<"/honey/note/[id]">;
 
 async function Note({ params }: Pick<Props, "params">) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const user = await getUser();
-  if (!user) redirect(`/sign-in?next=/library/note/${id}`);
+  if (!user) redirect(`/sign-in?next=/honey/note/${id}`);
   const [found, projects] = await Promise.all([
     getNote(user.id, id),
     listProjects(user.id),
@@ -28,7 +28,7 @@ async function Note({ params }: Pick<Props, "params">) {
   return (
     <article>
       <Link
-        href={current ? `/library?project=${current.slug}` : "/library"}
+        href={current ? `/honey?project=${current.slug}` : "/honey"}
         className="muted hover:underline"
       >
         ← {current?.name ?? "General"}

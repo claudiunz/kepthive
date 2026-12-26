@@ -19,9 +19,9 @@ import { ProjectNav } from "./project-nav";
 import { SaveCard } from "./save-card";
 import { SaveForm } from "./save-form";
 
-export const metadata: Metadata = { title: "Library" };
+export const metadata: Metadata = { title: "Honey" };
 
-type Props = PageProps<"/library">;
+type Props = PageProps<"/honey">;
 
 async function Library({ searchParams }: Pick<Props, "searchParams">) {
   const user = await getUser();
@@ -64,7 +64,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
         <header className="mb-6 flex flex-wrap items-end justify-between gap-2 border-b-[1.5px] border-ink pb-5">
           <div>
             <p className="label text-stamp">
-              {current ? "Project" : "Library"} · {kept.length} saved
+              {current ? "Jar" : "Honey"} · {kept.length} saved
             </p>
             <h1 className="mt-2 text-5xl tracking-[-0.03em]">
               {title}
@@ -72,6 +72,12 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
                 <span className="muted font-normal"> · archived</span>
               )}
             </h1>
+            {!current && (
+              <p className="muted mt-1">
+                Honey is what you save. Only you see it, until you share some.{" "}
+                Jars keep it apart by subject, trip or project.
+              </p>
+            )}
             {current?.description && (
               <p className="muted mt-1">{current.description}</p>
             )}
@@ -118,7 +124,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
           {current && ai && (
             <details className="w-full text-sm">
               <summary className="muted cursor-pointer">
-                Summary instructions for this project
+                Summary instructions for this jar
               </summary>
               <div className="mt-2">
                 <InstructionsForm

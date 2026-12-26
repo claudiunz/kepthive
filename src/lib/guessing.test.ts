@@ -43,7 +43,7 @@ const { authenticate, createApiKeyAction, setUpTwoFactorAction } = await import(
 
 const ANA = "ana@example.com";
 const PASSWORD = "ana-password";
-const IN = "Redirected to /library";
+const IN = "Redirected to /honey";
 const REFUSED = /Too many wrong passwords/;
 
 const form = (values: Record<string, string>) => {
@@ -53,10 +53,7 @@ const form = (values: Record<string, string>) => {
 };
 
 const signIn = (password = PASSWORD, login = "ana") =>
-  authenticate(
-    {},
-    form({ mode: "sign-in", login, password, next: "/library" }),
-  );
+  authenticate({}, form({ mode: "sign-in", login, password, next: "/honey" }));
 
 const signInByApi = (password: string) =>
   auth.handler(

@@ -6,17 +6,27 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     {
       source: "/library/inbox/:path*",
-      destination: "/drafts/:path*",
+      destination: "/nectar/:path*",
       permanent: true,
     },
     {
-      source: "/categories/:path*",
-      destination: "/topics/:path*",
+      source: "/drafts/:path*",
+      destination: "/nectar/:path*",
       permanent: true,
     },
     {
-      source: "/admin/categories",
-      destination: "/admin/topics",
+      source: "/library/:path*",
+      destination: "/honey/:path*",
+      permanent: true,
+    },
+    {
+      source: "/:old(categories|topics)/:path*",
+      destination: "/cells/:path*",
+      permanent: true,
+    },
+    {
+      source: "/admin/:old(categories|topics)",
+      destination: "/admin/cells",
       permanent: true,
     },
   ],

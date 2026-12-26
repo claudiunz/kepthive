@@ -19,7 +19,7 @@ export function DraftCard({
     <li className="card flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 flex-1 basis-64">
         <Link
-          href={`/drafts/${id}`}
+          href={`/nectar/${id}`}
           className="line-clamp-2 break-words font-medium hover:underline"
         >
           {title ?? url?.replace("https://", "")}

@@ -91,7 +91,7 @@ export function SaveForm({
                 name="project"
                 key={projectId}
                 defaultValue={projectId ?? ""}
-                aria-label="Project"
+                aria-label="Jar"
                 className="input w-auto"
               >
                 <option value="">General</option>

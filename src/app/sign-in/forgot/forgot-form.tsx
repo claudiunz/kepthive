@@ -61,9 +61,10 @@ export function ForgotForm({
       )}
       <Link
         href="/sign-in"
+        aria-label="Back to sign in"
         className="label block pt-2 text-center hover:text-ink"
       >
-        Back to sign in
+        Back
       </Link>
     </FormCard>
   );

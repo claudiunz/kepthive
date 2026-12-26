@@ -155,9 +155,9 @@ async function ApiKeys({ userId }: { userId: string }) {
         <code>Authorization: Bearer kh_…</code> to the API. Anyone with a full
         access key can read, add to and share from your account. The other two
         are for AI assistants. One that can save and read adds links and notes,
-        reads and sorts your library and Drafts, but doesn't see your notes
-        unless you turn that on. One that can only save sees your project names,
-        nothing else. Revoke keys you no longer use.
+        reads and sorts your honey and nectar, but doesn't see your notes unless
+        you turn that on. One that can only save sees your jar names, nothing
+        else. Revoke keys you no longer use.
       </p>
       <ApiKeyForm />
       {keys.length > 0 && (
@@ -192,9 +192,9 @@ async function Sync({ userId }: { userId: string }) {
       <div>
         <h2 className="font-medium">Sync with {host}</h2>
         <p className="muted mt-1">
-          Copy your library between here and your account on {host}: projects,
-          saves, notes, tags, summaries and drafts. It stays private there.
-          Create an API key with full access in your settings on{" "}
+          Copy your honey between here and your account on {host}: jars, saves,
+          notes, tags, summaries and nectar. It stays private there. Create an
+          API key with full access in your settings on{" "}
           <a href={`${hub}/settings`} className="underline">
             {host}
           </a>{" "}
@@ -280,7 +280,7 @@ async function Ai({
         <h2 className="font-medium">AI</h2>
         <p className="muted">
           AI is off on this instance, so saves are built from the page itself
-          and you choose the topic and tags. To turn it on, set AI_PROVIDER and
+          and you choose the cell and tags. To turn it on, set AI_PROVIDER and
           AI_MODEL (see the README).
         </p>
       </section>
@@ -294,11 +294,11 @@ async function Ai({
         <h2 className="font-medium">AI</h2>
         <p className="muted">
           Free accounts don't include Kepthive's own AI: links are filled in
-          from their page, and you choose the topic and tags. You can{" "}
+          from their page, and you choose the cell and tags. You can{" "}
           <a href="#assistants" className="underline">
             connect your own AI assistant
           </a>{" "}
-          to save, search and use your library.
+          to save, search and use your honey.
         </p>
       </section>
     );
@@ -327,7 +327,7 @@ async function Ai({
             <h3 className="font-medium">Summary instructions</h3>
             <p className="muted">
               How the AI writes your private summary of each save. They never
-              change what others see. Projects can add their own on top.
+              change what others see. Jars can add their own on top.
             </p>
             <InstructionsForm
               projectId={null}
@@ -349,8 +349,8 @@ function SaveAnywhere() {
       <h2 className="font-medium">Save from anywhere</h2>
       <p className="muted">
         Drag this button to your browser's bookmarks bar. On any page, click it
-        to save the page to your library, or to your Drafts to sort later.
-        Select some text first to add it as a note.
+        to save the page to your honey, or to your nectar to sort later. Select
+        some text first to add it as a note.
       </p>
       {site ? (
         <Bookmarklet origin={new URL(site).origin} />
@@ -378,9 +378,9 @@ async function Assistants({ userId }: { userId: string }) {
     >
       <p className="muted">
         Let ChatGPT, Claude, or another assistant that supports MCP, answer from
-        what you saved, load a project to work on it with you, save links and
-        notes to your Drafts or a project, and sort your drafts and saves into
-        projects. It can't edit or delete your saves.
+        what you saved, open a jar to work on it with you, save links and notes
+        to your nectar or a jar, and sort your nectar and saves into jars. It
+        can't edit or delete your saves.
       </p>
       {connected.length > 0 && (
         <div>
@@ -471,7 +471,7 @@ async function Settings() {
         <p className="muted">
           Bring your links from a browser or another app. Export your bookmarks
           as HTML, or Pocket, Raindrop or Karakeep as CSV, HTML or JSON. Folders
-          become projects, and links you already saved are skipped.
+          become jars, and links you already saved are skipped.
         </p>
         <ImportForm />
       </section>

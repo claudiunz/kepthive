@@ -20,11 +20,12 @@ async function Profile({
       <section className="card space-y-3">
         <h2 className="font-medium">Name and username</h2>
         <p className="muted">
-          Everyone sees these next to what you share.
+          Your bee account's name in the hive. Everyone sees these next to what
+          you share.
           {user.username && (
             <>
               {" "}
-              Your public page is{" "}
+              Other bees can follow you on your public page,{" "}
               <Link href={`/hive/${user.username}`} className="underline">
                 /hive/{user.username}
               </Link>

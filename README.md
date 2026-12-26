@@ -4,24 +4,28 @@
 
 Kepthive is two things that help each other:
 
-- **Your library**: save anything you find, from posts, reels, pages, papers
-  and tools, and organise it your way, per project. Private by default.
-- **The hive** at [kepthive.app](https://kepthive.app): what real people
-  kept, picked and reviewed, for anything on the internet, not just one kind of
-  thing. When you save something, it shows what others kept alongside it, so
-  your projects grow from the community's finds too.
+- **Your honey**: everything you save. Keep anything you find, from posts,
+  reels, pages, papers and tools, and organise it your way, in jars: one for a
+  trip, a paper or a project. Private by default.
+- **The hive** at [kepthive.app](https://kepthive.app): where bees, the people
+  here, follow each other and share their honey. It shows what real people kept,
+  picked and reviewed, for anything on the internet, not just one kind of thing.
+  When you save something, it shows what others kept alongside it, so your
+  jars grow from the community's finds too.
 
-- **Save from anywhere**: a link, a caption, or a screenshot, from the
-  library, a one-click bookmarklet (in Settings), or your old bookmarks.
-- **Drafts**: drop links now, a whole window of tabs at once if you like, or a
-  note without a link, and sort them later: move each one to your library or a
-  project, or dismiss it. Download them all as one Markdown file, e.g. for an
+- **Save from anywhere**: a link, a caption, or a screenshot, from your
+  honey, a one-click bookmarklet (in Settings), or your old bookmarks.
+- **Nectar**: your drafts. Drop links now, a whole window of tabs at once if you like, or a
+  note without a link, and sort them later: turn each one into honey, in a
+  jar if you like, or dismiss it. Download them all as one Markdown file, e.g. for an
   AI on your computer.
+- **Cells**: topics, such as Food & drink. What bees share goes in up to three, and
+  you can follow one to see what's new.
 - **One page per thing**: five reels about the same tool become one item with
   five reviews, not five bookmarks.
-- **Download**: a project, or your whole library, as one Markdown file.
+- **Download**: a jar, or all your honey, as one Markdown file.
 - **Careful with links**: a link on a site reported for malware or phishing
-  waits in Drafts with a warning, unopened, and can't be shared.
+  waits in your nectar with a warning, unopened, and can't be shared.
 - **AI optional**: without it, saves are built from the page itself. With it,
   bring your own: Anthropic, OpenAI, Gemini, Vercel AI Gateway, or any
   OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway). Use one
@@ -44,7 +48,7 @@ or dropped, and why.
 - **Helps you save better**: it reads the page and works out what a post is
   about, such as the tools in a reel, with or without AI.
 - **Helps you discover what to save next**, from what people you follow kept
-  and from what fits your projects.
+  and from what fits your jars.
 - **Yours to run and to leave**: open source, self-hostable, and everything
   can be exported.
 
@@ -69,7 +73,7 @@ Open http://localhost:3000.
 
 ## Self-hosting
 
-Your own Kepthive is your private library: your database, your AI provider,
+Your own Kepthive is your private honey: your database, your AI provider,
 your server. The community is in one place, the hub at
 [kepthive.app](https://kepthive.app). Connect your account there in Settings
 to share publicly and sync your saves; there's no separate public directory per
@@ -196,16 +200,16 @@ curl -H "Authorization: Bearer $KEPTHIVE_KEY" -F url=https://example.com \
 To save from other apps without a key, open
 `/save?url=…&title=…&text=…` on your instance. It shows the link ready to save
 and asks you to sign in first if needed. Nothing is saved until you press
-Save, or Add to Drafts to sort it later. The bookmarklet uses it, and so can a share sheet or a shortcut: if
+Save, or Add to nectar to sort it later. The bookmarklet uses it, and so can a share sheet or a shortcut: if
 there's no `url`, the first link in `text` is used. Text without a link can go to
-Drafts as a note.
+your nectar as a note.
 
 | Method | Path                    | Description                                                                                                                                |
 | ------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `POST` | `/api/saves`            | Save anything. Multipart form: `url`, `text` and/or `image`, optional `project`, `category`, `tags`                                        |
-| `GET`  | `/api/saves?project=`   | Your library: everything, `general`, or a project slug                                                                                     |
-| `GET`  | `/api/library?project=` | The same as one Markdown file, with your notes and summaries: everything, `general`, or a project slug                                     |
-| `GET`  | `/api/drafts`           | Your drafts, links and full notes, as one Markdown file                                                                                    |
+| `GET`  | `/api/saves?project=`   | Your honey: everything, `general`, or a jar's slug                                                                                         |
+| `GET`  | `/api/library?project=` | The same as one Markdown file, with your notes and summaries: everything, `general`, or a jar's slug                                       |
+| `GET`  | `/api/drafts`           | Your nectar, links and full notes, as one Markdown file                                                                                    |
 | `POST` | `/api/saves/import`     | Add or update saves as they are, with no AI. JSON: `{ "saves": [record, …] }`, up to 100                                                   |
 | `GET`  | `/api/saves/import`     | Who the key belongs to                                                                                                                     |
 | `POST` | `/api/imports`          | Import a file of links: browser bookmarks (HTML), or a Pocket, Raindrop or Karakeep export. Multipart: `file`, up to 10 MB and 5,000 links |
@@ -213,12 +217,12 @@ Drafts as a note.
 | `GET`  | `/api/items?q=`         | Search items people shared publicly                                                                                                        |
 | `POST` | `/api/related`          | What people shared alongside some links: `{ urls: [...] }`                                                                                 |
 | `GET`  | `/api/feed`             | Your Following feed                                                                                                                        |
-| `GET`  | `/api/news/{category}`  | Public news for a topic, e.g. `/api/news/tech/ai`                                                                                          |
+| `GET`  | `/api/news/{category}`  | Public news for a cell, e.g. `/api/news/tech/ai`                                                                                           |
 | `*`    | `/api/auth/*`           | Sign up, sign in, sign out ([Better Auth][better-auth])                                                                                    |
 
 ### MCP server
 
-AI assistants that support [MCP][mcp], such as ChatGPT or Claude, can use your library as
+AI assistants that support [MCP][mcp], such as ChatGPT or Claude, can use your honey as
 their memory, and save links for you, at `https://your-instance/mcp` (streamable
 HTTP). Most connect by signing in: a Kepthive page asks you what the assistant may
 do, and Settings lists those you allowed. Others use an API key as the bearer
@@ -229,37 +233,37 @@ Settings shows them with your instance's address.
 The assistant should send its own `User-Agent` header, as Cloudflare blocks some
 scripts' default one (error 1010). An online assistant can't reach `localhost`.
 
-| Tool            | What it does                                                                                    |
-| --------------- | ----------------------------------------------------------------------------------------------- |
-| `save_link`     | Saves a link with what it's about, to a project or Drafts. Useful for posts Kepthive can't open |
-| `save_note`     | Saves a note without a link, to a project or Drafts                                             |
-| `list_projects` | The names of your projects                                                                      |
+| Tool            | What it does                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `save_link`     | Saves a link with what it's about, to a jar or nectar. Useful for posts Kepthive can't open |
+| `save_note`     | Saves a note without a link, to a jar or nectar                                             |
+| `list_projects` | The names of your jars                                                                      |
 
 An assistant that can only save gets just those. One that can save and read also gets:
 
-| Tool             | What it does                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------- |
-| `search_library` | Finds saves by words in the title, summary, tags, authors, site, category and project, best match first |
-| `open_save`      | One save in full: link, details, summary and what it mentions                                           |
-| `open_project`   | A project's description and instructions, and its newest 100 saves                                      |
-| `list_drafts`    | What's waiting in Drafts, up to 100 at a time, and how many there are                                   |
-| `move_drafts`    | Moves up to 100 drafts at once to a project                                                             |
-| `move_saves`     | Moves up to 100 saves and notes at once to another project                                              |
+| Tool             | What it does                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| `search_library` | Finds saves by words in the title, summary, tags, authors, site, category and jar, best match first |
+| `open_save`      | One save in full: link, details, summary and what it mentions                                       |
+| `open_project`   | A jar's description and instructions, and its newest 100 saves                                      |
+| `list_drafts`    | What's waiting in nectar, up to 100 at a time, and how many there are                               |
+| `move_drafts`    | Moves up to 100 drafts at once to a jar                                                             |
+| `move_saves`     | Moves up to 100 saves and notes at once to another jar                                              |
 
 **Your notes stay out of it** until you press **Let it read my notes** next to
 the assistant, or its key, in Settings, or tick **Also read my notes** as you
 connect it. Until then the assistant doesn't get, or find anything by,
-notes on saves and drafts, notes without a link, or the private summary of a save
+notes on saves and nectar, notes without a link, or the private summary of a save
 that has a note, as that may repeat it. A key with full access also works here,
 without your notes, though it can read them through the API.
 
-It can move your saves between projects, but not edit or delete them. Saving a
-link again adds the new details to your note, and moves it if another project is
+It can move your saves between jars, but not edit or delete them. Saving a
+link again adds the new details to your note, and moves it if another jar is
 given.
 
 Drafts moved with `move_drafts` are filed at once and described later, like imported
 links, so sorting hundreds is quick. New links count towards
-`LIMIT_SYNCED_PER_DAY`. Dangerous links stay in Drafts for you to decide.
+`LIMIT_SYNCED_PER_DAY`. Dangerous links stay in your nectar for you to decide.
 
 [mcp]: https://modelcontextprotocol.io
 [better-auth]: https://www.better-auth.com/docs
@@ -272,7 +276,7 @@ gets the site's name, such as `example.com`, not the full link or who saved it.
 Private names, such as `nas.local`, are never sent.
 
 It works by whole site, so it can miss one bad page on a good site, and no list
-has every bad site. Reports can also be wrong: **Move to library anyway** saves the link
+has every bad site. Reports can also be wrong: **Move to honey anyway** saves the link
 without opening it. To use another service or turn this off, set
 `SITE_FILTER_URL` (see `.env.example`). How it works is in
 [docs/architecture.md](docs/architecture.md#dangerous-links).
@@ -348,8 +352,8 @@ docker compose exec db psql -U kepthive -c "with gone as (delete from two_factor
 
 ### Admins
 
-Admins and moderators review reported links and topic suggestions at
-`/admin`. Links that are only in someone's private library never show there. To
+Admins and moderators review reported links and cell suggestions at
+`/admin`. Links that are only in someone's private honey never show there. To
 make someone an admin:
 
 ```bash
@@ -407,15 +411,15 @@ pnpm db:migrate
 ## Roadmap
 
 - Save anything, not just tools ([data model](docs/data-model.md))
-- Projects: keep research separate from your general library
-- Follow people and topics, with a Following feed and topic news
+- Jars: keep research separate from the rest of your honey
+- Follow bees and cells, with a Following feed and cell news
 - Daily digest and notifications
-- Suggest topics, approved by admins
+- Suggest cells, approved by admins
 - Publish to and search the kepthive.app hub from any instance (hub keys)
-- Export a project's references (BibTeX, RIS, CSL-JSON)
-- Find more for a project: AI suggestions from Kepthive, academic APIs and the web, based on what you saved
+- Export a jar's references (BibTeX, RIS, CSL-JSON)
+- Find more for a jar: AI suggestions from Kepthive, academic APIs and the web, based on what you saved
 - Publish from Karakeep and Linkwarden, and send saves back ([integrations](docs/integrations.md))
-- Never locked in: download your library as a bookmarks file, JSON or CSV
+- Never locked in: download your honey as a bookmarks file, JSON or CSV
 - Collections you can share or make public
 - Share sheet: PWA share target (Android) and an Apple Shortcut (iOS)
 - Mobile app (Expo) on the same API

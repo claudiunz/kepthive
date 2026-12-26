@@ -12,7 +12,7 @@ export function NoteCard({
   return (
     <li className="card">
       <Link
-        href={`/library/note/${note.id}`}
+        href={`/honey/note/${note.id}`}
         className="break-words font-serif text-[22px] leading-[1.1] hover:underline"
       >
         {note.title}

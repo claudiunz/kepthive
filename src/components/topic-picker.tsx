@@ -1,7 +1,7 @@
 type Category = { slug: string; name: string };
 export type CategoryTree = (Category & { children: Category[] })[];
 
-const LABELS = ["Topic", "+ Topic", "+ Topic"];
+const LABELS = ["Cell", "+ Cell", "+ Cell"];
 
 /**
  * Up to 3 topics, the main one first, as plain selects named "topic". Empty
@@ -10,7 +10,7 @@ const LABELS = ["Topic", "+ Topic", "+ Topic"];
 export function TopicPicker({
   categories,
   value = [],
-  empty = "Topic",
+  empty = "Cell",
 }: {
   categories: CategoryTree;
   value?: string[];
@@ -23,7 +23,7 @@ export function TopicPicker({
       key={i}
       name="topic"
       defaultValue={value[i] ?? ""}
-      aria-label={i === 0 ? "Main topic" : `Topic ${i + 1}`}
+      aria-label={i === 0 ? "Main cell" : `Cell ${i + 1}`}
       className="input w-auto max-w-48"
     >
       <option value="">{i === 0 ? empty : label}</option>

@@ -164,7 +164,7 @@ export async function suggestCategory(userId: string, form: FormData) {
       .select()
       .from(category)
       .where(and(eq(category.id, parentId), isNull(category.parentId)));
-    if (!parent) throw new UserError("Pick a top-level topic.");
+    if (!parent) throw new UserError("Pick a top-level cell.");
     slug = `${parent.slug}/${slug}`;
   }
 
@@ -173,7 +173,7 @@ export async function suggestCategory(userId: string, form: FormData) {
     .values({ slug, name, parentId, description, suggestedBy: userId })
     .onConflictDoNothing({ target: category.slug })
     .returning();
-  if (!created) throw new UserError("That topic already exists.");
+  if (!created) throw new UserError("That cell already exists.");
 }
 
 export async function pendingCategories() {

@@ -38,8 +38,8 @@ export function DescribeAgain({ itemIds }: { itemIds: string[] }) {
     <div className="card mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
       <div>
         <p>
-          {itemIds.length} {one ? "save has" : "saves have"} no topic yet. The
-          AI can fill in the missing details.
+          {itemIds.length} {one ? "save has" : "saves have"} no cell yet. The AI
+          can fill in the missing details.
         </p>
         {error && (
           <p className="mt-1 text-red-600" role="alert">

@@ -3,6 +3,30 @@
 Kepthive has two sides with separate jobs. Keep them apart: a change to one
 should never make the other harder to use.
 
+## Names on screen and in the code
+
+The app speaks of a hive. The code, the database, the API and the assistant tools
+keep plain names, because other apps rely on them, and so do these docs.
+
+| On screen | What it is                                                | In the code and these docs            |
+| --------- | --------------------------------------------------------- | ------------------------------------- |
+| Hive      | The public place where people follow each other and share | hive, or hub for the instance it's on |
+| Bee       | A person with an account                                  | `user`, person                        |
+| Honey     | What someone saved, private until they share some         | library, `save`                       |
+| Jar       | A private group of saves, for a trip or a paper           | `project`                             |
+| Cell      | A topic that public items are filed under                 | topic, `category`                     |
+| Pollen    | What's left of the AI in a paid month                     | balance, millionths of a dollar       |
+| Nectar    | Drafts: links and notes waiting to be sorted              | `draft`, `inbox_link`                 |
+
+People **get in** (sign in), **fly out** (sign out) and **become a bee** (create an
+account). Those buttons also say the plain words in their `aria-label`, for screen
+readers and password managers.
+
+Explain a hive name in plain words where someone first meets it. Use only plain
+words where a mistake would matter: form fields, passwords, deleting, errors.
+
+## Library and hive
+
 |                   | Your library                                                                    | The hive                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | **For**           | Saving what you visit and research, finding it again, organising it per project | A shared map of what real people actually use and recommend, for anything on the internet |
@@ -199,7 +223,7 @@ site's address. An answer of `0.0.0.0` means it's blocked. The answer is kept in
 - **Nothing opens it.** `readPage` checks each address before requesting it,
   redirects included, and throws `DangerousSite`. Every feature that reads a
   page goes through it, so nothing reaches the AI either.
-- **A new link waits in Drafts** with a warning, to delete or **Move to library anyway**.
+- **A new link waits in nectar** with a warning, to delete or **Turn into honey anyway**.
   Moved anyway, it's saved without being opened or described.
 - **It's never public.** Sharing it is refused, on the instance and on the hub,
   and feeds, search, news and "what others kept" leave it out.

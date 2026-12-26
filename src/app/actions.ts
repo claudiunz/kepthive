@@ -146,10 +146,10 @@ export async function draftAction(
     const { added, known, dangerous } = await addDrafts(user.id, form);
     refresh();
     const message = !added
-      ? "Already in your Drafts."
+      ? "Already in your nectar."
       : added === 1
-        ? "Added to your Drafts."
-        : `Added ${added} links to your Drafts.`;
+        ? "Added to your nectar."
+        : `Added ${added} links to your nectar.`;
     const rest = added && known ? ` ${known} already there.` : "";
     const warning = dangerous.length
       ? ` Careful: ${dangerous.join(", ")} was reported for malware or phishing.`
@@ -239,7 +239,7 @@ export async function createProjectAction(
     return failed(error, form);
   }
   refresh();
-  redirect(`/library?project=${slug}`);
+  redirect(`/honey?project=${slug}`);
 }
 
 export async function archiveProjectAction(id: string, archived: boolean) {
@@ -252,7 +252,7 @@ export async function deleteProjectAction(id: string) {
   const user = await requireUser();
   await deleteProject(user.id, id);
   refresh();
-  redirect("/library");
+  redirect("/honey");
 }
 
 export async function updateSaveAction(id: string, form: FormData) {
@@ -369,7 +369,7 @@ export async function removeNoteAction(id: string) {
   const user = await requireUser();
   await deleteNote(user.id, id);
   refresh();
-  redirect("/library");
+  redirect("/honey");
 }
 
 export async function contributeAction(
