@@ -47,10 +47,14 @@ An instance needs `https` for this, except on your own computer.
    choose **OAuth**. If it asks how to register, keep what it suggests.
 3. Tick **I understand and want to continue**, and press **Create as a plugin**.
 4. Install it, and sign in to Kepthive when it asks.
-5. In a chat, type `@` and choose Kepthive.
+5. In a new chat, type `@` and choose Kepthive.
 
-It also works on ChatGPT's Free plan. If you can't see that, it may need developer
-mode, in ChatGPT's settings. In a workspace, an admin decides who can add one. See
+Kepthive belongs to the ChatGPT account you added it with. If it's missing somewhere
+else, such as the desktop app, check that you're signed in to the same account there.
+
+It also works on ChatGPT's Free plan. If you can't see **Add custom MCP server**, it
+may need developer mode, in ChatGPT's settings. In a workspace, an admin decides who
+can add one. See
 [OpenAI's guide](https://developers.openai.com/api/docs/guides/developer-mode).
 
 ### Claude (web, desktop and phone)
@@ -79,21 +83,25 @@ it available in all your projects. See
 
 ### The Gemini app
 
-**In the United States only, and not tried with Kepthive yet.** Google offers
-[custom apps](https://support.google.com/gemini/answer/17209137) to adults in the
-US, in English, with a personal Google account and History turned on. Elsewhere,
-you can use Gemini in [Antigravity](#antigravity).
+Google is still rolling this out, so it depends on your account and country. Its
+[help page](https://support.google.com/gemini/answer/17209137) says it's for adults
+in the US, in English, with a personal Google account and History turned on, but it
+has also worked outside the US. If you don't have it yet, you can use Gemini in
+[Antigravity](#antigravity).
 
-1. On a computer, open [Gemini](https://gemini.google.com), then **Settings →
-   Connected Apps**. If you can't see that, open **Personal Intelligence** first.
-2. Under **Custom apps**, choose **Add a custom app** and enter
-   `https://your-instance/mcp`. Leave the advanced features empty.
-3. Press **Next**, follow the steps, and sign in to Kepthive when it asks. The page
-   should show Google's address, `oauth-redirect.googleusercontent.com`.
-4. In a chat, type `@` and choose Kepthive. It then works in Gemini's phone app too.
+1. On a computer, open [Gemini](https://gemini.google.com), then **More → Customize
+   → Connectors**, and press **+ Custom**. In some versions it's under **Settings →
+   Connected Apps**.
+2. Enter `https://your-instance/mcp` as the MCP Server URL, and press **Next**. Leave
+   the additional settings alone.
+3. Sign in to Kepthive when it asks. The page should show Google's address,
+   `oauth-redirect.googleusercontent.com`.
+4. Back in Gemini, press **Connect**.
+5. In a new chat, type `@` and choose Kepthive. Google says it then works in the
+   phone app too.
 
-If you try it, please
-[tell us how it goes](https://github.com/claudiunz/kepthive/issues).
+If it doesn't work for you, please
+[open an issue](https://github.com/claudiunz/kepthive/issues).
 
 ## Connect with a key
 
@@ -193,6 +201,5 @@ In a new chat, ask "What are my Kepthive projects?", then "What did I save about
 | It can't reach the server                 | Online assistants, like ChatGPT and Claude, can't reach `localhost` or a private network. Claude Code can |
 
 Apps change their menus often. These steps were last checked in December 2026,
-with Antigravity 2.43.1. The Gemini app's come from Google's guide. If one is out
-of date, please open a pull request that updates this page and
-`src/app/settings/assistant-guide.tsx`.
+with Antigravity 2.43.1. If one is out of date, please open a pull request that
+updates this page and `src/app/settings/assistant-guide.tsx`.

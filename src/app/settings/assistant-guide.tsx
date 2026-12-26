@@ -102,41 +102,46 @@ function BySigningIn({ address, local }: Props) {
               <strong>Create as a plugin</strong>.
             </p>
             <p>
-              Install it, and sign in to Kepthive when it asks. In a chat, type
-              @ and choose Kepthive.
+              Install it, and sign in to Kepthive when it asks. In a new chat,
+              type @ and choose Kepthive.
             </p>
             <p>
-              Can't see that? It may need developer mode, in ChatGPT's settings.
-              In a workspace, an admin decides who can add one.
+              Missing somewhere else, such as the desktop app? Check that you're
+              signed in to the same ChatGPT account there.
+            </p>
+            <p>
+              No <strong>Add custom MCP server</strong>? It may need developer
+              mode, in ChatGPT's settings. In a workspace, an admin decides who
+              can add one.
             </p>
           </App>
-          <App name="Gemini app (United States only)">
-            <p>
-              Google only offers this to adults in the US, in English, with a
-              personal Google account and History turned on. We haven't been
-              able to try it with Kepthive yet, so{" "}
-              <a
-                href="https://github.com/claudiunz/kepthive/issues"
-                className="underline"
-              >
-                tell us how it goes
-              </a>
-              .
-            </p>
+          <App name="Gemini app">
             <p>
               On a computer, open{" "}
               <a href="https://gemini.google.com" className="underline">
                 Gemini
               </a>
-              , then Settings → Connected Apps, which may be under Personal
-              Intelligence. Under Custom apps, choose{" "}
-              <strong>Add a custom app</strong>, enter the address above and
-              press <strong>Next</strong>. Leave the advanced features empty.
+              , then More → Customize → Connectors, and press{" "}
+              <strong>+ Custom</strong>. Enter the address above and press{" "}
+              <strong>Next</strong>.
             </p>
             <p>
               Sign in to Kepthive when it asks. The page should show Google's
-              address, <code>oauth-redirect.googleusercontent.com</code>. In a
-              chat, on your phone too, type @ and choose Kepthive.
+              address, <code>oauth-redirect.googleusercontent.com</code>. Then
+              press <strong>Connect</strong>. In a new chat, type @ and choose
+              Kepthive.
+            </p>
+            <p>
+              Can't find it? It may be under Settings → Connected Apps. Google
+              is still rolling this out, so it depends on your account and
+              country. If it doesn't work for you,{" "}
+              <a
+                href="https://github.com/claudiunz/kepthive/issues"
+                className="underline"
+              >
+                open an issue
+              </a>
+              .
             </p>
           </App>
           <App name="Claude, on the web, desktop or phone">
