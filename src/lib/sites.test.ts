@@ -92,7 +92,7 @@ beforeEach(async () => {
 test("a dangerous link waits in Drafts with a warning, unopened", async () => {
   await expect(
     saveOrDraft(ME, { url: BAD, text: "From a friend" }, null),
-  ).rejects.toThrow("It's in Drafts");
+  ).rejects.toThrow("It's in your nectar");
 
   expect(web.opened).toEqual([]);
   expect(await kept()).toEqual([]);

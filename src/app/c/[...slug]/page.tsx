@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Feed } from "@/components/feed";
 import { FollowButton } from "@/components/follow-button";
 import { getUser } from "@/lib/auth";
-import { currentSlug, getCategory } from "@/lib/categories";
+import { categoryTree, currentSlug, getCategory } from "@/lib/categories";
 import { categoryFeed, mostKept } from "@/lib/feeds";
 
 type Props = PageProps<"/c/[...slug]">;
@@ -24,21 +24,34 @@ async function TopicNews({ params }: Pick<Props, "params">) {
   const found = await getCategory(slug);
   if (!found) notFound();
 
-  const [user, feed, top] = await Promise.all([
+  const [user, feed, top, tree] = await Promise.all([
     getUser(),
     categoryFeed(found.id),
     mostKept(found.id),
+    categoryTree(),
   ]);
+
+  const inside = tree.find((c) => c.id === found.id)?.children ?? [];
 
   return (
     <>
       <header className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b-[1.5px] border-ink pb-6">
         <div>
-          <p className="label text-stamp">Topic</p>
+          <p className="label text-stamp">Cell</p>
           <h1 className="mt-3 text-5xl tracking-[-0.03em]">{found.name}</h1>
         </div>
         <FollowButton type="category" id={found.id} viewerId={user?.id} />
       </header>
+
+      {inside.length > 0 && (
+        <nav aria-label="Cells inside" className="mb-8 flex flex-wrap gap-2">
+          {inside.map((child) => (
+            <Link key={child.id} href={`/c/${child.slug}`} className="pill">
+              {child.name}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {top.length > 0 && (
         <section className="mb-8">
@@ -55,7 +68,7 @@ async function TopicNews({ params }: Pick<Props, "params">) {
       )}
 
       <h2 className="label mb-3">New</h2>
-      <Feed entries={feed} empty="Nothing shared on this topic yet." />
+      <Feed entries={feed} empty="Nothing shared in this cell yet." />
     </>
   );
 }

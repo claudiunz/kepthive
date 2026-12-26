@@ -1,8 +1,8 @@
 # Connect an AI assistant
 
 ChatGPT, Claude, Claude Code, Gemini, Antigravity, Muse and other assistants that support
-[MCP](https://modelcontextprotocol.io) can search what you saved, load a project
-to work on it with you, save links and notes, and sort your drafts and saves.
+[MCP](https://modelcontextprotocol.io) can search what you saved, open a jar
+to work on it with you, save links and notes, and sort your nectar and saves.
 They can't edit or delete your saves. The [README](../README.md#mcp-server) lists
 the tools.
 
@@ -29,8 +29,8 @@ the app's own, and choose what it can do:
 
 | Choice                 | The assistant can                                                    |
 | ---------------------- | -------------------------------------------------------------------- |
-| **Save and read**      | Search, open and sort your library and Drafts, and save to it        |
-| **Only save**          | See your project names, and save links and notes                     |
+| **Save and read**      | Search, open and sort your honey and nectar, and save to it          |
+| **Only save**          | See your jar names, and save links and notes                         |
 | **Also read my notes** | With the first, also see your notes, and summaries written with them |
 
 It's then listed in **Settings → Use it from an AI assistant**, where you can show
@@ -65,7 +65,7 @@ can add one. See
 3. Press **Connect**. It then works wherever you use that Claude account.
 
 On Team and Enterprise plans, an owner adds connectors, and each person then
-connects their own Kepthive account. If you added Kepthive with a key before, it
+connects their own bee account. If you added Kepthive with a key before, it
 keeps working.
 
 ### Claude Code
@@ -110,10 +110,10 @@ If it doesn't work for you, please
 In **Settings → API keys**, name the key after the assistant, enter your
 password, and choose what it can do:
 
-| Key                   | The assistant can                                             |
-| --------------------- | ------------------------------------------------------------- |
-| **Can save and read** | Search, open and sort your library and Drafts, and save to it |
-| **Can only save**     | See your project names, and save links and notes              |
+| Key                   | The assistant can                                           |
+| --------------------- | ----------------------------------------------------------- |
+| **Can save and read** | Search, open and sort your honey and nectar, and save to it |
+| **Can only save**     | See your jar names, and save links and notes                |
 
 **Most assistants need "Can save and read".** You can't switch a key from one to
 the other later: create another and revoke the first. Don't use a full access
@@ -170,7 +170,7 @@ Any app that can connect to a remote MCP server with a key works. It needs:
 
 ## Try it
 
-In a new chat, ask "What are my Kepthive projects?", then "What did I save about
+In a new chat, ask "What are my Kepthive jars?", then "What did I save about
 …?".
 
 ## Stay safe

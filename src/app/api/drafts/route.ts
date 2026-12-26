@@ -10,8 +10,8 @@ export async function GET(request: Request) {
 
   const drafts = await listDrafts(user.id);
   return download(
-    "kepthive-drafts",
-    "Kepthive drafts",
+    "kepthive-nectar",
+    "Kepthive: nectar",
     drafts.map((d) =>
       section(
         d.title ?? d.link ?? "",

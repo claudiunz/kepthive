@@ -107,7 +107,7 @@ export default function AdminReportsPage() {
       <h1 className="mb-2 text-2xl font-semibold">Reported links</h1>
       <p className="muted mb-6">
         Public links people reported as dangerous. Until you block the site,
-        only they see a warning. Links in someone's private library never show
+        only they see a warning. Links in someone's private honey never show
         here.
       </p>
       <Suspense fallback={<p className="muted">Loading…</p>}>

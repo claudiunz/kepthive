@@ -74,7 +74,7 @@ function appCode(secret: string, minutes = 0) {
   return String(number).padStart(6, "0");
 }
 
-const signIn = (login = ANA, next = "/library") =>
+const signIn = (login = ANA, next = "/honey") =>
   authenticate({}, form({ mode: "sign-in", login, password: PASSWORD, next }));
 
 /** The same browser, signing in through the API instead of the page. */
@@ -92,12 +92,12 @@ const signInByApi = () =>
   );
 
 const enterCode = (code: string, kind = "app") =>
-  signInCodeAction({}, form({ code, kind, next: "/drafts" }));
+  signInCodeAction({}, form({ code, kind, next: "/nectar" }));
 
 const newBrowser = () => browser.cookies.clear();
 
-const ASKED = "Redirected to /sign-in/code?next=%2Flibrary";
-const IN = "Redirected to /drafts";
+const ASKED = "Redirected to /sign-in/code?next=%2Fhoney";
+const IN = "Redirected to /nectar";
 const SAVED = "Redirected to /settings";
 
 /** Ana sets it up in Settings, without the last step. */
@@ -137,7 +137,7 @@ test("it's off until a first code shows the app works", async () => {
     (await turnOnTwoFactorAction({}, form({ code: "abc" }))).error,
   ).toMatch(/isn't right/);
   newBrowser();
-  await expect(signIn()).rejects.toThrow("Redirected to /library");
+  await expect(signIn()).rejects.toThrow("Redirected to /honey");
 });
 
 test("starting again replaces the key and backup codes", async () => {
@@ -267,7 +267,7 @@ test("guessing codes stops working, even with the password", async () => {
 test("turning it on signs out other devices, not this one", async () => {
   const here = new Map(browser.cookies);
   newBrowser();
-  await expect(signIn()).rejects.toThrow("Redirected to /library");
+  await expect(signIn()).rejects.toThrow("Redirected to /honey");
   const other = new Map(browser.cookies);
 
   browser.cookies = here;
@@ -293,7 +293,7 @@ test("turning it off needs the password, and then there's no code", async () => 
   expect(await db.$count(twoFactor)).toBe(0);
 
   newBrowser();
-  await expect(signIn()).rejects.toThrow("Redirected to /library");
+  await expect(signIn()).rejects.toThrow("Redirected to /honey");
 });
 
 test("a new password doesn't turn it off", async () => {
@@ -338,7 +338,7 @@ test("the command from the README lets someone back in", async () => {
   );
   expect(await db.$count(twoFactor, eq(twoFactor.userId, anaId))).toBe(0);
   newBrowser();
-  await expect(signIn()).rejects.toThrow("Redirected to /library");
+  await expect(signIn()).rejects.toThrow("Redirected to /honey");
   // And they can turn it on again.
   await turnOn();
 });

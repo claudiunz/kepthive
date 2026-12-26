@@ -5,16 +5,19 @@ import { useActionState, useState } from "react";
 import { FormCard } from "@/components/form-card";
 import { TurnstileWidget } from "@/components/turnstile";
 import { authenticate, type FormState } from "../actions";
+import { Welcome } from "./welcome";
 
 type Mode = "sign-in" | "sign-up";
 
 function AuthForm({
+  hub,
   mode,
   onSwitch,
   captchaKey,
   next,
   passwordChanged,
 }: {
+  hub: boolean;
   mode: Mode;
   onSwitch: () => void;
   captchaKey: string | null;
@@ -28,7 +31,12 @@ function AuthForm({
   const signUp = mode === "sign-up";
 
   return (
-    <FormCard title={signUp ? "Create an account" : "Sign in"} action={action}>
+    <FormCard
+      title={signUp ? "Become a bee" : hub ? "Get in the hive" : "Get in"}
+      label="Bee account"
+      aria-label={signUp ? "Create an account" : "Sign in"}
+      action={action}
+    >
       {passwordChanged && !signUp && !state.error && (
         <p role="status" className="text-sm">
           Your password is changed. Sign in with the new one.
@@ -43,6 +51,7 @@ function AuthForm({
             required
             defaultValue={state.values?.name}
             placeholder="Name"
+            aria-label="Name"
             autoComplete="name"
             className="input"
           />
@@ -53,7 +62,8 @@ function AuthForm({
             maxLength={30}
             pattern="[a-zA-Z0-9_.]+"
             defaultValue={state.values?.username}
-            placeholder="Username, for your public page"
+            placeholder="Username, for your page in the hive"
+            aria-label="Username, for your page in the hive"
             autoComplete="username"
             className="input"
           />
@@ -63,6 +73,7 @@ function AuthForm({
             required
             defaultValue={state.values?.email}
             placeholder="Email"
+            aria-label="Email"
             autoComplete="email"
             className="input"
           />
@@ -73,6 +84,7 @@ function AuthForm({
           required
           defaultValue={state.values?.login}
           placeholder="Email or username"
+          aria-label="Email or username"
           autoComplete="username"
           className="input"
         />
@@ -83,6 +95,7 @@ function AuthForm({
         required
         minLength={8}
         placeholder="Password"
+        aria-label="Password"
         autoComplete={signUp ? "new-password" : "current-password"}
         className="input"
       />
@@ -90,14 +103,26 @@ function AuthForm({
         <TurnstileWidget siteKey={captchaKey} resetKey={state} />
       )}
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-      <button type="submit" disabled={pending} className="button w-full py-3">
+      {/* Named in plain words too, for screen readers and password managers. */}
+      <button
+        type="submit"
+        disabled={pending}
+        aria-label={
+          pending
+            ? undefined
+            : signUp
+              ? "Become a bee: create an account"
+              : "Get in: sign in"
+        }
+        className="button w-full py-3"
+      >
         {pending
           ? signUp
-            ? "Creating…"
-            : "Signing in…"
+            ? "Joining…"
+            : "Getting in…"
           : signUp
-            ? "Create account"
-            : "Sign in"}
+            ? "Become a bee"
+            : "Get in"}
       </button>
       {!signUp && (
         <Link
@@ -110,38 +135,49 @@ function AuthForm({
       <button
         type="button"
         onClick={onSwitch}
+        aria-label={
+          signUp
+            ? "Already a bee? Get in: sign in"
+            : "New here? Become a bee: create an account"
+        }
         className="label w-full pt-2 hover:text-ink"
       >
-        {signUp ? "Have an account? Sign in" : "New here? Create an account"}
+        {signUp ? "Already a bee? Get in" : "New here? Become a bee"}
       </button>
     </FormCard>
   );
 }
 
 /**
+ * hub: whether the hive is here, not on another Kepthive.
  * captchaKey: the Turnstile site key, when sign-up has a captcha.
  * next: the page to return to afterwards, such as a link being saved.
  * passwordChanged: they come from setting a new password.
  */
 export function SignIn({
+  hub,
   captchaKey,
   next,
   passwordChanged,
 }: {
+  hub: boolean;
   captchaKey: string | null;
   next?: string;
   passwordChanged: boolean;
 }) {
   const [mode, setMode] = useState<Mode>("sign-in");
-  // A new form per mode, so an error from one never shows on the other.
   return (
-    <AuthForm
-      key={mode}
-      mode={mode}
-      captchaKey={captchaKey}
-      next={next}
-      passwordChanged={passwordChanged}
-      onSwitch={() => setMode(mode === "sign-in" ? "sign-up" : "sign-in")}
-    />
+    <Welcome hub={hub} joining={mode === "sign-up"}>
+      {/* A new form per mode, so an error from one never shows on the other. */}
+      <AuthForm
+        key={mode}
+        hub={hub}
+        mode={mode}
+        captchaKey={captchaKey}
+        next={next}
+        passwordChanged={passwordChanged}
+        onSwitch={() => setMode(mode === "sign-in" ? "sign-up" : "sign-in")}
+      />
+    </Welcome>
   );
 }

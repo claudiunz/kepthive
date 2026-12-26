@@ -48,16 +48,16 @@ function HubPanel({ hub }: { hub: string }) {
       </div>
       <div className="space-y-4 p-6">
         <p className="font-serif text-3xl leading-tight">
-          This is your {local ? "local" : "own"} library. The hive is at {host}.
+          This is your {local ? "local" : "own"} honey. The hive is at {host}.
         </p>
         <p className="text-ink-2">
-          What you save here is private. The hive is where people share what
-          they kept, and why. To share there or sync your library, connect your{" "}
-          {host} account in Settings.
+          Honey is everything you save, and it's private. The hive is the public
+          place where bees, the people here, share theirs. To share there or
+          sync your honey, connect your {host} account in Settings.
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
-          <Link href="/library" className="button">
-            Your library
+          <Link href="/honey" className="button">
+            Your honey
           </Link>
           <a href={hub} className="button-outline">
             Open the hive ↗
@@ -128,7 +128,7 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
             }
             empty={
               following
-                ? "Nothing yet. Follow people and topics to fill your feed."
+                ? "Nothing yet. Follow bees and cells to fill your feed."
                 : "Nothing shared yet."
             }
           />
@@ -198,7 +198,7 @@ export default function Page({ searchParams }: PageProps<"/">) {
         <div>
           <p className="label flex items-center gap-4">
             <span className="h-[1.5px] w-10 bg-ink" />
-            The hive: what people kept and shared
+            The hive: where bees share their honey
           </p>
           <h1 className="mt-6 text-6xl leading-[0.92] tracking-[-0.035em] sm:text-8xl">
             What people
@@ -208,8 +208,9 @@ export default function Page({ searchParams }: PageProps<"/">) {
           </h1>
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink-2">
             Not what was liked, or saved and forgotten. What people tried, kept
-            or dropped, and why. Save posts, pages and tools from anywhere, and
-            follow people and topics to see what others keep.
+            or dropped, and why. What you save is your honey. Share some with
+            the hive, and follow other bees, or a cell, which is a topic, to see
+            what they keep.
           </p>
         </div>
         <Specimens />

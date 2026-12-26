@@ -11,27 +11,27 @@ import { domainOf } from "@/lib/urls";
 import { SortButtons } from "../sort-buttons";
 import { waited } from "../waited";
 
-export const metadata: Metadata = { title: "Draft" };
+export const metadata: Metadata = { title: "Nectar" };
 
-type Props = PageProps<"/drafts/[id]">;
+type Props = PageProps<"/nectar/[id]">;
 
 async function Waiting({ params }: Pick<Props, "params">) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const user = await getUser();
-  if (!user) redirect(`/sign-in?next=/drafts/${id}`);
+  if (!user) redirect(`/sign-in?next=/nectar/${id}`);
   const [found, projects] = await Promise.all([
     getDraft(user.id, id),
     activeProjects(user.id),
   ]);
   // Just kept or dismissed: back to what's left.
-  if (!found) redirect("/drafts");
+  if (!found) redirect("/nectar");
   const { link, url, title, note, createdAt, danger } = found;
 
   return (
     <article>
-      <Link href="/drafts" className="muted hover:underline">
-        ← Drafts
+      <Link href="/nectar" className="muted hover:underline">
+        ← Nectar
       </Link>
       <p className="label mt-6">
         {url ? domainOf(url) : "Note"} · added {waited(createdAt)}

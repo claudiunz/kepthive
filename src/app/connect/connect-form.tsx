@@ -10,12 +10,12 @@ const CHOICES = [
     value: "read",
     title: "Save and read",
     details:
-      "Search and open what you saved, sort your drafts and saves into projects, and save links and notes.",
+      "Search and open what you saved, sort your nectar and saves into jars, and save links and notes.",
   },
   {
     value: "save",
     title: "Only save",
-    details: "Save links and notes. It sees your project names, nothing else.",
+    details: "Save links and notes. It sees your jar names, nothing else.",
   },
 ];
 
@@ -48,8 +48,9 @@ export function ConnectForm({
   return (
     <FormCard title="Connect to Kepthive" action={action}>
       <p className="break-words">
-        <strong>{app}</strong> wants to use your library. It will be connected
-        to <strong className="wrap-anywhere">{place.label}</strong>.
+        <strong>{app}</strong> wants to use your honey: the links and notes you
+        saved. It will be connected to{" "}
+        <strong className="wrap-anywhere">{place.label}</strong>.
       </p>
       <p className="border-l-[3px] border-honey bg-honey-soft px-3 py-2 text-sm text-ink">
         {place.on === "web"

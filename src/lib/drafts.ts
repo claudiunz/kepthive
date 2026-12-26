@@ -72,7 +72,7 @@ export function linksIn(text: string) {
 export async function checkRoom(userId: string, adding: number) {
   if ((await countDrafts(userId)) + adding > MAX_WAITING) {
     throw new UserError(
-      `Drafts can hold up to ${MAX_WAITING} links and notes. Sort some first.`,
+      `Nectar can hold up to ${MAX_WAITING} links and notes. Sort some first.`,
     );
   }
 }
@@ -147,7 +147,7 @@ export async function saveLink(
     return { saved: saved ?? null, danger: null };
   } catch (error) {
     if (!(error instanceof UserError)) throw error;
-    throw new UserError(`${error.message} The link is waiting in Drafts.`);
+    throw new UserError(`${error.message} The link is waiting in your nectar.`);
   }
 }
 
@@ -263,7 +263,7 @@ export async function saveOrDraft(
     if (!(error instanceof DangerousSite) || !link) throw error;
     await holdDangerous(userId, link, input.text, error.host);
     error.message +=
-      " It's in Drafts, where you can delete it or move it to your library anyway.";
+      " It's in your nectar, where you can delete it or turn it into honey anyway.";
     throw error;
   }
 }

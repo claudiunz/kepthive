@@ -49,7 +49,7 @@ export async function projectIdFor(userId: string, value: unknown) {
         isId ? eq(project.id, value) : eq(project.slug, value),
       ),
     );
-  if (!found) throw new UserError("Project not found.");
+  if (!found) throw new UserError("Jar not found.");
   return found.id;
 }
 
@@ -60,7 +60,7 @@ const schema = z.object({
 
 export async function createProject(userId: string, form: FormData) {
   const parsed = schema.safeParse(fields(form));
-  if (!parsed.success) throw new UserError("Give your project a name.");
+  if (!parsed.success) throw new UserError("Give your jar a name.");
   const slug = slugify(parsed.data.name);
   if (!slug) throw new UserError("Use letters or numbers in the name.");
 
@@ -69,8 +69,7 @@ export async function createProject(userId: string, form: FormData) {
     .values({ userId, slug, ...parsed.data })
     .onConflictDoNothing()
     .returning();
-  if (!created)
-    throw new UserError("You already have a project with that name.");
+  if (!created) throw new UserError("You already have a jar with that name.");
   return created;
 }
 

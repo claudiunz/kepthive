@@ -36,7 +36,7 @@ export function SortButtons({
               // Remounted after an error, or it would go back to General.
               key={state.values?.project}
               defaultValue={state.values?.project ?? ""}
-              aria-label="Project"
+              aria-label="Jar"
               className="input w-auto max-w-44"
             >
               <option value="">General</option>
@@ -48,10 +48,10 @@ export function SortButtons({
             </select>
           )}
           <SubmitButton
-            pending="Moving…"
+            pending="Turning…"
             className={dangerous ? "button-outline" : "button"}
           >
-            {dangerous ? "Move to library anyway" : "Move to library"}
+            {dangerous ? "Turn into honey anyway" : "Turn into honey"}
           </SubmitButton>
         </form>
         <form action={dismissDraftAction.bind(null, id)}>

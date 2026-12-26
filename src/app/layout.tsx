@@ -45,8 +45,12 @@ async function Account() {
   if (!user)
     return (
       <div className="flex items-center gap-3">
-        <Link href="/sign-in" className="button-outline py-2">
-          Sign in
+        <Link
+          href="/sign-in"
+          aria-label="Get in: sign in"
+          className="button-outline py-2"
+        >
+          Get in
         </Link>
       </div>
     );
@@ -60,8 +64,12 @@ async function Account() {
       <NavLink href="/notifications">Notifications</NavLink>
       <NavLink href="/profile">Profile</NavLink>
       <NavLink href="/settings">Settings</NavLink>
-      <button type="submit" className="masthead-link">
-        Sign out
+      <button
+        type="submit"
+        aria-label="Fly out: sign out"
+        className="masthead-link"
+      >
+        Fly out
       </button>
     </form>
   );
@@ -84,9 +92,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <nav className="order-last flex w-full gap-6 overflow-x-auto sm:order-none sm:w-auto">
               <NavLink href="/">Hive</NavLink>
-              <NavLink href="/topics">Topics</NavLink>
-              <NavLink href="/library">Library</NavLink>
-              <NavLink href="/drafts">Drafts</NavLink>
+              <NavLink href="/cells">Cells</NavLink>
+              <NavLink href="/honey">Honey</NavLink>
+              <NavLink href="/nectar">Nectar</NavLink>
             </nav>
             <Suspense>
               <Account />
@@ -99,7 +107,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="border-t border-rule">
           <div className="label mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-5 sm:px-6">
             <span>Kepthive · open source · self-hostable</span>
-            <span>Your library is private by default</span>
+            <span>Your honey is private until you share it</span>
           </div>
         </footer>
       </body>

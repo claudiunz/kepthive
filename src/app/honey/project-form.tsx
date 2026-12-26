@@ -15,7 +15,7 @@ export function ProjectForm() {
         name="name"
         required
         maxLength={80}
-        placeholder="Project name, e.g. Thesis literature review"
+        placeholder="Jar name, e.g. Thesis literature review"
         defaultValue={state.values?.name}
         className="input"
       />
@@ -28,7 +28,7 @@ export function ProjectForm() {
       />
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
       <button type="submit" disabled={pending} className="button w-full">
-        Create project
+        Create jar
       </button>
     </form>
   );

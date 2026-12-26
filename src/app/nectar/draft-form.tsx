@@ -62,7 +62,7 @@ export function DraftForm() {
           {state.error && <span className="text-red-600">{state.error}</span>}
         </p>
         <button type="submit" disabled={pending} className="button">
-          {pending ? "Adding…" : "Add to Drafts"}
+          {pending ? "Adding…" : "Add to nectar"}
         </button>
       </div>
     </form>
