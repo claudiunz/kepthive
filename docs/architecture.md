@@ -143,7 +143,7 @@ one's AI or instructions, decides what everyone sees.
 
 **The same goes for what you save on the hub itself.** When you add a note, tags,
 a picture or summary instructions, or import a file, what the AI makes of them
-stays on your save: its title and private summary. The item is described
+stays on your save: its title, private summary and the links it mentions. The item is described
 separately, from its page. You see your own title until the page gives a name,
 which some pages, such as social posts behind a login, never do. An assistant
 reading your library therefore doesn't get other people's words from a link's

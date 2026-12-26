@@ -19,6 +19,7 @@ import { AiRefused, type Payer } from "./ai-balance";
 import { approvedCategories, resolveTopics, setItemTopics } from "./categories";
 import { describeFromPage, isNamed } from "./describe";
 import { LimitError, use } from "./limits";
+import { addMentions, safeMentions } from "./mentions";
 import { type Page, readPage } from "./pages";
 import { DangerousSite, notDangerous } from "./sites";
 import { canonicalUrl, doiOf, domainOf } from "./urls";
@@ -164,6 +165,7 @@ export async function describeItem(
   }
   const cats = await approvedCategories();
   let thing = describeFromPage(claimed.url, page);
+  let mentions: ExtractedThing[] = [];
   if (aiEnabled()) {
     try {
       const { output } = await extract(
@@ -180,6 +182,7 @@ export async function describeItem(
         title: output.item.title.trim() || thing.title,
         summary: output.item.summary.trim() || thing.summary,
       };
+      mentions = output.mentions;
     } catch (error) {
       // Without the page or the AI, try again later.
       if (!page) return false;
@@ -201,6 +204,13 @@ export async function describeItem(
     .where(eq(item.id, id));
   await db.delete(itemTopic).where(eq(itemTopic.itemId, id));
   await setItemTopics(id, topics);
+  // Only their links: a page doesn't decide what another one is called.
+  const mentionedIds = [];
+  for (const { mentionUrl } of await safeMentions(mentions)) {
+    if (mentionUrl === claimed.url) continue;
+    mentionedIds.push((await itemForLink(mentionUrl)).id);
+  }
+  await addMentions(id, mentionedIds);
   // Its page has a name for it now, so people's own aren't needed. That's no
   // change of theirs, so its date stays.
   if (page && isNamed(page))

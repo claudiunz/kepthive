@@ -196,6 +196,8 @@ export const mention = pgTable(
     mentionedId: uuid("mentioned_id")
       .notNull()
       .references(() => item.id, { onDelete: "cascade" }),
+    // Whether it came from the page alone, so the hub can show it to everyone.
+    fromPage: boolean("from_page").default(false).notNull(),
   },
   (t) => [primaryKey({ columns: [t.itemId, t.mentionedId] })],
 );
@@ -309,6 +311,20 @@ export const extraction = pgTable("extraction", {
   extractor: text("extractor").notNull(),
   createdAt: createdAt(),
 });
+
+/** What someone's own words about a save mention. Only they see it. */
+export const saveMention = pgTable(
+  "save_mention",
+  {
+    saveId: uuid("save_id")
+      .notNull()
+      .references(() => save.id, { onDelete: "cascade" }),
+    mentionedId: uuid("mentioned_id")
+      .notNull()
+      .references(() => item.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.saveId, t.mentionedId] })],
+);
 
 /** What a user shares publicly about an item. */
 export const contribution = pgTable(
