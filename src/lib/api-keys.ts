@@ -8,17 +8,22 @@ import { UserError } from "./utils";
 const PREFIX = "kh_";
 const MAX_KEYS = 20;
 
-async function hash(key: string) {
+/** The hash that's stored of a key, or of a token from the sign-in (oauth.ts). */
+export async function hash(secret: string) {
   const digest = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(key),
+    new TextEncoder().encode(secret),
   );
   return Buffer.from(digest).toString("hex");
 }
 
+/** What a request was sent with as `Authorization: Bearer …`, if anything. */
+export const bearerIn = (headers?: Headers) =>
+  headers?.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1] ?? null;
+
 /** The API key a request was sent with (`Authorization: Bearer kh_…`), if any. */
 export function apiKeyIn(headers?: Headers) {
-  const token = headers?.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  const token = bearerIn(headers);
   return token?.startsWith(PREFIX) ? token : null;
 }
 

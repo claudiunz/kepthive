@@ -218,9 +218,11 @@ Drafts as a note.
 
 ### MCP server
 
-AI assistants that support [MCP][mcp], such as Claude or Muse, can use your library as
+AI assistants that support [MCP][mcp], such as ChatGPT or Claude, can use your library as
 their memory, and save links for you, at `https://your-instance/mcp` (streamable
-HTTP, with an API key as the bearer token). Give each one its own key.
+HTTP). Most connect by signing in: a Kepthive page asks you what the assistant may
+do, and Settings lists those you allowed. Others use an API key as the bearer
+token, each its own.
 **[Connect an AI assistant](docs/assistants.md)** has the steps for each app, and
 Settings shows them with your instance's address.
 
@@ -233,7 +235,7 @@ scripts' default one (error 1010). An online assistant can't reach `localhost`.
 | `save_note`     | Saves a note without a link, to a project or Drafts                                             |
 | `list_projects` | The names of your projects                                                                      |
 
-A key that can only save gets just those. One that can save and read also gets:
+An assistant that can only save gets just those. One that can save and read also gets:
 
 | Tool             | What it does                                                                                            |
 | ---------------- | ------------------------------------------------------------------------------------------------------- |
@@ -245,7 +247,8 @@ A key that can only save gets just those. One that can save and read also gets:
 | `move_saves`     | Moves up to 100 saves and notes at once to another project                                              |
 
 **Your notes stay out of it** until you press **Let it read my notes** next to
-the key in Settings. Until then the assistant doesn't get, or find anything by,
+the assistant, or its key, in Settings, or tick **Also read my notes** as you
+connect it. Until then the assistant doesn't get, or find anything by,
 notes on saves and drafts, notes without a link, or the private summary of a save
 that has a note, as that may repeat it. A key with full access also works here,
 without your notes, though it can read them through the API.
@@ -283,8 +286,8 @@ and can block the site for everyone.
 ### Passwords
 
 **Forgot password?** on the sign-in page emails a link to set a new password. It
-works once, for an hour, and signs the account out everywhere. API keys keep
-working: revoke those you don't recognise in Settings.
+works once, for an hour, and signs the account out everywhere. API keys and
+connected assistants keep working: remove those you don't recognise in Settings.
 
 To send the emails, set up a domain with one of these, then set `EMAIL_FROM` to an
 address on it and the keys below (see `.env.example`):
@@ -327,8 +330,9 @@ phone.
 
 - **Setting a new password doesn't turn it off**, so someone who gets into your
   email still can't sign in.
-- **API keys don't need a code**, so creating one asks for your password. Revoke
-  those you no longer use in Settings.
+- **API keys and connected assistants don't need a code**, so adding one asks for
+  your password, unless you just signed in to connect an assistant. Remove those
+  you no longer use in Settings.
 - **Keep the same `BETTER_AUTH_SECRET`.** It encrypts what the codes are checked
   against, so with another one nobody's codes work.
 

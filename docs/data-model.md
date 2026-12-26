@@ -276,6 +276,16 @@ the future AI guide uses to recommend "the best community-reviewed" option.
 Folders you can keep `private`, share by link (`unlisted`) or make `public`.
 Items keep an order and an optional note per entry.
 
+### `assistant`: connected by signing in (private)
+
+An assistant you allowed into your library, one per app: what it can do (`save`,
+`read` or `read_notes`), the address you approved, and when it was last used.
+Deleting it disconnects the assistant at once, whatever tokens it holds.
+
+The `oauth_*` tables in `src/db/oauth-schema.ts` belong to Better Auth's OAuth
+provider: the apps, and their tokens as hashes. See
+[Connecting assistants](architecture.md#connecting-assistants).
+
 ### Also needed
 
 - **`attachment`**: screenshots and media, kept in object storage (R2, S3 or

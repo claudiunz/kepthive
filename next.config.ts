@@ -20,6 +20,18 @@ const nextConfig: NextConfig = {
       permanent: true,
     },
   ],
+  headers: async () => [
+    {
+      // Where people let an assistant into their library: another site can't
+      // show it inside its own page, to have them press Allow unknowingly.
+      source: "/connect/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "same-origin" },
+      ],
+    },
+  ],
   // Off until OpenNext supports Cache Components on Cloudflare Workers:
   // https://github.com/opennextjs/opennextjs-cloudflare/pull/1318
   // Pages depend on the signed-in user, so they render per request either way.

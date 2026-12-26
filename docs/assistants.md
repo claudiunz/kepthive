@@ -1,6 +1,6 @@
 # Connect an AI assistant
 
-Claude, Claude Code, Antigravity, Muse and other assistants that support
+ChatGPT, Claude, Claude Code, Antigravity, Muse and other assistants that support
 [MCP](https://modelcontextprotocol.io) can search what you saved, load a project
 to work on it with you, save links and notes, and sort your drafts and saves.
 They can't edit or delete your saves. The [README](../README.md#mcp-server) lists
@@ -11,9 +11,78 @@ instance's address filled in. Here, replace:
 
 - `https://your-instance` with the address you open Kepthive at, e.g.
   `https://kepthive.app`;
-- `YOUR_KEY` with the key you create below, which starts with `kh_`.
+- `YOUR_KEY` with the key you create, if your app needs one, which starts with `kh_`.
 
-## 1. Create a key
+There are two ways to connect, depending on the app:
+
+| App                                                   | How                                     |
+| ----------------------------------------------------- | --------------------------------------- |
+| ChatGPT, Claude, Claude Code                          | [By signing in](#connect-by-signing-in) |
+| Antigravity, Muse, and others that don't do the first | [With a key](#connect-with-a-key)       |
+
+If an app can do both, sign in: there's no key to copy or leak.
+
+## Connect by signing in
+
+The app opens a Kepthive page. Sign in if you need to, check that the address is
+the app's own, and choose what it can do:
+
+| Choice                 | The assistant can                                                    |
+| ---------------------- | -------------------------------------------------------------------- |
+| **Save and read**      | Search, open and sort your library and Drafts, and save to it        |
+| **Only save**          | See your project names, and save links and notes                     |
+| **Also read my notes** | With the first, also see your notes, and summaries written with them |
+
+It's then listed in **Settings → Use it from an AI assistant**, where you can show
+or hide your notes, or disconnect it. To choose again between reading and only
+saving, connect it again from the app.
+
+An instance needs `https` for this, except on your own computer.
+
+### ChatGPT
+
+1. On the web, open [Plugins](https://chatgpt.com/plugins), press **+** and choose
+   **Add custom MCP server**.
+2. Name it Kepthive, enter `https://your-instance/mcp` as the Server URL, and
+   choose **OAuth**. If it asks how to register, keep what it suggests.
+3. Create it, then install it and sign in to Kepthive when it asks.
+
+If you can't see that, it may need developer mode, in ChatGPT's settings. In a
+workspace, an admin decides who can add one. See
+[OpenAI's guide](https://developers.openai.com/api/docs/guides/developer-mode).
+
+### Claude (web, desktop and phone)
+
+1. On the web or in the desktop app, open **Customize → Connectors**, called
+   **Plugins** in some versions, and choose **Add custom connector**.
+2. Enter `https://your-instance/mcp`. If it asks how to sign in, choose **OAuth**.
+3. Press **Connect**. It then works wherever you use that Claude account.
+
+On Team and Enterprise plans, an owner adds connectors, and each person then
+connects their own Kepthive account. If you added Kepthive with a key before, it
+keeps working.
+
+### Claude Code
+
+If you connected Claude above and Claude Code uses the same account, it's already
+there. Type `/mcp` to check. Otherwise, run this in a terminal:
+
+```sh
+claude mcp add --transport http --scope user kepthive https://your-instance/mcp
+```
+
+Then type `/mcp` in Claude Code, choose kepthive and sign in. `--scope user` makes
+it available in all your projects. See
+[Claude Code's MCP guide](https://code.claude.com/docs/en/mcp).
+
+### The Gemini app
+
+Google only offers [custom apps](https://support.google.com/gemini/answer/17209137)
+to some accounts in the United States so far. We haven't been able to try it.
+
+## Connect with a key
+
+### Create a key
 
 In **Settings → API keys**, name the key after the assistant, enter your
 password, and choose what it can do:
@@ -32,39 +101,6 @@ them. To allow that, press **Let it read my notes** next to the key. You can
 hide them again at any time.
 
 Copy the key when it's shown, as you won't see it again.
-
-## 2. Connect your app
-
-### Claude (web, desktop and phone)
-
-1. On the web or in the desktop app, open **Customize → Connectors**, called
-   **Plugins** in some versions, and choose **Add custom connector**.
-2. Enter `https://your-instance/mcp`.
-3. Keep the sign-in method on **API key**, which Claude detects by itself, and
-   paste the key. If you can choose how the key is sent, pick the option with
-   `Bearer`.
-4. Add it. The connector then works wherever you use that Claude account.
-
-Some accounts see **Request headers** instead. There, choose **No sign-in**, and
-add the header `authorization` with the value `Bearer YOUR_KEY`, including the
-word `Bearer` and the space. If you see neither, your account can't connect with
-a key yet: Anthropic is still
-[rolling it out](https://claude.com/docs/connectors/custom/remote-mcp). On Team
-and Enterprise plans, an owner adds connectors, and a key added there would share
-your library with everyone who uses it.
-
-### Claude Code
-
-If you connected Claude above and Claude Code uses the same account, it's already
-there. Type `/mcp` to check. Otherwise, run this in a terminal:
-
-```sh
-claude mcp add --transport http --scope user kepthive https://your-instance/mcp \
-  --header "Authorization: Bearer YOUR_KEY"
-```
-
-`--scope user` makes it available in all your projects, and keeps the key out of
-their files. See [Claude Code's MCP guide](https://code.claude.com/docs/en/mcp).
 
 ### Antigravity
 
@@ -109,19 +145,19 @@ Any app that can connect to a remote MCP server with a key works. It needs:
 - **Transport**: streamable HTTP
 - **Header**: `Authorization: Bearer YOUR_KEY`
 
-**ChatGPT and the Gemini app can't connect yet.** They only take servers you sign
-in to with OAuth, which Kepthive doesn't have.
-
-## 3. Try it
+## Try it
 
 In a new chat, ask "What are my Kepthive projects?", then "What did I save about
 …?".
 
 ## Stay safe
 
-- **Give each assistant its own key**, so you can revoke one without
+- **Only allow an app when you started connecting it yourself**, and go by the
+  address on the page. An app can call itself anything.
+- **Give each assistant that needs a key its own**, so you can revoke one without
   disconnecting the others. Settings shows when each was last used.
-- **Revoke keys you no longer use.**
+- **Disconnect assistants and revoke keys you no longer use.** They keep working
+  after you change your password.
 - **Never paste a key into a chat**, or commit it to a repository. If you did,
   revoke it and create another.
 - **Have the app ask before it saves or moves anything.** Pages you saved were
@@ -130,15 +166,17 @@ In a new chat, ask "What are my Kepthive projects?", then "What did I save about
 
 ## If something isn't working
 
-| What you see                              | Why, and what to do                                                                                    |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| It can save, but not search or open saves | The key can only save. Create one that can save and read, connect with it, and revoke the first        |
-| It says it can't see your notes           | Press **Let it read my notes** next to its key in Settings                                             |
-| A new tool is missing                     | Refresh Kepthive's tools in the app, or start a new chat                                               |
-| Error 401                                 | The key is wrong, revoked, or made on another copy of Kepthive, or was sent without `Bearer`           |
-| Error 403, or 1010                        | Cloudflare blocked the app. Have it send its own `User-Agent` header, e.g. `Kepthive-Connector/1.0`    |
-| It can't reach the server                 | Online assistants, like Claude and Muse, can't reach `localhost` or a private network. Claude Code can |
+| What you see                              | Why, and what to do                                                                                       |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| It can save, but not search or open saves | It was only allowed to save. Connect it again, or create another key, and choose save and read            |
+| It says it can't see your notes           | Press **Let it read my notes** next to it, or its key, in Settings                                        |
+| A new tool is missing                     | Refresh Kepthive's tools in the app, or start a new chat                                                  |
+| It asks you to sign in again              | It was disconnected, or not used for 30 days. Sign in again                                               |
+| It isn't a known app or client            | Remove Kepthive from the app, and add it again                                                            |
+| Error 401                                 | The key is wrong, revoked, or made on another copy of Kepthive, or was sent without `Bearer`              |
+| Error 403, or 1010                        | Cloudflare blocked the app. Have it send its own `User-Agent` header, e.g. `Kepthive-Connector/1.0`       |
+| It can't reach the server                 | Online assistants, like ChatGPT and Claude, can't reach `localhost` or a private network. Claude Code can |
 
 Apps change their menus often. These steps were last checked in December 2026,
-with Antigravity 2.43.1. If one is out of date, please open a pull request that
+with Antigravity 2.43.1. ChatGPT's come from its guide. If one is out of date, please open a pull request that
 updates this page and `src/app/settings/assistant-guide.tsx`.

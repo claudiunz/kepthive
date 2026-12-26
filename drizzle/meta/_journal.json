@@ -134,6 +134,13 @@
       "when": 1798238594723,
       "tag": "0018_own_titles",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798240251429,
+      "tag": "0019_oauth",
+      "breakpoints": true
     }
   ]
 }

@@ -252,6 +252,34 @@ Better Auth's two-factor plugin makes and checks the codes, and
 - **The QR code is drawn by the server**, so the secret goes to no other site.
 - **Turning it off, or getting new backup codes, needs the password again.**
 
+## Connecting assistants
+
+Assistants such as ChatGPT connect to the MCP server by signing in, with OAuth
+2.1. Better Auth's OAuth provider does the protocol, `src/lib/oauth.ts` sets it up,
+`src/lib/connect.ts` is the page where people approve, and `src/lib/assistants.ts`
+is what they approved.
+
+- **The person decides, not the app.** An app can only ask for "the library". What
+  it can do is chosen on our page, with notes off, and is never full access.
+- **A token only says whose assistant it is.** What it can do is looked up on each
+  request, so a change or **Disconnect** works at once. Tokens are stored as
+  hashes, last an hour, and work with the MCP server only.
+- **It asks every time.** Anything on a computer can claim to be Claude Code, so an
+  earlier yes never lets an app in silently.
+- **It needs the password**, unless they signed in within 10 minutes, as it
+  outlives the session. Two-factor codes apply, as it's the usual sign-in.
+- **The page shows where the app is**, not only its name, which it makes up.
+- **Codes are hard to steal**: they go only to an address the app registered, work
+  once, and need the secret (PKCE) that the app kept. Using a code or an old
+  refresh token twice ends what it gave.
+- **Apps introduce themselves**, with a public page
+  ([CIMD](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/))
+  or by registering. Private addresses are refused, registering is limited, and
+  apps nobody connected are deleted after a week.
+- **What isn't needed is closed.** Better Auth's other OAuth endpoints answer 404.
+
+`src/lib/connect.test.ts` goes through the usual attacks.
+
 ## Design rules
 
 - **Library and hive stay separate.** Library code never depends on the
@@ -261,9 +289,10 @@ Better Auth's two-factor plugin makes and checks the codes, and
   or syncs it.
 - **The hub does no AI work for instances.** Each instance extracts details with
   its own provider and sends structured data.
-- **Keys are per user and revocable.** Those for AI assistants, which can only
-  save, or save and read, are refused by every route except the MCP server. Abuse is handled per account: rate
-  limits, revoking keys, removing reviews.
+- **Keys are per user and revocable.** Those for AI assistants, and assistants
+  connected by signing in, can only save, or save and read, and are refused by
+  every route except the MCP server. Abuse is handled per account: rate limits,
+  revoking keys, removing reviews.
 
 ## Integrations
 
@@ -273,10 +302,10 @@ optional adapter in `src/integrations/<name>/` that only uses `src/lib`, so
 adding, replacing or removing one doesn't touch the rest of the app.
 
 The **MCP server** (`src/integrations/mcp`, at `/mcp`) lets AI assistants save
-links with what they're about, and notes without a link. With a key that can also
-read, they can search your library, open a save, load a project, and sort
+links with what they're about, and notes without a link. Those allowed to
+read can also search your library, open a save, load a project, and sort
 your drafts and saves into projects. Notes are left out unless you allow them for
-that key. The assistant does the thinking with its own AI, so this costs the
+that assistant. The assistant does the thinking with its own AI, so this costs the
 instance none.
 
 Other planned adapters, roughly in order:

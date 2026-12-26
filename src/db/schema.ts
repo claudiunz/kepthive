@@ -15,8 +15,10 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 import { uuidv7 } from "./ids";
+import { oauthClient } from "./oauth-schema";
 
 export * from "./auth-schema";
+export * from "./oauth-schema";
 
 // Values are listed once here and reused for validation and the UI.
 export const ITEM_TYPES = [
@@ -44,7 +46,9 @@ export const EXTRACTION_KINDS = [
   "ocr",
 ] as const;
 export const FOLLOW_TARGETS = ["user", "category", "collection"] as const;
-export const KEY_ACCESS = ["full", "save", "read", "read_notes"] as const;
+// Assistants never get "full", which can use the whole API.
+export const ASSISTANT_ACCESS = ["save", "read", "read_notes"] as const;
+export const KEY_ACCESS = ["full", ...ASSISTANT_ACCESS] as const;
 export const NOTIFY = ["instant", "daily", "off"] as const;
 export const NOTIFICATION_TYPES = [
   "new_contribution",
@@ -434,6 +438,7 @@ export type ItemType = (typeof ITEM_TYPES)[number];
 export type SaveStatus = (typeof SAVE_STATUSES)[number];
 export type ContributionKind = (typeof CONTRIBUTION_KINDS)[number];
 export type KeyAccess = (typeof KEY_ACCESS)[number];
+export type AssistantAccess = (typeof ASSISTANT_ACCESS)[number];
 export type FollowTarget = (typeof FOLLOW_TARGETS)[number];
 
 /** A key for the API, e.g. for share shortcuts and scripts. Only its hash is stored. */
@@ -454,6 +459,30 @@ export const apiKey = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.userId)],
+);
+
+/**
+ * An assistant someone connected by signing in. It works like an API key: what
+ * it can do is looked up here on each request, so a change, or disconnecting it,
+ * takes effect at once whatever tokens it holds.
+ */
+export const assistant = pgTable(
+  "assistant",
+  {
+    userId: userRef("user_id"),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: "cascade" }),
+    access: text("access", { enum: ASSISTANT_ACCESS }).notNull(),
+    // The app's address they approved, to show in settings.
+    redirectUri: text("redirect_uri").notNull(),
+    lastUsedAt: timestamp("last_used_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.clientId] }),
+    index().on(t.clientId),
+  ],
 );
 
 /**
