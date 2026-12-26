@@ -7,22 +7,16 @@ import {
   exists,
   gt,
   ilike,
+  inArray,
   ne,
   or,
   type SQL,
   sql,
 } from "drizzle-orm";
 import { db } from "@/db";
-import {
-  category,
-  contribution,
-  item,
-  mention,
-  save,
-  user,
-  vote,
-} from "@/db/schema";
+import { category, contribution, item, save, user, vote } from "@/db/schema";
 import { inCategory, topicsOf } from "./categories";
+import { mentionIds } from "./mentions";
 import { notDangerous } from "./sites";
 
 const published = eq(contribution.status, "published");
@@ -188,8 +182,8 @@ export async function getItem(id: string, viewerId?: string, saved = false) {
 
   const [shared, mentions, mentionedIn, topics] = await Promise.all([
     contributions(eq(contribution.itemId, id), viewerId),
-    related(eq(mention.itemId, id), mention.mentionedId, viewerId),
-    related(eq(mention.mentionedId, id), mention.itemId, viewerId),
+    related(id, "mentions", viewerId),
+    related(id, "mentionedIn", viewerId),
     topicsOf([id]),
   ]);
   if (!shared.length && !saved) return null;
@@ -205,13 +199,18 @@ export async function getItem(id: string, viewerId?: string, saved = false) {
 
 /** The items on the other side of a mention, if the viewer may see them. */
 function related(
-  filter: SQL,
-  join: typeof mention.itemId | typeof mention.mentionedId,
+  itemId: string,
+  side: "mentions" | "mentionedIn",
   viewerId?: string,
 ) {
   return db
     .select({ id: item.id, title: item.title, type: item.type })
-    .from(mention)
-    .innerJoin(item, eq(join, item.id))
-    .where(and(filter, notDangerous(), visibleTo(viewerId)));
+    .from(item)
+    .where(
+      and(
+        inArray(item.id, mentionIds(itemId, side, viewerId)),
+        notDangerous(),
+        visibleTo(viewerId),
+      ),
+    );
 }

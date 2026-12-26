@@ -148,6 +148,13 @@
       "when": 1798269734401,
       "tag": "0020_ai_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798281310231,
+      "tag": "0021_own_mentions",
+      "breakpoints": true
     }
   ]
 }

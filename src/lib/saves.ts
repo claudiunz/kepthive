@@ -19,7 +19,6 @@ import {
   type ItemType,
   item,
   itemTopic,
-  mention,
   project,
   SAVE_STATUSES,
   save,
@@ -50,12 +49,17 @@ import {
 import { isHub } from "./hub";
 import { instructionsFor } from "./instructions";
 import { use } from "./limits";
+import {
+  addMentions,
+  addOwnMentions,
+  mentionsOf,
+  safeMentions,
+} from "./mentions";
 import { type Page, readPage } from "./pages";
 import { MAX_IMAGE_BYTES, TOO_LARGE } from "./pictures";
 import { projectIdFor } from "./projects";
 import { reportedAmong } from "./reports";
 import {
-  checkSites,
   dangerIn,
   dangerousAmong,
   hostsOf,
@@ -199,16 +203,6 @@ async function upsertItem(
  */
 const mentionedItem = (url: string, thing: ExtractedThing, cats: Categories) =>
   isHub() ? placeholder(url) : upsertItem(url, thing, cats);
-
-/** The first few things a page mentions that have a link, without dangerous ones. */
-async function safeMentions(mentions: ExtractedThing[]) {
-  const linked = mentions.slice(0, 3).flatMap((thing) => {
-    const mentionUrl = thing.url && canonicalUrl(thing.url);
-    return mentionUrl ? [{ mentionUrl, thing }] : [];
-  });
-  const dangerous = await checkSites(linked.map((m) => domainOf(m.mentionUrl)));
-  return linked.filter((m) => !dangerous.has(domainOf(m.mentionUrl)));
-}
 
 /**
  * Adds an item to your library, in a project or the general library. If it's
@@ -399,12 +393,8 @@ export async function createSave(
     );
   }
 
-  if (mentioned.length) {
-    await db
-      .insert(mention)
-      .values(mentioned.map((m) => ({ itemId: main.id, mentionedId: m.id })))
-      .onConflictDoNothing();
-  }
+  const mentionedIds = mentioned.map((m) => m.id);
+  if (!yours) await addMentions(main.id, mentionedIds);
 
   const waiting = !main.describedAt;
   const name = (!ownUrl && names.get(main.id)) || output.item.title;
@@ -415,6 +405,7 @@ export async function createSave(
     sourceUrl: pasted(main),
   });
   if (created) {
+    if (yours) await addOwnMentions(created.id, mentionedIds);
     const summary = output.privateSummary.trim().slice(0, 2000);
     await db.insert(extraction).values([
       {
@@ -541,14 +532,12 @@ export async function describeAgain(userId: string, itemId: string) {
     await setItemTopics(itemId, topics);
   }
 
+  const mentionedIds = [];
   for (const { mentionUrl, thing } of await safeMentions(output.mentions)) {
     if (mentionUrl === url) continue;
-    const mentioned = await mentionedItem(mentionUrl, thing, cats);
-    await db
-      .insert(mention)
-      .values({ itemId, mentionedId: mentioned.id })
-      .onConflictDoNothing();
+    mentionedIds.push((await mentionedItem(mentionUrl, thing, cats)).id);
   }
+  await addMentions(itemId, mentionedIds);
 
   await db.insert(extraction).values({
     saveId,
@@ -679,13 +668,7 @@ export async function listSaves(
     .orderBy(desc(save.createdAt));
 
   const itemIds = saves.map((s) => s.item.id);
-  const mentions = itemIds.length
-    ? await db
-        .select({ itemId: mention.itemId, item })
-        .from(mention)
-        .innerJoin(item, eq(mention.mentionedId, item.id))
-        .where(and(inArray(mention.itemId, itemIds), notDangerous()))
-    : [];
+  const mentions = await mentionsOf(saves.map((s) => s.save));
   // Mentions saved anywhere in your library, not just in this view.
   const mentionedIds = mentions.map((m) => m.item.id);
   const saved = mentionedIds.length

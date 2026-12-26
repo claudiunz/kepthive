@@ -73,6 +73,11 @@ reel offers to save the tool too. This keeps the source and the thing it's
 about, and lets five reels lead to one tool page. An item's page only names the
 ones its reader may see: those shared publicly, and those they saved.
 
+On the hub, `mention` holds what a page says (`from_page`), for everyone. What
+the AI finds in your own words, such as a note, is in `save_mention`, on your
+save, and only you see it. Mentions from before the two were told apart have
+`from_page` off, and stay hidden until the page is read again.
+
 ### `site_check`: dangerous sites (shared)
 
 Whether a site was reported for malware or phishing, or blocked here. See

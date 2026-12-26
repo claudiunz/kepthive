@@ -27,7 +27,7 @@ const web = vi.hoisted(() => ({
   title: null as string | null,
   // What runs after the answer.
   after: [] as (() => Promise<void>)[],
-  // What the AI is given, and the site it says is mentioned.
+  // What the AI is given, and the link it says is mentioned.
   asked: [] as { text?: string; instructions?: string }[],
   mentions: "",
 }));
@@ -215,7 +215,9 @@ test("a page doesn't decide what another link is called", async () => {
 test("an item page only names other links its reader may see", async () => {
   const post = await itemForLink("https://post.example");
   const tool = await itemForLink("https://tool.example");
-  await db.insert(mention).values({ itemId: post.id, mentionedId: tool.id });
+  await db
+    .insert(mention)
+    .values({ itemId: post.id, mentionedId: tool.id, fromPage: true });
   const share = (itemId: string) =>
     db.insert(contribution).values({ userId: "ana", itemId, kind: "pick" });
   const mentionedIn = async (viewerId?: string) =>
@@ -238,6 +240,52 @@ test("an item page only names other links its reader may see", async () => {
   await share(post.id);
   expect(await mentionedIn("ben")).toEqual(["post.example"]);
   expect(await mentionedIn()).toEqual(["post.example"]);
+});
+
+test("a link in a note stays with the person who wrote it", async () => {
+  vi.stubEnv("AI_PROVIDER", "openai");
+  vi.stubEnv("AI_MODEL", "test");
+  web.title = "The big deal";
+  web.mentions = "https://from-note.example/x";
+  const { id } = await createSave("ana", { url: LINK, text: WORDS });
+  // Then the page alone, for everyone.
+  web.mentions = "https://from-page.example/y";
+  await runAfter();
+  await createSave("ben", { url: LINK });
+
+  const mentions = async (userId: string) =>
+    (await listSaves(userId))[0].mentions.map((m) => m.title).sort();
+  expect(await mentions("ana")).toEqual([
+    "from-note.example/x",
+    "from-page.example/y",
+  ]);
+  expect(await mentions("ben")).toEqual(["from-page.example/y"]);
+
+  // Nor does saving the link it names show Ben that Ana's note did.
+  const { id: named } = await createSave("ben", {
+    url: "https://from-note.example/x",
+  });
+  const page = async (itemId: string, viewer: string) => {
+    const found = await getItem(itemId, viewer, true);
+    return [found?.mentions.length, found?.mentionedIn.length];
+  };
+  expect(await page(id, "ben")).toEqual([0, 0]);
+  expect(await page(named, "ben")).toEqual([0, 0]);
+  await createSave("ana", { url: "https://from-note.example/x" });
+  expect(await page(id, "ana")).toEqual([1, 0]);
+  expect(await page(named, "ana")).toEqual([0, 1]);
+});
+
+test("a mention from before we knew where it came from isn't shown to others", async () => {
+  await createSave("ben", { url: LINK });
+  const { id } = await itemForLink(LINK);
+  const tool = await itemForLink("https://tool.example");
+  await db.insert(mention).values({ itemId: id, mentionedId: tool.id });
+  expect((await listSaves("ben"))[0].mentions).toEqual([]);
+
+  // On your own Kepthive, they're all yours.
+  vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
+  expect((await listSaves("ben"))[0].mentions).toHaveLength(1);
 });
 
 test("a title from a note is hidden with the note", async () => {
