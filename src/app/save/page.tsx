@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getUser } from "@/lib/auth";
 import { listProjects } from "@/lib/projects";
+import { listTags } from "@/lib/saves";
 import { QuickSave } from "./quick-save";
 
 export const metadata: Metadata = { title: "Save" };
@@ -38,7 +39,11 @@ async function Save({ searchParams }: PageProps<"/save">) {
 
   const title = param(query.title);
   const { url, note } = linkAndNote(param(query.url), title, param(query.text));
-  const projects = (await listProjects(user.id)).filter((p) => !p.archivedAt);
+  const [allProjects, tags] = await Promise.all([
+    listProjects(user.id),
+    listTags(user.id),
+  ]);
+  const projects = allProjects.filter((p) => !p.archivedAt);
 
   return (
     <QuickSave
@@ -46,6 +51,7 @@ async function Save({ searchParams }: PageProps<"/save">) {
       title={title}
       note={note}
       projects={projects.map((p) => ({ id: p.id, name: p.name }))}
+      tags={tags}
     />
   );
 }

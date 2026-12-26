@@ -103,7 +103,7 @@ not who. See [Reports](architecture.md#reports).
 | `status`             | `later` → `done` → `kept` / `dropped`                 |
 | `title`              | What you call it, until its page gives a name         |
 | `note`               | Private note, markdown                                |
-| `tags`               | Your own tags                                         |
+| `tags`               | Your own tags, up to 10. Suggested as you type others |
 | `source_url`         | Where you found it, if different from the item        |
 | `remind_at`          | Optional reminder                                     |
 

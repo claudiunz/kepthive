@@ -2,7 +2,9 @@
 
 import { useActionState } from "react";
 import { AskLink } from "@/components/ask-link";
+import { TagInput } from "@/components/tag-input";
 import { MAX_IMAGE_BYTES, shrinkPicture, TOO_LARGE } from "@/lib/pictures";
+import { parseTags } from "@/lib/utils";
 import { type FormState, saveAction } from "../actions";
 
 type Project = { id: string; name: string };
@@ -29,10 +31,13 @@ async function shrinkAndSave(
 export function SaveForm({
   projects,
   projectId,
+  tags,
   ai,
 }: {
   projects: Project[];
   projectId: string | null;
+  // The tags to suggest.
+  tags: string[];
   // Without AI, you add tags yourself.
   ai: boolean;
 }) {
@@ -78,13 +83,11 @@ export function SaveForm({
             }
             className="input"
           />
-          <div className="flex flex-wrap gap-2">
-            <input
-              name="tags"
-              defaultValue={v?.tags}
-              placeholder="Your tags, comma separated"
-              aria-label="Tags"
-              className="input min-w-48 flex-1"
+          <div className="flex flex-wrap items-start gap-2">
+            <TagInput
+              value={parseTags(v?.tags)}
+              suggestions={tags}
+              className="min-w-48 flex-1"
             />
             {projects.length > 0 && (
               <select

@@ -10,7 +10,7 @@ import { aiStanding, isFree, isUsedUp, refusal } from "@/lib/ai-balance";
 import { getUser } from "@/lib/auth";
 import { listKept } from "@/lib/library";
 import { getProject, listProjects } from "@/lib/projects";
-import { basicItems } from "@/lib/saves";
+import { basicItems, listTags } from "@/lib/saves";
 import { checkLater, hostsOf } from "@/lib/sites";
 import { getSyncTarget, hubUrl } from "@/lib/sync";
 import { archiveProjectAction, deleteProjectAction } from "../actions";
@@ -37,9 +37,10 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
   const standing = await aiStanding(user.id);
   const refused = aiEnabled() ? refusal(standing) : null;
   const ai = aiEnabled() && !refused;
-  const [projects, kept, target, basic] = await Promise.all([
+  const [projects, kept, tags, target, basic] = await Promise.all([
     listProjects(user.id),
     listKept(user.id, showAll ? undefined : (current?.id ?? null)),
+    listTags(user.id),
     getSyncTarget(user.id),
     ai ? basicItems(user.id) : [],
   ]);
@@ -135,6 +136,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
         <SaveForm
           projects={choicesFor(current?.id ?? null)}
           projectId={current?.id ?? null}
+          tags={tags}
           ai={ai}
         />
 
@@ -189,6 +191,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
                   key={entry.row.save.id}
                   row={entry.row}
                   projects={choicesFor(entry.row.save.projectId)}
+                  tags={tags}
                   showProject={showAll}
                   ai={ai}
                   sync={sync}

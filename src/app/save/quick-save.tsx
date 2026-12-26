@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { AskLink } from "@/components/ask-link";
+import { TagInput } from "@/components/tag-input";
+import { parseTags } from "@/lib/utils";
 import { draftAction, type FormState, saveAction } from "../actions";
 
 type Project = { id: string; name: string };
@@ -17,11 +19,14 @@ export function QuickSave({
   title,
   note,
   projects,
+  tags,
 }: {
   url: string;
   title: string;
   note: string;
   projects: Project[];
+  // The tags to suggest.
+  tags: string[];
 }) {
   const [state, action, pending] = useActionState(submit, {} as FormState);
   const v = state.values;
@@ -70,13 +75,11 @@ export function QuickSave({
         aria-label="Notes"
         className="input"
       />
-      <div className="flex flex-wrap gap-2">
-        <input
-          name="tags"
-          defaultValue={v?.tags}
-          placeholder="Your tags, comma separated"
-          aria-label="Tags"
-          className="input min-w-40 flex-1"
+      <div className="flex flex-wrap items-start gap-2">
+        <TagInput
+          value={parseTags(v?.tags)}
+          suggestions={tags}
+          className="min-w-40 flex-1"
         />
         {projects.length > 0 && (
           <select
