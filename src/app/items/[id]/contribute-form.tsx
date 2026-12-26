@@ -2,11 +2,19 @@
 
 import { useActionState, useState } from "react";
 import { contributeAction, type FormState } from "@/app/actions";
+import { Field } from "@/components/field";
 import { type CategoryTree, TopicPicker } from "@/components/topic-picker";
 import type { ContributionKind } from "@/db/schema";
 
+const BODY_LABELS: Record<ContributionKind, string> = {
+  pick: "Why you kept it",
+  review: "Your review",
+  tip: "Your tip",
+  guide: "Your guide",
+};
+
 const PLACEHOLDERS: Record<ContributionKind, string> = {
-  pick: "Why you kept it, in one line (optional)",
+  pick: "In one line (optional)",
   review: "What did you use it for? Would you recommend it?",
   tip: "A tip that saves others time",
   guide: "Step-by-step instructions",
@@ -41,10 +49,11 @@ export function ContributeForm({
   return (
     <form action={action} className="card space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium">
+        <label htmlFor="kind" className="text-sm font-medium">
           Share publicly{hub && ` on ${hub}`}:
-        </span>
+        </label>
         <select
+          id="kind"
           name="kind"
           value={kind}
           onChange={(e) => setKind(e.target.value as ContributionKind)}
@@ -58,6 +67,7 @@ export function ContributeForm({
         {kind === "review" && (
           <select
             name="rating"
+            aria-label="Rating"
             defaultValue=""
             required
             className="input w-auto"
@@ -73,15 +83,18 @@ export function ContributeForm({
           </select>
         )}
       </div>
-      <textarea
-        name="body"
-        rows={kind === "guide" ? 8 : kind === "pick" ? 1 : 3}
-        placeholder={PLACEHOLDERS[kind]}
-        defaultValue={state.values?.body}
-        className="input"
-      />
+      <Field label={BODY_LABELS[kind]} id="body">
+        <textarea
+          id="body"
+          name="body"
+          rows={kind === "guide" ? 8 : kind === "pick" ? 1 : 3}
+          placeholder={PLACEHOLDERS[kind]}
+          defaultValue={state.values?.body}
+          className="input"
+        />
+      </Field>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="muted">About:</span>
+        <span className="muted">Cells:</span>
         <TopicPicker categories={categories} value={topics} />
       </div>
       <div className="flex items-center justify-between">

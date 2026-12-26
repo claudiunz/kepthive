@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { AskLink } from "@/components/ask-link";
+import { Field } from "@/components/field";
 import { TagInput } from "@/components/tag-input";
 import { MAX_IMAGE_BYTES, shrinkPicture, TOO_LARGE } from "@/lib/pictures";
 import { parseTags } from "@/lib/utils";
@@ -72,38 +73,43 @@ export function SaveForm({
           <span className="hidden group-open:inline">− Fewer options</span>
         </summary>
         <div className="space-y-2 pt-2">
-          <textarea
-            name="text"
-            rows={3}
-            defaultValue={v?.text}
-            placeholder={
-              ai
-                ? "Caption or notes (optional)"
-                : "Notes (optional). A link in here is saved too."
-            }
-            className="input"
-          />
-          <div className="flex flex-wrap items-start gap-2">
-            <TagInput
-              value={parseTags(v?.tags)}
-              suggestions={tags}
-              className="min-w-48 flex-1"
+          <Field label={ai ? "Caption or notes" : "Notes"} id="new-notes">
+            <textarea
+              id="new-notes"
+              name="text"
+              rows={3}
+              defaultValue={v?.text}
+              placeholder={
+                ai ? "Optional" : "Optional. A link in here is saved too."
+              }
+              className="input"
             />
+          </Field>
+          <div className="flex flex-wrap items-start gap-2">
+            <Field label="Tags" id="new-tags" className="min-w-48 flex-1">
+              <TagInput
+                id="new-tags"
+                value={parseTags(v?.tags)}
+                suggestions={tags}
+              />
+            </Field>
             {projects.length > 0 && (
-              <select
-                name="project"
-                key={projectId}
-                defaultValue={projectId ?? ""}
-                aria-label="Jar"
-                className="input w-auto"
-              >
-                <option value="">General</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+              <Field label="Jar" id="new-jar">
+                <select
+                  id="new-jar"
+                  name="project"
+                  key={projectId}
+                  defaultValue={projectId ?? ""}
+                  className="input w-auto"
+                >
+                  <option value="">General</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
             )}
           </div>
           {ai && (

@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { category, extraction, item, note, project, save } from "@/db/schema";
-import { STATUS_LABELS } from "./labels";
+import { STATUS_LABELS, typeLabel } from "./labels";
 import { section } from "./markdown";
 import { listNotes } from "./notes";
 import { listSaves } from "./saves";
@@ -63,7 +63,7 @@ export function keptSection(entry: Kept) {
       Warning: warningOn(entry.row),
       Link: item.url,
       "Found at": save.sourceUrl,
-      Type: item.type,
+      Type: typeLabel(item.type),
       By: item.authors.join(", "),
       Published: item.published,
       Cells: topics.map((t) => t.name).join(", "),

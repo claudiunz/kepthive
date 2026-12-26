@@ -1,28 +1,37 @@
 "use client";
 
-import { useActionState } from "react";
+import { type ReactNode, useActionState } from "react";
 import { describeAgainAction, type FormState } from "@/app/actions";
-import { SubmitButton } from "./submit-button";
+import { AiButton } from "./ai-button";
 
-/** Describes one saved item with AI: its title, summary, topics and tags. */
-export function DescribeButton({ itemId }: { itemId: string }) {
+/**
+ * Describes one saved item with AI: its title, summary, topics and tags. It's
+ * a row in a grid: the button, what goes beside it, and below them what
+ * happened.
+ */
+export function DescribeButton({
+  itemId,
+  children,
+}: {
+  itemId: string;
+  children: ReactNode;
+}) {
   const [state, action, pending] = useActionState(
     () => describeAgainAction(itemId),
     {} as FormState,
   );
 
   return (
-    <form action={action} className="flex flex-wrap items-center gap-3">
-      <SubmitButton pending="Describing…" className="button-outline">
-        Describe with AI
-      </SubmitButton>
+    <form action={action} className="contents">
+      <AiButton pending="Describing…">Describe with AI</AiButton>
+      {children}
       {state.error && !pending && (
-        <span className="text-red-600" role="alert">
+        <p className="col-span-full text-red-600" role="alert">
           {state.error}
-        </span>
+        </p>
       )}
       {state.message && !pending && (
-        <span className="muted">{state.message}</span>
+        <p className="muted col-span-full">{state.message}</p>
       )}
     </form>
   );

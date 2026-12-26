@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { MAX_TAGS, parseTags, suggestTags } from "@/lib/utils";
 
 /**
@@ -8,10 +8,13 @@ import { MAX_TAGS, parseTags, suggestTags } from "@/lib/utils";
  * comma-separated "tags" field, with whatever is still being typed.
  */
 export function TagInput({
+  id,
   value,
   suggestions,
   className = "",
 }: {
+  // For the label that names the box.
+  id: string;
   value: string[];
   // The tags you already use, in the order to suggest them.
   suggestions: string[];
@@ -25,7 +28,6 @@ export function TagInput({
   const [active, setActive] = useState(-1);
   const [announcement, setAnnouncement] = useState("");
   const box = useRef<HTMLInputElement>(null);
-  const id = useId();
 
   const tags = edited ?? value;
   const full = tags.length >= MAX_TAGS;
@@ -99,7 +101,7 @@ export function TagInput({
 
   return (
     <div className={`relative ${className}`}>
-      <div className="input flex flex-wrap items-center gap-1.5 focus-within:shadow-[3px_3px_0_var(--kh-stamp)]">
+      <div className="input flex min-h-11 flex-wrap items-center gap-1.5 py-[7px] focus-within:shadow-[3px_3px_0_var(--kh-stamp)]">
         {tags.length > 0 && (
           <ul aria-label="Chosen tags" className="contents">
             {tags.map((tag) => (
@@ -119,12 +121,12 @@ export function TagInput({
         )}
         <input
           ref={box}
+          id={id}
           type="text"
           role="combobox"
-          aria-label="Tags"
           aria-autocomplete="list"
           aria-expanded={expanded}
-          aria-controls={expanded ? id : undefined}
+          aria-controls={expanded ? `${id}-list` : undefined}
           aria-activedescendant={
             expanded && active >= 0 ? `${id}-${active}` : undefined
           }
@@ -133,7 +135,11 @@ export function TagInput({
           readOnly={full}
           value={typed}
           placeholder={
-            full ? `${MAX_TAGS} tags at most` : tags.length ? "" : "Your tags"
+            full
+              ? `${MAX_TAGS} tags at most`
+              : tags.length
+                ? ""
+                : "Pick or add tags"
           }
           onChange={(event) => type(event.target.value)}
           onKeyDown={press}
@@ -148,7 +154,7 @@ export function TagInput({
       <input type="hidden" name="tags" value={[...tags, typed].join(",")} />
       {expanded && (
         <div
-          id={id}
+          id={`${id}-list`}
           role="listbox"
           aria-label="Your tags"
           className="absolute inset-x-0 top-full z-20 mt-1.5 border-[1.5px] border-ink bg-card text-sm"

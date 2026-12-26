@@ -281,9 +281,9 @@ without opening it. To use another service or turn this off, set
 `SITE_FILTER_URL` (see `.env.example`). How it works is in
 [docs/architecture.md](docs/architecture.md#dangerous-links).
 
-If you spot a bad link that isn't on the list, press **Report as dangerous**. You
-get the warning and can't share the link. If it's public, a moderator reviews it
-and can block the site for everyone.
+If you spot a bad link that isn't on the list, press **Report as dangerous**, at
+the bottom of its page, and confirm. You get the warning and can't share the
+link. If it's public, a moderator reviews it and can block the site for everyone.
 
 [families]: https://developers.cloudflare.com/1.1.1.1/setup/#1111-for-families
 

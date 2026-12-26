@@ -108,6 +108,9 @@ not who. See [Reports](architecture.md#reports).
 | `source_url`         | Where you found it, if different from the item        |
 | `remind_at`          | Optional reminder                                     |
 
+People see the statuses as **To try**, **Tried**, **Worth keeping** and
+**Not for me** (`src/lib/labels.ts`).
+
 ### `inbox_link`: drafts, waiting to be sorted (private)
 
 A link or note you dropped in Nectar (once called the Inbox, then Drafts) without deciding

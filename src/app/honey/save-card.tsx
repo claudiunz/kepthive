@@ -1,27 +1,23 @@
 import Link from "next/link";
 import { DangerNotice, ReportedNotice } from "@/components/danger-notice";
+import { EditSave } from "@/components/edit-save";
 import { Markdown } from "@/components/markdown";
+import { MentionPills } from "@/components/mention-pills";
+import { PillRow, PillRows } from "@/components/pill-rows";
 import { ReportButton } from "@/components/report-button";
 import { SummariseButton } from "@/components/summarise-button";
 import { SyncButton } from "@/components/sync-button";
-import { TagInput } from "@/components/tag-input";
 import { Thumb } from "@/components/thumb";
-import { SAVE_STATUSES } from "@/db/schema";
 import { STATUS_LABELS } from "@/lib/labels";
 import type { listSaves } from "@/lib/saves";
-import {
-  removeSaveAction,
-  saveItemAction,
-  sendAction,
-  updateSaveAction,
-} from "../actions";
+import { removeSaveAction, sendAction } from "../actions";
 
 // Statuses are rubber stamps: red for kept, moss for done, faded for the rest.
 const STAMP_STYLES: Record<Row["save"]["status"], string> = {
   kept: "",
   done: "rotate-3 border-moss text-moss",
   later: "-rotate-2 border-ink-3 text-ink-3",
-  dropped: "rotate-2 border-ink-3 text-ink-3 line-through",
+  dropped: "rotate-2 border-ink-3 text-ink-3",
 };
 
 type Row = Awaited<ReturnType<typeof listSaves>>[number];
@@ -68,7 +64,7 @@ export function SaveCard({
       <div className="flex gap-4">
         <Thumb imageUrl={warned ? null : item.imageUrl} domain={item.domain} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col-reverse items-start gap-3 sm:flex-row sm:justify-between">
             <Link
               href={`/items/${item.id}`}
               className="font-serif text-[22px] leading-[1.1] hover:underline"
@@ -85,7 +81,6 @@ export function SaveCard({
             {item.summary}
           </p>
           <p className="label mt-1.5 truncate">{meta.join(" · ")}</p>
-          <TopicList topics={topics} />
           {(save.tags.length > 0 || save.note) && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {save.tags.map((t) => (
@@ -103,31 +98,20 @@ export function SaveCard({
         </div>
       </div>
 
-      {mentions.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className="muted">About:</span>
-          {mentions.map((m) =>
-            m.saved ? (
-              <Link key={m.id} href={`/items/${m.id}`} className="pill">
-                {m.title}
-              </Link>
-            ) : (
-              <form
-                key={m.id}
-                action={saveItemAction.bind(null, m.id, save.projectId)}
-              >
-                <button
-                  type="submit"
-                  className="pill hover:bg-amber-100 dark:hover:bg-amber-500/15"
-                  title="Save this too"
-                >
-                  + {m.title}
-                </button>
-              </form>
-            ),
-          )}
-        </div>
-      )}
+      <PillRows>
+        <PillRow label="Cells">
+          {topics.map((t) => (
+            <Link key={t.slug} href={`/c/${t.slug}`} className="pill">
+              {t.name}
+            </Link>
+          ))}
+        </PillRow>
+        {mentions.length > 0 && (
+          <PillRow label="Other mentions">
+            <MentionPills mentions={mentions} projectId={save.projectId} />
+          </PillRow>
+        )}
+      </PillRows>
 
       {summary && (
         <details className="mt-3 text-sm">
@@ -138,9 +122,9 @@ export function SaveCard({
         </details>
       )}
 
-      <div className="mt-3 flex items-center gap-4 border-t border-dashed border-rule pt-3 text-sm">
-        <details className="group w-full">
-          <summary className="flex cursor-pointer list-none items-center gap-4">
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-3 border-t border-dashed border-rule pt-3 text-sm">
+        <details className="group flex-1 max-sm:open:basis-full">
+          <summary className="flex min-h-7 cursor-pointer list-none items-center gap-4">
             <span className="muted hover:text-stone-900 dark:hover:text-neutral-100">
               <span className="group-open:hidden">Edit</span>
               <span className="hidden group-open:inline">Close</span>
@@ -155,52 +139,8 @@ export function SaveCard({
             )}
           </summary>
 
-          <form
-            action={updateSaveAction.bind(null, save.id)}
-            className="mt-3 space-y-2"
-          >
-            <div className="flex flex-wrap items-start gap-2">
-              <select
-                name="status"
-                defaultValue={save.status}
-                aria-label="Status"
-                className="input w-auto"
-              >
-                {SAVE_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_LABELS[s]}
-                  </option>
-                ))}
-              </select>
-              {projects.length > 0 && (
-                <select
-                  name="project"
-                  defaultValue={save.projectId ?? ""}
-                  aria-label="Jar"
-                  className="input w-auto"
-                >
-                  <option value="">General</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <TagInput
-                value={save.tags}
-                suggestions={tags}
-                className="min-w-40 flex-1"
-              />
-            </div>
-            <textarea
-              name="note"
-              rows={2}
-              defaultValue={save.note ?? ""}
-              placeholder="Private note, only you can see it"
-              className="input"
-            />
-            <div className="flex justify-end gap-2">
+          <div className="mt-3">
+            <EditSave save={save} projects={projects} tags={tags}>
               <button
                 type="submit"
                 formAction={removeSaveAction.bind(null, save.id)}
@@ -208,24 +148,21 @@ export function SaveCard({
               >
                 Remove
               </button>
-              <button type="submit" className="button">
-                Update
-              </button>
-            </div>
-          </form>
+            </EditSave>
+          </div>
           {!warned && <ReportButton itemId={item.id} />}
         </details>
 
         {sync &&
           (save.syncedAt && save.syncedAt >= save.updatedAt ? (
             <span
-              className="muted shrink-0 self-start"
+              className="muted flex min-h-7 shrink-0 items-center self-start"
               title={`Sent ${save.syncedAt.toLocaleString("en")}`}
             >
               ✓ Synced
             </span>
           ) : (
-            <div className="shrink-0 self-start">
+            <div className="flex min-h-7 shrink-0 items-center self-start">
               <SyncButton
                 action={sendAction.bind(null, save.id)}
                 label={save.syncedAt ? "Sync changes" : "Sync"}
@@ -235,6 +172,7 @@ export function SaveCard({
         {ai && !warned && (
           <div className="shrink-0 self-start">
             <SummariseButton
+              small
               saveId={save.id}
               label={summary ? "Summarise again" : "Summarise"}
             />
@@ -242,22 +180,5 @@ export function SaveCard({
         )}
       </div>
     </li>
-  );
-}
-
-function TopicList({ topics }: { topics: { slug: string; name: string }[] }) {
-  if (!topics.length) return null;
-  return (
-    <p className="mt-1.5 flex flex-wrap gap-1">
-      {topics.map((t) => (
-        <Link
-          key={t.slug}
-          href={`/c/${t.slug}`}
-          className="pill hover:underline"
-        >
-          {t.name}
-        </Link>
-      ))}
-    </p>
   );
 }

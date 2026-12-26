@@ -255,10 +255,19 @@ export async function deleteProjectAction(id: string) {
   redirect("/honey");
 }
 
-export async function updateSaveAction(id: string, form: FormData) {
+export async function updateSaveAction(
+  id: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
   const user = await requireUser();
-  await updateSave(user.id, id, form);
-  refresh();
+  try {
+    await updateSave(user.id, id, form);
+    refresh();
+    return { message: "Updated." };
+  } catch (error) {
+    return failed(error, form);
+  }
 }
 
 export async function summariseAction(id: string): Promise<FormState> {
