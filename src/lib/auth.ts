@@ -7,9 +7,11 @@ import { headers } from "next/headers";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { apiKeyIn, findApiKey } from "./api-keys";
+import { findAssistant } from "./assistants";
 import { captchaSiteKey } from "./captcha";
 import { cancelEmailChange } from "./email-change";
 import { countGuess, forgetGuesses, forgetRightGuess } from "./guessing";
+import { connectPlugins } from "./oauth";
 import { cancelLinks, LINK_SECONDS, sendResetLink } from "./password-reset";
 
 export type Role = "user" | "moderator" | "admin";
@@ -35,6 +37,8 @@ export const auth = betterAuth({
   ...(navigator.userAgent === "Cloudflare-Workers" && {
     advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
   }),
+  // Where an app's request to connect ends up when it's wrong (see oauth.ts).
+  onAPIError: { errorURL: "/connect/error" },
   user: {
     additionalFields: {
       // Set by admins only, never from sign-up input.
@@ -52,6 +56,7 @@ export const auth = betterAuth({
   // captcha: Turnstile on the APIs to sign up and to ask for a password link,
   // when its keys are set. Their forms check it themselves (see formCaptcha), as
   // server calls skip this.
+  // connectPlugins: signing in from ChatGPT and other assistants.
   // nextCookies must stay last so Server Actions can set cookies.
   plugins: [
     username(),
@@ -67,22 +72,30 @@ export const auth = betterAuth({
           }),
         ]
       : []),
+    ...connectPlugins(),
     nextCookies(),
   ],
 });
 
-/** The account an API key belongs to and what the key can do, or null. */
+/**
+ * The account an API key, or an assistant that signed in, belongs to and what
+ * it can do, or null.
+ */
 export async function accountFor(token: string) {
-  const key = await findApiKey(token);
-  if (!key) return null;
-  const [found] = await db.select().from(user).where(eq(user.id, key.userId));
-  return found ? { user: found, access: key.access } : null;
+  const holder = (await findApiKey(token)) ?? (await findAssistant(token));
+  if (!holder) return null;
+  const [found] = await db
+    .select()
+    .from(user)
+    .where(eq(user.id, holder.userId));
+  return found ? { user: found, access: holder.access } : null;
 }
 
 /**
  * The signed-in user for the current request, or null. API routes pass their
  * request headers, and there an API key also works: `Authorization: Bearer kh_…`.
- * Only a key with full access: the others are for the MCP server.
+ * Only a key with full access: the others, and the tokens of assistants that
+ * signed in, are for the MCP server.
  */
 export async function getUser(requestHeaders?: Headers) {
   const token = apiKeyIn(requestHeaders);

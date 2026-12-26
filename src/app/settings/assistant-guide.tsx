@@ -23,11 +23,119 @@ function App({ name, children }: { name: string; children: ReactNode }) {
 export function AssistantGuide({
   address,
   local,
+  canConnect,
 }: {
   address: string;
   /** On your own computer, only apps that run there too can reach it. */
   local: boolean;
+  /** Whether apps can sign in here. If not, they all need a key. */
+  canConnect: boolean;
 }) {
+  return (
+    <>
+      <p className="muted">This is the address to give your app:</p>
+      <Copyable>{address}</Copyable>
+      {canConnect && <BySigningIn address={address} local={local} />}
+      <WithKey address={address} local={local} />
+      <App name="Something isn't working">
+        <ul className="list-disc space-y-1 pl-4">
+          <li>
+            <strong>It can save, but not search or open anything:</strong> it
+            was only allowed to save. Connect it again, or create another key,
+            and choose save and read.
+          </li>
+          <li>
+            <strong>It can't see your notes:</strong> press{" "}
+            <strong>Let it read my notes</strong> next to it, here or under API
+            keys.
+          </li>
+          <li>
+            <strong>A new tool is missing:</strong> refresh Kepthive's tools in
+            the app, or start a new chat.
+          </li>
+          <li>
+            <strong>It asks you to sign in again, or error 401:</strong> it was
+            disconnected, wasn't used for 30 days, or its key was revoked or
+            made on another copy of Kepthive.
+          </li>
+          <li>
+            <strong>It says it isn't a known app or client:</strong> remove
+            Kepthive from the app, and add it again.
+          </li>
+        </ul>
+      </App>
+      <p className="muted">
+        <strong>Stay safe:</strong> only allow an app when you started
+        connecting it yourself. Give each one that needs a key its own, and
+        never paste a key into a chat. Have the app ask you before it saves or
+        moves anything.
+      </p>
+    </>
+  );
+}
+
+type Props = { address: string; local: boolean };
+
+/** Apps that open Kepthive's sign-in, so there's no key to copy. */
+function BySigningIn({ address, local }: Props) {
+  return (
+    <div className="space-y-2">
+      <h3 className="label">By signing in</h3>
+      <p className="muted">
+        The app opens a Kepthive page, where you choose if it can read your
+        library and your notes, or only save. Then try it: ask “What are my
+        Kepthive projects?” in a new chat.
+      </p>
+      {!local && (
+        <>
+          <App name="ChatGPT">
+            <p>
+              On the web, open{" "}
+              <a href="https://chatgpt.com/plugins" className="underline">
+                Plugins
+              </a>
+              , press <strong>+</strong> and choose{" "}
+              <strong>Add custom MCP server</strong>. Name it Kepthive, enter
+              the address above as the Server URL, and choose{" "}
+              <strong>OAuth</strong>. Create it, then install it and sign in to
+              Kepthive when it asks.
+            </p>
+            <p>
+              Can't see that? It may need developer mode, in ChatGPT's settings.
+              In a workspace, an admin decides who can add one.
+            </p>
+          </App>
+          <App name="Claude, on the web, desktop or phone">
+            <p>
+              On the web or desktop, open Customize → Connectors (or Plugins),
+              choose <strong>Add custom connector</strong> and enter the address
+              above. If it asks how to sign in, choose <strong>OAuth</strong>.
+              Then press <strong>Connect</strong>.
+            </p>
+          </App>
+        </>
+      )}
+      <App name="Claude Code">
+        {!local && (
+          <p>
+            If you connected Claude above and use the same account, it's already
+            there: type <code>/mcp</code> to check. Otherwise:
+          </p>
+        )}
+        <p>
+          Run this in a terminal. Then type <code>/mcp</code> in Claude Code,
+          choose kepthive and sign in.
+        </p>
+        <Copyable>
+          {`claude mcp add --transport http --scope user kepthive ${address}`}
+        </Copyable>
+      </App>
+    </div>
+  );
+}
+
+/** Apps that can't open a sign-in page, or where a key is simpler. */
+function WithKey({ address, local }: Props) {
   const antigravity = {
     mcpServers: {
       kepthive: {
@@ -38,112 +146,44 @@ export function AssistantGuide({
   };
 
   return (
-    <>
-      <ol className="muted list-decimal space-y-2 pl-5">
-        <li>
-          Under API keys below, create a key just for this assistant that{" "}
-          <strong>can save and read</strong>. With one that{" "}
-          <strong>can only save</strong>, it can't search, open or sort
-          anything, and you can't change that later.
-        </li>
-        <li>
-          Your notes, and summaries written with them, stay hidden from it. To
-          include them, press <strong>Let it read my notes</strong> next to the
-          key.
-        </li>
-        <li>
-          Connect your app to this address, with the key. The steps for each app
-          are below:
-          <span className="mt-1 block">
-            <Copyable>{address}</Copyable>
-          </span>
-        </li>
-        <li>Try it: ask “What are my Kepthive projects?” in a new chat.</li>
-      </ol>
-
-      <div className="space-y-2">
-        {!local && (
-          <App name="Claude, on the web, desktop or phone">
-            <p>
-              On the web or desktop, open Customize → Connectors (or Plugins),
-              choose <strong>Add custom connector</strong> and enter the address
-              above. Keep the sign-in method on <strong>API key</strong> and
-              paste your key. If you can choose how the key is sent, pick the
-              option with <code>Bearer</code>.
-            </p>
-            <p>
-              If you see <strong>Request headers</strong> instead, choose No
-              sign-in, and add the header <code>authorization</code> with the
-              value <code>Bearer YOUR_KEY</code>. If you see neither, your
-              account can't connect with a key yet.
-            </p>
-          </App>
-        )}
-        <App name="Claude Code">
-          {!local && (
-            <p>
-              If you connected Claude above and use the same account, it's
-              already there: type <code>/mcp</code> to check. Otherwise, run
-              this in a terminal, with your key:
-            </p>
-          )}
-          {local && <p>Run this in a terminal, with your key:</p>}
+    <div className="space-y-2">
+      <h3 className="label">With a key</h3>
+      <p className="muted">
+        Under API keys below, create a key just for this app that{" "}
+        <strong>can save and read</strong>. One that{" "}
+        <strong>can only save</strong> can't search, open or sort anything, and
+        you can't change that later. Your notes stay hidden until you press{" "}
+        <strong>Let it read my notes</strong> next to the key.
+      </p>
+      <App name="Antigravity">
+        <p>
+          Add this to <code>~/.gemini/config/mcp_config.json</code>, with your
+          key. If the file already has <code>mcpServers</code>, add only the{" "}
+          <code>kepthive</code> part inside it. Then restart Antigravity.
+        </p>
+        <Copyable>{JSON.stringify(antigravity, null, 2)}</Copyable>
+        <p>
+          It's then under Plugins → Installed → MCP Servers. Can't see that? In
+          Settings → General, set the interface layout to Software Engineering.
+        </p>
+      </App>
+      {!local && (
+        <App name="Muse, or another that sets itself up">
+          <p>
+            Send it this message, then paste the key only where it asks for a
+            credential, never in the chat:
+          </p>
           <Copyable>
-            {`claude mcp add --transport http --scope user kepthive ${address} --header "Authorization: Bearer YOUR_KEY"`}
+            {`Create a custom connector called Kepthive. It's a remote MCP server at ${address} using streamable HTTP, with a bearer token. Send the header "User-Agent: Kepthive-Connector/1.0" with every request. Ask me for the token securely, then list its tools.`}
           </Copyable>
         </App>
-        <App name="Antigravity">
-          <p>
-            Add this to <code>~/.gemini/config/mcp_config.json</code>, with your
-            key. If the file already has <code>mcpServers</code>, add only the{" "}
-            <code>kepthive</code> part inside it. Then restart Antigravity.
-          </p>
-          <Copyable>{JSON.stringify(antigravity, null, 2)}</Copyable>
-          <p>
-            It's then under Plugins → Installed → MCP Servers. Can't see that?
-            In Settings → General, set the interface layout to Software
-            Engineering.
-          </p>
-        </App>
-        {!local && (
-          <App name="Muse, or another that sets itself up">
-            <p>
-              Send it this message, then paste the key only where it asks for a
-              credential, never in the chat:
-            </p>
-            <Copyable>
-              {`Create a custom connector called Kepthive. It's a remote MCP server at ${address} using streamable HTTP, with a bearer token. Send the header "User-Agent: Kepthive-Connector/1.0" with every request. Ask me for the token securely, then list its tools.`}
-            </Copyable>
-          </App>
-        )}
-        <App name="Something isn't working">
-          <ul className="list-disc space-y-1 pl-4">
-            <li>
-              <strong>It can save, but not search or open anything:</strong> its
-              key can only save. Create one that can save and read, connect with
-              that, and revoke the first.
-            </li>
-            <li>
-              <strong>A new tool is missing:</strong> refresh Kepthive's tools
-              in the app, or start a new chat.
-            </li>
-            <li>
-              <strong>Error 401:</strong> the key is wrong, revoked, or was made
-              on another copy of Kepthive.
-            </li>
-            <li>
-              <strong>ChatGPT and the Gemini app</strong> can't connect yet, as
-              they don't take keys.
-            </li>
-          </ul>
-        </App>
-      </div>
-
-      <p className="muted">
-        <strong>Stay safe:</strong> give each assistant its own key, so you can
-        revoke one without the others. Never paste a key into a chat. Have the
-        app ask you before it saves or moves anything.
-      </p>
-    </>
+      )}
+      <App name="Another app">
+        <p>
+          Choose streamable HTTP, and send the header{" "}
+          <code>Authorization: Bearer YOUR_KEY</code>.
+        </p>
+      </App>
+    </div>
   );
 }

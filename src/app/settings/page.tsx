@@ -6,15 +6,20 @@ import { SyncButton } from "@/components/sync-button";
 import type { KeyAccess } from "@/db/schema";
 import { aiEnabled } from "@/lib/ai";
 import { listApiKeys } from "@/lib/api-keys";
+import { appName, appPlace } from "@/lib/apps";
+import { listAssistants } from "@/lib/assistants";
 import { getUser } from "@/lib/auth";
 import { isLocal } from "@/lib/hub";
+import { canConnect } from "@/lib/oauth";
 import { getSyncTarget, hubUrl, unsent } from "@/lib/sync";
 import { codesLeft } from "@/lib/two-factor";
 import {
+  disconnectAssistantAction,
   disconnectSyncAction,
   receiveAction,
   revokeApiKeyAction,
   sendAction,
+  setAssistantReadsNotesAction,
   setReadsNotesAction,
 } from "../actions";
 import { ApiKeyForm } from "./api-key-form";
@@ -78,6 +83,54 @@ function Connections({
   );
 }
 
+/** A key or an assistant: what it can do, and buttons to change that. */
+function AccessRow({
+  name,
+  id,
+  added,
+  row,
+  readNotes,
+  remove,
+  removeLabel,
+}: {
+  name: string;
+  /** Tells apart those with the same name. */
+  id: ReactNode;
+  added: string;
+  row: { access: KeyAccess; createdAt: Date; lastUsedAt: Date | null };
+  readNotes: (allowed: boolean) => Promise<void>;
+  remove: () => Promise<void>;
+  removeLabel: string;
+}) {
+  const { access, createdAt, lastUsedAt } = row;
+  return (
+    <li className="flex flex-col justify-between gap-x-3 gap-y-1 py-2 sm:flex-row sm:items-center">
+      <div className="min-w-0">
+        <p className="truncate font-medium">{name}</p>
+        <p className="muted text-xs">
+          {id} · {added} {date(createdAt)} ·{" "}
+          {lastUsedAt ? `last used ${date(lastUsedAt)}` : "never used"}
+          {ACCESS_LABELS[access]}
+        </p>
+      </div>
+      <div className="flex shrink-0 gap-4">
+        {(access === "read" || access === "read_notes") && (
+          <form action={readNotes.bind(null, access === "read")}>
+            <button type="submit" className="muted hover:text-ink">
+              {access === "read" ? "Let it read my notes" : "Hide my notes"}
+            </button>
+          </form>
+        )}
+        <form action={remove}>
+          <button type="submit" className="muted hover:text-red-600">
+            {removeLabel}
+          </button>
+        </form>
+      </div>
+    </li>
+  );
+}
+
 async function ApiKeys({ userId }: { userId: string }) {
   const keys = await listApiKeys(userId);
 
@@ -99,43 +152,16 @@ async function ApiKeys({ userId }: { userId: string }) {
       {keys.length > 0 && (
         <ul className="divide-y divide-stone-100 text-sm dark:divide-neutral-800">
           {keys.map((k) => (
-            <li
+            <AccessRow
               key={k.id}
-              className="flex items-center justify-between gap-3 py-2"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-medium">{k.name}</p>
-                <p className="muted text-xs">
-                  <code>{k.start}…</code> · created {date(k.createdAt)} ·{" "}
-                  {k.lastUsedAt
-                    ? `last used ${date(k.lastUsedAt)}`
-                    : "never used"}
-                  {ACCESS_LABELS[k.access]}
-                </p>
-              </div>
-              <div className="flex shrink-0 gap-4">
-                {(k.access === "read" || k.access === "read_notes") && (
-                  <form
-                    action={setReadsNotesAction.bind(
-                      null,
-                      k.id,
-                      k.access === "read",
-                    )}
-                  >
-                    <button type="submit" className="muted hover:text-ink">
-                      {k.access === "read"
-                        ? "Let it read my notes"
-                        : "Hide my notes"}
-                    </button>
-                  </form>
-                )}
-                <form action={revokeApiKeyAction.bind(null, k.id)}>
-                  <button type="submit" className="muted hover:text-red-600">
-                    Revoke
-                  </button>
-                </form>
-              </div>
-            </li>
+              name={k.name}
+              id={<code>{k.start}…</code>}
+              added="created"
+              row={k}
+              readNotes={setReadsNotesAction.bind(null, k.id)}
+              remove={revokeApiKeyAction.bind(null, k.id)}
+              removeLabel="Revoke"
+            />
           ))}
         </ul>
       )}
@@ -263,23 +289,44 @@ function SaveAnywhere() {
   );
 }
 
-function Assistants() {
+async function Assistants({ userId }: { userId: string }) {
   const site = process.env.BETTER_AUTH_URL;
   if (!site) return null;
+  const connected = await listAssistants(userId);
   return (
     <Connections
       title="Use it from an AI assistant"
-      localNote="For AI apps on this computer. Online assistants, like Claude and Muse, can't reach it: set them up in the Settings of your online one, e.g. kepthive.app."
+      localNote="For AI apps on this computer. Online assistants, like ChatGPT and Claude, can't reach it: set them up in the Settings of your online one, e.g. kepthive.app."
     >
       <p className="muted">
-        Let Claude, Muse, or another assistant that supports MCP, answer from
+        Let ChatGPT, Claude, or another assistant that supports MCP, answer from
         what you saved, load a project to work on it with you, save links and
         notes to your Drafts or a project, and sort your drafts and saves into
         projects. It can't edit or delete your saves.
       </p>
+      {connected.length > 0 && (
+        <div>
+          <h3 className="label">Connected by signing in</h3>
+          <ul className="divide-y divide-stone-100 text-sm dark:divide-neutral-800">
+            {connected.map((a) => (
+              <AccessRow
+                key={a.clientId}
+                name={appName(a.name)}
+                id={appPlace(a.redirectUri).label}
+                added="connected"
+                row={a}
+                readNotes={setAssistantReadsNotesAction.bind(null, a.clientId)}
+                remove={disconnectAssistantAction.bind(null, a.clientId)}
+                removeLabel="Disconnect"
+              />
+            ))}
+          </ul>
+        </div>
+      )}
       <AssistantGuide
         address={`${new URL(site).origin}/mcp`}
         local={isLocal()}
+        canConnect={canConnect()}
       />
     </Connections>
   );
@@ -304,7 +351,8 @@ async function TwoFactor({ userId, on }: { userId: string; on: boolean }) {
       <h2 className="font-medium">Two-factor sign-in is on</h2>
       <p className="muted">
         Signing in needs your password and a code from your authenticator app.
-        API keys don't need a code, so revoke those you no longer use.
+        API keys and connected assistants don't need a code, so remove those you
+        no longer use.
       </p>
       <details>
         <summary className="cursor-pointer text-sm">
@@ -350,7 +398,7 @@ async function Settings() {
         <ImportForm />
       </section>
       <TwoFactor userId={user.id} on={user.twoFactorEnabled === true} />
-      <Assistants />
+      <Assistants userId={user.id} />
       <ApiKeys userId={user.id} />
       <Sync userId={user.id} />
     </div>

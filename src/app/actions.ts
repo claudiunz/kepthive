@@ -5,9 +5,11 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createApiKey, revokeApiKey, setReadsNotes } from "@/lib/api-keys";
+import { disconnectAssistant, setAssistantReadsNotes } from "@/lib/assistants";
 import { auth, getUser, isModerator } from "@/lib/auth";
 import { checkCaptcha } from "@/lib/captcha";
 import { reviewCategory, suggestCategory } from "@/lib/categories";
+import { approve, decline } from "@/lib/connect";
 import { toggleVote } from "@/lib/contributions";
 import {
   addDrafts,
@@ -697,6 +699,43 @@ export async function revokeApiKeyAction(id: string) {
 export async function setReadsNotesAction(id: string, readsNotes: boolean) {
   const user = await requireUser();
   await setReadsNotes(user.id, id, readsNotes);
+  refresh();
+}
+
+/** Answers an assistant that wants to connect, and goes back to it. */
+export async function connectAction(
+  query: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  let back: string;
+  try {
+    back =
+      form.get("answer") === "allow"
+        ? await approve(query, {
+            access: form.get("access"),
+            notes: form.get("notes") === "on",
+            password: form.get("password"),
+          })
+        : await decline(query);
+  } catch (error) {
+    return failed(error, form);
+  }
+  redirect(back);
+}
+
+export async function disconnectAssistantAction(clientId: string) {
+  const user = await requireUser();
+  await disconnectAssistant(user.id, clientId);
+  refresh();
+}
+
+export async function setAssistantReadsNotesAction(
+  clientId: string,
+  readsNotes: boolean,
+) {
+  const user = await requireUser();
+  await setAssistantReadsNotes(user.id, clientId, readsNotes);
   refresh();
 }
 
