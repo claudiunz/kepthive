@@ -15,6 +15,7 @@ import { after } from "next/server";
 import { db } from "@/db";
 import { contribution, item, itemTopic, save } from "@/db/schema";
 import { aiEnabled, type ExtractedThing, extract } from "./ai";
+import { AiRefused, type Payer } from "./ai-balance";
 import { approvedCategories, resolveTopics, setItemTopics } from "./categories";
 import { describeFromPage, isNamed } from "./describe";
 import { LimitError, use } from "./limits";
@@ -110,12 +111,36 @@ export function itemDetails(
   };
 }
 
+/** Who saved an item first or, if nobody did, who shared it first. */
+async function firstKeeper(itemId: string) {
+  // By id, which sorts by when it was added here. An import has its own dates.
+  const [saved] = await db
+    .select({ userId: save.userId })
+    .from(save)
+    .where(eq(save.itemId, itemId))
+    .orderBy(asc(save.id))
+    .limit(1);
+  if (saved) return saved.userId;
+  const [shared] = await db
+    .select({ userId: contribution.userId })
+    .from(contribution)
+    .where(eq(contribution.itemId, itemId))
+    .orderBy(asc(contribution.id))
+    .limit(1);
+  return shared?.userId ?? null;
+}
+
 /**
  * Describes a placeholder from its page alone, with this instance's own AI and
- * neutral prompt: nothing anyone wrote about it goes in. Returns whether it was described. One on a dangerous site isn't opened: it
- * waits until the site is off the list.
+ * neutral prompt: nothing anyone wrote about it goes in. Without a payer, it's
+ * whoever has kept it longest. If the AI doesn't run for them, the page alone
+ * describes it. Returns whether it was described. One on a dangerous site isn't
+ * opened: it waits until the site is off the list.
  */
-export async function describeItem(id: string): Promise<boolean> {
+export async function describeItem(
+  id: string,
+  payer?: Payer,
+): Promise<boolean> {
   // Claim it, so two requests don't describe the same item at once.
   const [claimed] = await db
     .update(item)
@@ -145,7 +170,10 @@ export async function describeItem(id: string): Promise<boolean> {
         { url: claimed.url, page },
         cats.map((c) => c.slug),
         // No one's in particular, so there's no private summary to write.
-        { summary: false },
+        {
+          payer: payer ?? (await firstKeeper(id)),
+          summary: false,
+        },
       );
       thing = {
         ...output.item,
@@ -155,7 +183,8 @@ export async function describeItem(id: string): Promise<boolean> {
     } catch (error) {
       // Without the page or the AI, try again later.
       if (!page) return false;
-      console.error("AI failed, describing from the page instead", error);
+      if (!(error instanceof AiRefused))
+        console.error("AI failed, describing from the page instead", error);
     }
   } else if (!page) {
     return false;
@@ -184,12 +213,13 @@ export async function describeItem(id: string): Promise<boolean> {
 
 /**
  * After the response is sent: describes this placeholder first, then others that
- * someone saved or shared, a couple per request.
+ * someone saved or shared, a couple per request. payer: for the first, as in
+ * describeItem.
  */
-export function describeLater(first?: string) {
+export function describeLater(first?: string, payer?: Payer) {
   after(async () => {
     try {
-      if (first) await describeItem(first);
+      if (first) await describeItem(first, payer);
       const waiting = await db
         .select({ id: item.id })
         .from(item)
@@ -307,7 +337,7 @@ export async function describeSome(userId: string, max = 3) {
       limited = error.message;
       break;
     }
-    if (await describeItem(id)) described++;
+    if (await describeItem(id, userId)) described++;
   }
   const [{ left }] = await db
     .select({ left: count() })

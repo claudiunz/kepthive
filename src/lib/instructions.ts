@@ -92,5 +92,5 @@ export async function proposeInstructions(
     : [];
   const purpose =
     found && [found.name, found.description].filter(Boolean).join(": ");
-  return suggestInstructions(saves, purpose || undefined);
+  return suggestInstructions(saves, userId, purpose || undefined);
 }

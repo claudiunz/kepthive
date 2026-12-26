@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import { db } from "@/db";
 import { draft, item, note, save } from "@/db/schema";
+import { canUseAi } from "./ai";
 import { describeLater, itemForLink, placeholdersFor } from "./describing";
 import { allowance, use } from "./limits";
 import { type NoteInput, parseNote, titleOf } from "./notes";
@@ -257,7 +258,7 @@ export async function saveOrDraft(
   try {
     return await createSave(userId, input, projectId);
   } catch (error) {
-    const link = linkIn(input);
+    const link = linkIn(input, await canUseAi(userId));
     // Without a link of yours, it's one the AI found: there's nothing to hold.
     if (!(error instanceof DangerousSite) || !link) throw error;
     await holdDangerous(userId, link, input.text, error.host);

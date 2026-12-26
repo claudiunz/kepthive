@@ -8,7 +8,7 @@ import { DescribeButton } from "@/components/describe-button";
 import { Feed } from "@/components/feed";
 import { FullNote } from "@/components/full-note";
 import { ReportButton } from "@/components/report-button";
-import { aiEnabled } from "@/lib/ai";
+import { canUseAi } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
 import { categoryTree } from "@/lib/categories";
 import { describeLater } from "@/lib/describing";
@@ -139,7 +139,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
               ✓ In your library
             </Link>
           )}
-          {saved && aiEnabled() && !warned && (
+          {saved && !warned && (await canUseAi(saved.userId)) && (
             <DescribeButton itemId={item.id} />
           )}
           {user && !warned && <ReportButton itemId={item.id} />}

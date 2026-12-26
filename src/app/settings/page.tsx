@@ -5,6 +5,14 @@ import { InstructionsForm } from "@/components/instructions-form";
 import { SyncButton } from "@/components/sync-button";
 import type { KeyAccess } from "@/db/schema";
 import { aiEnabled } from "@/lib/ai";
+import {
+  type AiStanding,
+  aiStanding,
+  inUnits,
+  isFree,
+  isUsedUp,
+  refusal,
+} from "@/lib/ai-balance";
 import { listApiKeys } from "@/lib/api-keys";
 import { appName, appPlace } from "@/lib/apps";
 import { listAssistants } from "@/lib/assistants";
@@ -19,6 +27,7 @@ import {
   receiveAction,
   revokeApiKeyAction,
   sendAction,
+  setAiOffAction,
   setAssistantReadsNotesAction,
   setReadsNotesAction,
 } from "../actions";
@@ -51,23 +60,25 @@ const ACCESS_LABELS: Record<KeyAccess, string> = {
 
 /** A card for connecting other apps. On your own computer it starts folded. */
 function Connections({
+  id,
   title,
   localNote,
   children,
 }: {
+  id?: string;
   title: string;
   localNote: string;
   children: ReactNode;
 }) {
   if (!isLocal())
     return (
-      <section className="card space-y-3">
+      <section id={id} className="card space-y-3">
         <h2 className="font-medium">{title}</h2>
         {children}
       </section>
     );
   return (
-    <details className="card group">
+    <details id={id} className="card group">
       <summary className="flex cursor-pointer list-none items-start justify-between gap-4">
         <div>
           <h2 className="font-medium">{title}</h2>
@@ -234,7 +245,35 @@ async function Sync({ userId }: { userId: string }) {
   );
 }
 
-function Ai({ instructions }: { instructions: string | null }) {
+/** What's left of their paid month, and until when. */
+function Balance({ standing }: { standing: AiStanding }) {
+  const { left, endsAt } = standing;
+  if (left === null || endsAt === null) return null;
+  return (
+    <div className="space-y-1 text-sm">
+      <p>
+        <span className="font-medium">
+          {isUsedUp(standing) ? refusal(standing) : `${inUnits(left)} left.`}
+        </span>{" "}
+        Your month ends on {date(endsAt)}.
+      </p>
+      <p className="muted">
+        Saving a link usually takes a few, and links Kepthive already knows are
+        free. Each paid month starts afresh, so what's left doesn't carry over.
+        When it's all used you can still save: links are filled in from their
+        page.
+      </p>
+    </div>
+  );
+}
+
+async function Ai({
+  userId,
+  instructions,
+}: {
+  userId: string;
+  instructions: string | null;
+}) {
   if (!aiEnabled()) {
     return (
       <section className="card space-y-2">
@@ -248,18 +287,56 @@ function Ai({ instructions }: { instructions: string | null }) {
     );
   }
 
+  const standing = await aiStanding(userId);
+  if (isFree(standing)) {
+    return (
+      <section className="card space-y-2">
+        <h2 className="font-medium">AI</h2>
+        <p className="muted">
+          Free accounts don't include Kepthive's own AI: links are filled in
+          from their page, and you choose the topic and tags. You can{" "}
+          <a href="#assistants" className="underline">
+            connect your own AI assistant
+          </a>{" "}
+          to save, search and use your library.
+        </p>
+      </section>
+    );
+  }
   return (
-    <section className="card space-y-3">
-      <h2 className="font-medium">Summary instructions</h2>
-      <p className="muted">
-        How the AI writes your private summary of each save. They never change
-        what others see. Projects can add their own on top.
-      </p>
-      <InstructionsForm
-        projectId={null}
-        initial={instructions}
-        placeholder="e.g. Use bullet points. Always say if it's free and what it costs, and list any steps."
-      />
+    <section className="card space-y-4">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="font-medium">AI is {standing.off ? "off" : "on"}</h2>
+          <p className="muted mt-1">
+            {standing.off
+              ? "What you save is filled in from the page alone, and none of it goes to the AI."
+              : "It describes what you save and writes your private summaries."}
+          </p>
+        </div>
+        <form action={setAiOffAction.bind(null, !standing.off)}>
+          <button type="submit" className="button-outline whitespace-nowrap">
+            Turn {standing.off ? "on" : "off"}
+          </button>
+        </form>
+      </div>
+      {!standing.off && (
+        <>
+          <Balance standing={standing} />
+          <div className="space-y-3">
+            <h3 className="font-medium">Summary instructions</h3>
+            <p className="muted">
+              How the AI writes your private summary of each save. They never
+              change what others see. Projects can add their own on top.
+            </p>
+            <InstructionsForm
+              projectId={null}
+              initial={instructions}
+              placeholder="e.g. Use bullet points. Always say if it's free and what it costs, and list any steps."
+            />
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -295,6 +372,7 @@ async function Assistants({ userId }: { userId: string }) {
   const connected = await listAssistants(userId);
   return (
     <Connections
+      id="assistants"
       title="Use it from an AI assistant"
       localNote="For AI apps on this computer. Online assistants, like ChatGPT and Claude, can't reach it: set them up in the Settings of your online one, e.g. kepthive.app."
     >
@@ -387,7 +465,7 @@ async function Settings() {
   return (
     <div className="space-y-6">
       <SaveAnywhere />
-      <Ai instructions={user.instructions ?? null} />
+      <Ai userId={user.id} instructions={user.instructions ?? null} />
       <section className="card space-y-3">
         <h2 className="font-medium">Import</h2>
         <p className="muted">

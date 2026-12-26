@@ -23,6 +23,8 @@ export const user = pgTable("user", {
   displayUsername: text("display_username"),
   role: text("role").default("user").notNull(),
   instructions: text("instructions"),
+  // They turned the AI off for their own account.
+  aiOff: boolean("ai_off").default(false).notNull(),
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
 });
 

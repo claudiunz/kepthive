@@ -517,3 +517,50 @@ export const usage = pgTable(
   },
   (t) => [index().on(t.userId, t.action, t.createdAt), index().on(t.createdAt)],
 );
+
+/**
+ * Every call to the AI: who it was for, and the tokens it used, to know what
+ * the AI really costs. Not what it was about. It outlives the account, so
+ * the site's total stays right.
+ */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: id(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    task: text("task").notNull(),
+    model: text("model").notNull(),
+    // Empty until the call is over.
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    // Its cost in millionths of a dollar, at the prices set at the time. Until the
+    // call is over, the most it could be. Empty without prices.
+    micros: integer("micros"),
+    // What it took from the account's paid month, also in millionths of a dollar.
+    // Until the call is over, the most it could. Nothing when they don't pay.
+    charged: integer("charged").default(0).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId, t.createdAt), index().on(t.createdAt)],
+);
+
+/**
+ * A month of AI someone paid for, from the day it starts. What's left is this,
+ * less what their calls were charged since. It outlives the account, as a record
+ * of payments.
+ */
+export const aiMonth = pgTable(
+  "ai_month",
+  {
+    id: id(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    // What paid for it, such as an invoice's id, so it's never given twice.
+    reference: text("reference").notNull().unique(),
+    // The AI it includes, in millionths of a dollar.
+    micros: integer("micros").notNull(),
+    startsAt: timestamp("starts_at").notNull(),
+    endsAt: timestamp("ends_at").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId, t.startsAt)],
+);

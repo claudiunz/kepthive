@@ -141,6 +141,13 @@
       "when": 1798240251429,
       "tag": "0019_oauth",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798269734401,
+      "tag": "0020_ai_plan",
+      "breakpoints": true
     }
   ]
 }

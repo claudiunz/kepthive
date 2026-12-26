@@ -7,12 +7,14 @@ import {
   gateway,
   generateText,
   type LanguageModel,
+  type LanguageModelUsage,
   NoObjectGeneratedError,
   Output,
   RetryError,
 } from "ai";
 import { z } from "zod";
 import { ITEM_TYPES } from "@/db/schema";
+import { aiStanding, type Payer, refusal, startCall } from "./ai-balance";
 import { isHub } from "./hub";
 import type { Page } from "./pages";
 import { promptFor } from "./prompts";
@@ -36,6 +38,10 @@ const modelFor = (task: Task) =>
  */
 export const aiEnabled = () =>
   process.env.AI_PROVIDER !== "none" && TASKS.every(modelFor);
+
+/** Whether the AI runs for this account now: see ai-balance.ts. */
+export const canUseAi = async (userId: string) =>
+  aiEnabled() && refusal(await aiStanding(userId)) === null;
 
 function modelId(task: Task) {
   const id = modelFor(task);
@@ -73,14 +79,33 @@ function explain(error: unknown) {
   }
 }
 
-/** Runs an AI call. If it fails, the details are logged and the user told why. */
-async function ask<T>(call: () => Promise<T>) {
+type CountTokens = (step: { usage: LanguageModelUsage }) => void;
+
+/**
+ * Runs an AI call for whoever pays for it, or throws AiRefused. If it fails, the
+ * details are logged and the user told why. call must pass countTokens to the
+ * AI, as onStepEnd: that also counts answers that turn out to be unreadable.
+ */
+async function ask<T>(
+  task: Task,
+  payer: Payer,
+  call: (countTokens: CountTokens) => Promise<T>,
+) {
+  const finish = await startCall(payer, { task, model: extractorName(task) });
+  const tokens = { input: 0, output: 0 };
+  let answer: T;
   try {
-    return await call();
+    answer = await call(({ usage }) => {
+      tokens.input += usage.inputTokens ?? 0;
+      tokens.output += usage.outputTokens ?? 0;
+    });
   } catch (error) {
     console.error(error);
+    await finish(tokens);
     throw new UserError(explain(error));
   }
+  await finish(tokens);
+  return answer;
 }
 
 // Models on Cloudflare Workers AI that think before they answer, unless told
@@ -285,9 +310,10 @@ export async function extract(
   input: ExtractInput,
   categories: string[],
   {
+    payer,
     instructions,
     summary = true,
-  }: { instructions?: string; summary?: boolean } = {},
+  }: { payer: Payer; instructions?: string; summary?: boolean },
 ) {
   const full = extractionSchema(await summaryGuide());
   const schema = summary ? full : full.omit({ privateSummary: true });
@@ -301,10 +327,11 @@ export async function extract(
     instructions,
   );
 
-  const output = await ask(async () => {
+  const output = await ask("extract", payer, async (onStepEnd) => {
     try {
       const { output } = await generateText({
         ...request,
+        onStepEnd,
         // Room for a usual answer. A longer one gets more on the second try.
         maxOutputTokens: tokenLimit("extract", summary ? 1000 : 600),
         system,
@@ -322,6 +349,7 @@ export async function extract(
       console.warn("Couldn't read the AI's answer, asking in another way");
       const { text } = await generateText({
         ...request,
+        onStepEnd,
         maxOutputTokens: tokenLimit("extract", summary ? 1600 : 1000),
         system: `${system}
 Reply with one JSON object and nothing else. It must have every field in this JSON Schema:
@@ -354,9 +382,14 @@ function readJson<T>(text: string, schema: z.ZodType<T>) {
 }
 
 /** A private summary of something already saved. */
-export async function summarise(input: ExtractInput, instructions?: string) {
-  const { text } = await ask(async () =>
+export async function summarise(
+  input: ExtractInput,
+  payer: Payer,
+  instructions?: string,
+) {
+  const { text } = await ask("summarise", payer, async (onStepEnd) =>
     generateText({
+      onStepEnd,
       model: getModel("summarise"),
       maxOutputTokens: tokenLimit("summarise", 1000),
       system: `Summarise what a person saved for them. ${await summaryGuide()} Reply with the summary only.
@@ -372,9 +405,14 @@ ${UNTRUSTED}${instructionsSection(instructions)}`,
  * Proposes instructions for private summaries from what someone saved: their
  * titles, types, tags, notes and what they kept or dropped.
  */
-export async function suggestInstructions(saves: string, purpose?: string) {
-  const { text } = await ask(async () =>
+export async function suggestInstructions(
+  saves: string,
+  payer: Payer,
+  purpose?: string,
+) {
+  const { text } = await ask("suggest", payer, async (onStepEnd) =>
     generateText({
+      onStepEnd,
       model: getModel("suggest"),
       maxOutputTokens: tokenLimit("suggest", 500),
       system: `${await promptFor("suggest")}
