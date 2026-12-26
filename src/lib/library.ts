@@ -52,7 +52,7 @@ export function withoutNotes(kept: Kept[]): Kept[] {
 export function keptSection(entry: Kept) {
   if ("note" in entry) {
     const { note, project } = entry.note;
-    const details = { Project: project?.name };
+    const details = { Jar: project?.name };
     return section(note.title, note.createdAt, details, [note.body]);
   }
   const { save, item, topics, project, summary } = entry.row;
@@ -66,10 +66,10 @@ export function keptSection(entry: Kept) {
       Type: item.type,
       By: item.authors.join(", "),
       Published: item.published,
-      Topics: topics.map((t) => t.name).join(", "),
+      Cells: topics.map((t) => t.name).join(", "),
       Tags: save.tags.join(", "),
       Status: STATUS_LABELS[save.status],
-      Project: project?.name,
+      Jar: project?.name,
     },
     [
       item.summary,

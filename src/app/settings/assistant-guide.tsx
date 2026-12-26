@@ -83,8 +83,8 @@ function BySigningIn({ address, local }: Props) {
       <h3 className="label">By signing in</h3>
       <p className="muted">
         The app opens a Kepthive page, where you choose if it can read your
-        library and your notes, or only save. Then try it: ask “What are my
-        Kepthive projects?” in a new chat.
+        honey and your notes, or only save. Then try it: ask “What are my
+        Kepthive jars?” in a new chat.
       </p>
       {!local && (
         <>

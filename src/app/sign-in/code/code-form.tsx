@@ -35,7 +35,7 @@ function Fields({ backup, next }: { backup: boolean; next?: string }) {
         </p>
       )}
       <SubmitButton pending="Checking…" className="button w-full py-3">
-        Sign in
+        Get in
       </SubmitButton>
     </FormCard>
   );
@@ -56,8 +56,12 @@ export function CodeForm({ next }: { next?: string }) {
         >
           {backup ? "Use my authenticator app" : "Use a backup code"}
         </button>
-        <Link href="/sign-in" className="label block hover:text-ink">
-          Back to sign in
+        <Link
+          href="/sign-in"
+          aria-label="Back to sign in"
+          className="label block hover:text-ink"
+        >
+          Back
         </Link>
       </div>
     </>

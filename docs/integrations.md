@@ -5,7 +5,7 @@ saving where you like; Kepthive picks up what you choose to share, sends its
 own saves back, and adds what those tools don't do: working out what a post is
 about, reviews, and discovering what others kept.
 
-Saving from AI assistants, and letting them read your library, works today, through the
+Saving from AI assistants, and letting them read your honey, works today, through the
 [MCP server](../README.md#mcp-server). The rest is planned, except syncing to
 the hub.
 
@@ -38,7 +38,7 @@ bookmarks.
 
 ## The hub
 
-Your own instance can copy your library to and from your account on the hub,
+Your own instance can copy your honey to and from your account on the hub,
 [kepthive.app](https://kepthive.app) (or `HUB_URL`). On the hub, create an API
 key with full access in Settings. On your instance, paste it under **Sync with
 kepthive.app**. There are two buttons:
@@ -57,7 +57,7 @@ asking, as the hub can't reach it.
   with nothing.
 - **Deleted or dismissed**: that isn't copied, so it stays in the other place,
   and comes back if it's changed there.
-- **Moved from Drafts to the library**: it leaves Drafts in the other place too.
+- **Turned from nectar into honey**: it leaves nectar in the other place too.
 - **Descriptions**: your instance uses the hub's, so it needn't read the page or
   run AI. The hub writes its own for links it hasn't seen, as items are shared.
 - **Not copied**: links between a post and the things it mentions, what you

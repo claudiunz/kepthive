@@ -38,7 +38,7 @@ export function CommunityFinds({
         <span className="muted text-xs">
           {hub
             ? `Sends these links to ${hub} to look them up. Nothing is stored.`
-            : "From what people shared in the hive."}
+            : "From what bees shared in the hive."}
         </span>
         {result?.error && (
           <span className="text-sm text-red-600" role="alert">
@@ -52,7 +52,7 @@ export function CommunityFinds({
   if (!result.items.length) {
     return (
       <p className="muted">
-        Nothing yet: as more people share what they kept, finds show up here.
+        Nothing yet: as more bees share what they kept, finds show up here.
       </p>
     );
   }
@@ -111,8 +111,8 @@ function Find({
   );
   const why =
     find.reason === "kept"
-      ? `Kept by ${find.people} ${find.people === 1 ? "person" : "people"} who kept ${alongside}`
-      : `Popular in ${find.topics[0]?.name ?? "the same topics"}`;
+      ? `Kept by ${find.people} ${find.people === 1 ? "bee" : "bees"} who kept ${alongside}`
+      : `Popular in ${find.topics[0]?.name ?? "the same cells"}`;
 
   return (
     <li className="card flex gap-3 p-3">

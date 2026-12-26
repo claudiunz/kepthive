@@ -135,8 +135,8 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
             </form>
           )}
           {saved && (
-            <Link href="/library" className="pill">
-              ✓ In your library
+            <Link href="/honey" className="pill">
+              ✓ In your honey
             </Link>
           )}
           {saved && !warned && (await canUseAi(saved.userId)) && (

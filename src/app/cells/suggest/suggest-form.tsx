@@ -27,7 +27,7 @@ export function SuggestForm({
         defaultValue={state.values?.parentId ?? ""}
         className="input"
       >
-        <option value="">New top-level topic</option>
+        <option value="">New top-level cell</option>
         {parents.map((p) => (
           <option key={p.id} value={p.id}>
             Inside {p.name}

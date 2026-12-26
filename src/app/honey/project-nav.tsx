@@ -37,22 +37,22 @@ export function ProjectNav({
 
   return (
     <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-      <p className="label mb-3 hidden px-3 lg:block">Projects</p>
+      <p className="label mb-3 hidden px-3 lg:block">Jars</p>
       <nav className="-mx-1 flex gap-1 overflow-x-auto pb-1 lg:mx-0 lg:flex-col lg:overflow-visible">
-        <NavItem href="/library" active={current === "general"}>
+        <NavItem href="/honey" active={current === "general"}>
           General
         </NavItem>
         {active.map((p) => (
           <NavItem
             key={p.id}
-            href={`/library?project=${p.slug}`}
+            href={`/honey?jar=${p.slug}`}
             active={current === p.id}
             count={p.saves + p.notes}
           >
             {p.name}
           </NavItem>
         ))}
-        <NavItem href="/library?project=all" active={current === "all"}>
+        <NavItem href="/honey?jar=all" active={current === "all"}>
           All
         </NavItem>
       </nav>
@@ -66,7 +66,7 @@ export function ProjectNav({
             {archived.map((p) => (
               <NavItem
                 key={p.id}
-                href={`/library?project=${p.slug}`}
+                href={`/honey?jar=${p.slug}`}
                 active={current === p.id}
               >
                 {p.name}
@@ -78,7 +78,7 @@ export function ProjectNav({
 
       <details className="mt-3 text-sm">
         <summary className="muted cursor-pointer list-none px-3 hover:text-stone-900 dark:hover:text-neutral-100">
-          + New project
+          + New jar
         </summary>
         <ProjectForm />
       </details>

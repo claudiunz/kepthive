@@ -38,7 +38,7 @@ export function NoteForm({
             // Remounted after a save or an error, or it would go back.
             key={v?.project ?? note.projectId}
             defaultValue={v?.project ?? note.projectId ?? ""}
-            aria-label="Project"
+            aria-label="Jar"
             className="input w-auto"
           >
             <option value="">General</option>

@@ -26,12 +26,12 @@ function Message({ notification: n, actor, item, category }: Row) {
     case "category_approved":
       return (
         <>
-          Your topic <Link href={`/c/${category?.slug}`}>{category?.name}</Link>{" "}
+          Your cell <Link href={`/c/${category?.slug}`}>{category?.name}</Link>{" "}
           was approved
         </>
       );
     case "category_rejected":
-      return <>Your topic {category?.name} wasn't approved</>;
+      return <>Your cell {category?.name} wasn't approved</>;
   }
 }
 

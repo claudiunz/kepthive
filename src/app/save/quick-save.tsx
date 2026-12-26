@@ -43,10 +43,10 @@ export function QuickSave({
       <div className="card space-y-3 text-center">
         <p className="text-lg">{state.message}</p>
         <Link
-          href={state.draft ? "/drafts" : "/library"}
+          href={state.draft ? "/nectar" : "/honey"}
           className="muted underline"
         >
-          {state.draft ? "Open your drafts" : "Open your library"}
+          {state.draft ? "Open your nectar" : "Open your honey"}
         </Link>
       </div>
     );
@@ -85,7 +85,7 @@ export function QuickSave({
           <select
             name="project"
             defaultValue={v?.project ?? ""}
-            aria-label="Project"
+            aria-label="Jar"
             className="input w-auto"
           >
             <option value="">General</option>
@@ -115,10 +115,10 @@ export function QuickSave({
         disabled={pending}
         className="button-outline w-full"
       >
-        Add to Drafts
+        Add to nectar
       </button>
       <p className="muted text-center">
-        Drafts keep the link and note, to sort later.
+        Nectar keeps the link and note as a draft, to sort later.
       </p>
     </form>
   );

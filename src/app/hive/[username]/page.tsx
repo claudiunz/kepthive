@@ -23,7 +23,8 @@ async function Person({ params }: Pick<Props, "params">) {
     <>
       <header className="mb-8 flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{person.name}</h1>
+          <p className="label text-stamp">Bee</p>
+          <h1 className="mt-2 text-2xl font-semibold">{person.name}</h1>
           <p className="muted">@{person.username}</p>
         </div>
         <FollowButton type="user" id={person.id} viewerId={user?.id} />

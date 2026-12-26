@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { isHub } from "@/lib/hub";
+import { Welcome } from "../welcome";
 import { ResetForm } from "./reset-form";
 
 export const metadata: Metadata = {
@@ -11,5 +13,9 @@ export default async function ResetPage({
   searchParams,
 }: PageProps<"/sign-in/reset">) {
   const { token } = await searchParams;
-  return <ResetForm token={typeof token === "string" ? token : ""} />;
+  return (
+    <Welcome hub={isHub()}>
+      <ResetForm token={typeof token === "string" ? token : ""} />
+    </Welcome>
+  );
 }

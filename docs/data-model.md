@@ -109,7 +109,7 @@ not who. See [Reports](architecture.md#reports).
 
 ### `inbox_link`: drafts, waiting to be sorted (private)
 
-A link or note you dropped in Drafts (first called the Inbox) without deciding
+A link or note you dropped in Nectar (once called the Inbox, then Drafts) without deciding
 where it belongs. It has its own table rather than being a save, so nothing is
 opened, described by the AI, added to the shared `item` table or synced until
 you move it to your library. That makes a normal save (or a `note`, without a
@@ -324,8 +324,9 @@ what its calls were charged since it started.
 
 ## Topics
 
-Topics are called `category` in the database and the API: they had that name
-first, and other apps rely on it.
+Topics are called cells on screen, and `category` in the database and the API: they
+had that name first, and other apps rely on it. See
+[the names](architecture.md#names-on-screen-and-in-the-code).
 
 Two levels: about 15 broad topics, each with a handful of subtopics.
 Small enough to browse, broad enough for most things. **Type** (tool, video,

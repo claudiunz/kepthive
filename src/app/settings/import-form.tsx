@@ -82,8 +82,8 @@ export function ImportForm() {
             Imported <strong>{result.added}</strong> of {result.found} links
             from {result.source}
             {result.existing > 0 && <>, {result.existing} already saved</>}.{" "}
-            <Link href="/library" className="underline">
-              See your library
+            <Link href="/honey" className="underline">
+              See your honey
             </Link>
           </p>
           {result.postponed > 0 && (

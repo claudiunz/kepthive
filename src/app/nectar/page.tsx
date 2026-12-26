@@ -9,11 +9,11 @@ import { DraftCard } from "./draft-card";
 import { DraftForm } from "./draft-form";
 import { waited } from "./waited";
 
-export const metadata: Metadata = { title: "Drafts" };
+export const metadata: Metadata = { title: "Nectar" };
 
 async function Drafts() {
   const user = await getUser();
-  if (!user) redirect("/sign-in?next=/drafts");
+  if (!user) redirect("/sign-in?next=/nectar");
 
   const [projects, drafts] = await Promise.all([
     activeProjects(user.id),
@@ -30,7 +30,7 @@ async function Drafts() {
           {oldest && ` · oldest added ${waited(oldest.createdAt)}`}
         </p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-          <h1 className="text-5xl tracking-[-0.03em]">Drafts</h1>
+          <h1 className="text-5xl tracking-[-0.03em]">Nectar</h1>
           {drafts.length > 0 && (
             <a
               href="/api/drafts"
@@ -42,10 +42,13 @@ async function Drafts() {
             </a>
           )}
         </div>
+        <p className="mt-3 max-w-2xl text-ink-2">
+          Nectar is your drafts: links and notes you haven't sorted yet. Turn
+          one into honey to keep it for the long run, in a jar if you like.
+        </p>
         <p className="muted mt-2">
-          Drop links and notes here now and sort them later. Nothing is opened
-          or described until you move it to your library: only each site's name
-          is checked against a list of dangerous sites.
+          Until then, nothing is opened or described. Only each site's name is
+          checked against a list of dangerous sites.
         </p>
       </header>
 

@@ -149,6 +149,66 @@ main:not(:has(> .wide)) {
     @apply transition-[transform,box-shadow] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_var(--kh-ink)];
   }
 
+  /*
+   * Hexagons that share their walls, in rows of 2 and 1, or 4 and 3 on a wide
+   * screen. A hexagon's height is its width / 0.866, and each row moves up by a
+   * quarter of that, 28.87% of the width, to fit between the points above it.
+   */
+  .honeycomb {
+    @apply grid grid-cols-4 pb-[14.43%] lg:grid-cols-8 lg:pb-[7.22%];
+
+    /* Only what's drawn takes clicks, as the corners of the boxes overlap. */
+    > li {
+      @apply pointer-events-none relative col-span-2 -mb-[28.87%] flex aspect-[0.866] min-h-0 flex-col items-center justify-center self-start px-[9%] text-center max-lg:nth-[3n]:col-start-2 lg:nth-[7n+5]:col-start-2;
+    }
+
+    > li > svg {
+      @apply absolute inset-0 size-full overflow-visible;
+    }
+
+    path {
+      @apply fill-card stroke-ink stroke-[1.5px] transition-colors [vector-effect:non-scaling-stroke];
+    }
+
+    > li > :not(svg) {
+      @apply relative;
+    }
+
+    a {
+      @apply pointer-events-auto;
+    }
+
+    /* The topic's link fills its hexagon, which shows its hover and focus. */
+    > li > .honeycomb-link {
+      @apply static mt-2 -mb-[0.2em] max-w-full font-serif text-base leading-[1.05] break-words outline-none after:absolute after:inset-0 after:[clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)] sm:text-2xl lg:text-xl xl:text-2xl;
+    }
+
+    /* Room for the tails of letters like g, which cutting long names clips. */
+    .honeycomb-link > span {
+      @apply relative pb-[0.2em];
+    }
+
+    > li:hover path {
+      @apply fill-honey-soft;
+    }
+
+    > li:has(> .honeycomb-link:focus-visible) {
+      @apply z-10;
+
+      path {
+        @apply fill-honey-soft stroke-stamp stroke-[4px];
+      }
+    }
+  }
+
+  /*
+   * A dot between words, drawn behind a wide space. Where a line wraps, the
+   * browser drops the space and the dot with it. Screen readers don't see it.
+   */
+  .dot {
+    @apply bg-[radial-gradient(circle,var(--kh-ink-3)_1.5px,transparent_2px)] [word-spacing:0.75em];
+  }
+
   .muted {
     @apply text-sm text-ink-3;
   }
