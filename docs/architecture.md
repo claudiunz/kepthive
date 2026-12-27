@@ -377,7 +377,9 @@ Better Auth's two-factor plugin makes and checks the codes, and
 - **No "trust this device".** Staying signed in already saves typing codes, and
   it would be one more thing to steal.
 - **The QR code is drawn by the server**, so the secret goes to no other site.
-- **Turning it off, or getting new backup codes, needs the password again.**
+- **Turning it off, or getting new backup codes, needs the password and a code**, from
+  the app or a backup code. Better Auth's own API for these, and for showing the
+  secret again, asks only for the password, so it's closed.
 
 ## Connecting assistants
 

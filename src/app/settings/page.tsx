@@ -449,7 +449,8 @@ async function TwoFactor({ userId, on }: { userId: string; on: boolean }) {
         </summary>
         <div className="mt-3 space-y-3">
           <p className="muted">
-            To move to another phone, turn it off and set it up again there.
+            To move to another phone, turn it off and set it up again there. It
+            needs a code from the phone you use now, or a backup code.
           </p>
           <TurnOffTwoFactor />
         </div>

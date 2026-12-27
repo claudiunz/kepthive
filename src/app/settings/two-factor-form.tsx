@@ -20,16 +20,21 @@ function ErrorText({ children }: { children?: string }) {
   );
 }
 
-/** Asks for the password again, so an open laptop isn't enough. */
+/**
+ * Asks for the password again, so an open laptop isn't enough. needsCode: and
+ * for a code, once two-factor sign-in is on.
+ */
 function PasswordForm({
   action,
   error,
   pending,
+  needsCode = false,
   children,
 }: {
   action: (form: FormData) => void;
   error?: string;
   pending: string;
+  needsCode?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -44,6 +49,18 @@ function PasswordForm({
           autoComplete="current-password"
           className="input"
         />
+        {needsCode && (
+          <input
+            name="code"
+            required
+            placeholder="6-digit or backup code"
+            aria-label="6-digit code from your app, or a backup code"
+            autoComplete="one-time-code"
+            autoCapitalize="none"
+            spellCheck={false}
+            className="input"
+          />
+        )}
         <SubmitButton pending={pending} className="button shrink-0">
           {children}
         </SubmitButton>
@@ -164,7 +181,12 @@ export function NewBackupCodes() {
   );
   if (state.backupCodes) return <BackupCodes codes={state.backupCodes} />;
   return (
-    <PasswordForm action={action} error={state.error} pending="Making…">
+    <PasswordForm
+      action={action}
+      error={state.error}
+      pending="Making…"
+      needsCode
+    >
       Get new codes
     </PasswordForm>
   );
@@ -176,7 +198,12 @@ export function TurnOffTwoFactor() {
     {} as TwoFactorState,
   );
   return (
-    <PasswordForm action={action} error={state.error} pending="Turning off…">
+    <PasswordForm
+      action={action}
+      error={state.error}
+      pending="Turning off…"
+      needsCode
+    >
       Turn off
     </PasswordForm>
   );

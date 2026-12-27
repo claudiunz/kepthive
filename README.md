@@ -407,6 +407,8 @@ phone.
 - **API keys and connected assistants don't need a code**, so adding one asks for
   your password, unless you just signed in to connect an assistant. Remove those
   you no longer use in Settings.
+- **Turning it off, or getting new backup codes, needs your password and a code**,
+  from the app or a backup code. So keep the backup codes somewhere safe.
 - **Keep the same `BETTER_AUTH_SECRET`.** It encrypts what the codes are checked
   against, so with another one nobody's codes work.
 

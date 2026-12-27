@@ -5,6 +5,7 @@ import { encode } from "uqr";
 import { db } from "@/db";
 import { session } from "@/db/schema";
 import { auth } from "./auth";
+import { checkPassword } from "./profile";
 import { UserError } from "./utils";
 
 // Two-factor sign-in: a code from an authenticator app after the password.
@@ -109,7 +110,10 @@ export async function turnOn(
   );
 }
 
-export async function turnOff(password: unknown) {
+export async function turnOff(password: unknown, code: unknown) {
+  // The password first, so a wrong one doesn't use up a backup code.
+  await checkPassword(password);
+  await checkCode(code);
   await clearly(
     auth.api.disableTwoFactor({
       body: { password: String(password) },
@@ -119,7 +123,9 @@ export async function turnOff(password: unknown) {
 }
 
 /** Replaces the backup codes: the old ones stop working. */
-export async function newBackupCodes(password: unknown) {
+export async function newBackupCodes(password: unknown, code: unknown) {
+  await checkPassword(password);
+  await checkCode(code);
   const { backupCodes } = await clearly(
     auth.api.generateBackupCodes({
       body: { password: String(password) },
