@@ -1,0 +1,1 @@
+CREATE INDEX "extraction_save_id_index" ON "extraction" USING btree ("save_id");

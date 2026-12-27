@@ -176,6 +176,13 @@
       "when": 1798316860873,
       "tag": "0024_page_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798338210769,
+      "tag": "0025_extraction_index",
+      "breakpoints": true
     }
   ]
 }

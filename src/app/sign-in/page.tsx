@@ -9,14 +9,20 @@ export default async function SignInPage({
 }: PageProps<"/sign-in">) {
   // Settings are read when the page is served, not when it's built.
   await connection();
-  const { next, reset } = await searchParams;
+  const { next, reset, deleted } = await searchParams;
   return (
     <SignIn
       hub={isHub()}
       captchaKey={captchaSiteKey()}
       legal={legalPages()}
       next={typeof next === "string" ? next : undefined}
-      passwordChanged={reset === "done"}
+      message={
+        reset === "done"
+          ? "Your password is changed. Sign in with the new one."
+          : deleted === "done"
+            ? "Your account is deleted."
+            : undefined
+      }
     />
   );
 }

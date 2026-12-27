@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import {
+  deleteAccountAction,
   detailsAction,
   emailAction,
   type FormState,
@@ -134,5 +135,37 @@ export function PasswordForm({ changed }: { changed: boolean }) {
         Change password
       </SubmitButton>
     </form>
+  );
+}
+
+/**
+ * Folded, so that deleting takes a click to open it, the password and another
+ * click. needsCode: they turned on two-factor sign-in.
+ */
+export function DeleteForm({ needsCode }: { needsCode: boolean }) {
+  const [state, action] = useActionState(deleteAccountAction, {} as FormState);
+  return (
+    <details>
+      <summary className="button-outline cursor-pointer list-none">
+        Delete my account
+      </summary>
+      <form action={action} className="mt-4 max-w-md space-y-3">
+        <CurrentPassword />
+        {needsCode && (
+          <Field
+            label="Two-factor code"
+            name="code"
+            autoComplete="one-time-code"
+            autoCapitalize="none"
+            spellCheck={false}
+            hint="The 6 digits your authenticator app shows, or a backup code."
+          />
+        )}
+        <Result state={state} />
+        <SubmitButton pending="Deleting…" className="button">
+          Delete it for good
+        </SubmitButton>
+      </form>
+    </details>
   );
 }

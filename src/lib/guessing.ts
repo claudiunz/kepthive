@@ -9,7 +9,8 @@ import { and, eq, gt, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { verification } from "@/db/schema";
 
-// Limits how many wrong passwords can be tried, wherever one is asked for. Better
+// Limits how many wrong passwords can be tried, wherever one is asked for, and
+// wrong two-factor codes while signed in, which Better Auth doesn't limit. Better
 // Auth's own limit only sees its API, not our forms, and counts in memory, which
 // Workers don't share. This runs inside Better Auth, so it sees both.
 //
@@ -27,7 +28,7 @@ const LIMITS = {
   account: { max: 100, window: 60 * MINUTE },
 } as const;
 
-/** Where a password is checked while signed in. */
+/** Where a password or code is checked while signed in. */
 const SIGNED_IN = new Set([
   "/verify-password",
   "/change-password",
@@ -35,12 +36,16 @@ const SIGNED_IN = new Set([
   "/two-factor/disable",
   "/two-factor/get-totp-uri",
   "/two-factor/generate-backup-codes",
+  "/two-factor/verify-totp",
+  "/two-factor/verify-backup-code",
 ]);
 
 const WRONG = new Set([
   "INVALID_PASSWORD",
   "INVALID_EMAIL_OR_PASSWORD",
   "INVALID_USERNAME_OR_PASSWORD",
+  "INVALID_CODE",
+  "INVALID_BACKUP_CODE",
 ]);
 
 /** Hashed, as people sometimes type their password where the email goes. */
@@ -99,13 +104,13 @@ export const countGuess = createAuthMiddleware(async (ctx) => {
     throw new APIError("TOO_MANY_REQUESTS", {
       code: "TOO_MANY_WRONG_PASSWORDS",
       message:
-        "Too many wrong passwords. Try again in an hour, or use “Forgot password?” to set a new one.",
+        "Too many wrong passwords or codes. Try again in an hour, or use “Forgot password?” to set a new one.",
     });
   }
   tries.set(ctx.context, ids);
 });
 
-/** Only wrong passwords stay counted. */
+/** Only wrong passwords and codes stay counted. */
 export const forgetRightGuess = createAuthMiddleware(async (ctx) => {
   const ids = tries.get(ctx.context);
   if (!ids) return;

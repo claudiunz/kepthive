@@ -322,6 +322,23 @@ password. `src/lib/email-change.ts` makes and checks the links for a new email.
 - **A new username moves the public page.** The old address stops working, and
   anyone can take the old name.
 
+## Deleting an account
+
+`src/lib/delete-account.ts` deletes an account and everything only it has.
+
+- **It needs the current password, and a two-factor code** if that's on, from the app or
+  a backup code. Better Auth's own way stays off, as it skips the password for whoever
+  signed in within a day, and never asks for a code.
+- **The database does most of it.** Every table with a `user_id` deletes or empties it
+  with the account. So give a new one a foreign key that says which.
+- **What the database can't see is deleted by hand:** other people's follows of the
+  account, and links that were emailed to change its email or password.
+- **Items stay**, as they're shared by everyone who saved the link. So do the
+  records of AI use and paid months, with nobody's name on them.
+- **It's all or nothing**, in one transaction.
+- **On a self-hosted instance** only the account there goes. The one on the hub
+  is separate.
+
 ## Guessing passwords
 
 `src/lib/guessing.ts` limits wrong passwords, as hooks inside Better Auth.
@@ -337,6 +354,8 @@ password. `src/lib/email-change.ts` makes and checks the links for a new email.
 - **The network is only as good as its header.** On Workers it's
   `CF-Connecting-IP`, which Cloudflare sets. Elsewhere it's `X-Forwarded-For`,
   which your proxy should overwrite. The account limit holds either way.
+- **Wrong two-factor codes count too** when they're asked for while signed in, as
+  Better Auth only limits those while signing in.
 - **Creating an API key needs the password too**, as a key outlives the session
   that made it.
 
@@ -352,7 +371,9 @@ Better Auth's two-factor plugin makes and checks the codes, and
   out. The backup codes are shown before that, for the same reason.
 - **Turning it on signs out other devices**, as they got in without a code.
 - **Guessing is limited**: 5 tries per sign-in, and 10 wrong codes in a row lock
-  the account's codes for 15 minutes. This applies whatever `LIMITS` says.
+  the account's codes for 15 minutes. Codes asked for while signed in, such as to
+  delete the account, count with [wrong passwords](#guessing-passwords). This
+  applies whatever `LIMITS` says.
 - **No "trust this device".** Staying signed in already saves typing codes, and
   it would be one more thing to steal.
 - **The QR code is drawn by the server**, so the secret goes to no other site.

@@ -20,6 +20,7 @@ import { checkCaptcha } from "@/lib/captcha";
 import { reviewCategory, suggestCategory } from "@/lib/categories";
 import { approve, decline } from "@/lib/connect";
 import { toggleVote } from "@/lib/contributions";
+import { deleteAccount } from "@/lib/delete-account";
 import {
   addDrafts,
   dismissDraft,
@@ -780,6 +781,22 @@ export async function passwordAction(
   }
   // This device has a new session now, which only a new request sees.
   redirect("/profile?password=changed");
+}
+
+/** Deletes your account and everything in it, for good. */
+export async function deleteAccountAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await deleteAccount(user, form.get("password"), form.get("code"));
+  } catch (error) {
+    return failed(error);
+  }
+  // The session is gone already. This clears its cookies.
+  await auth.api.signOut({ headers: await headers() });
+  redirect("/sign-in?deleted=done");
 }
 
 /**

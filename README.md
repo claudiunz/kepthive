@@ -337,6 +337,12 @@ page. A new email or password needs the current password. A new email is confirm
 with a link sent to it, once emails are set up as above. Without them it changes
 straight away.
 
+They can also delete their account there, with their password, and a code if they
+use two-factor sign-in. That deletes everything they saved, wrote and shared at
+once, and can't be undone. The records of links stay, as everyone who saves a link
+shares its record. So do the records of what the AI cost and of paid months, without
+who they were for. Backups you make keep deleted accounts until they expire.
+
 Guessing is limited everywhere a password is asked for: 20 wrong ones from one
 network in 15 minutes, and 100 for one account in an hour. Someone else can use
 up the second for your account, but **Forgot password?** clears it.
