@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { captchaSiteKey } from "@/lib/captcha";
 import { isHub } from "@/lib/hub";
+import { legalPages } from "@/lib/legal";
 import { SignIn } from "./auth-form";
 
 export default async function SignInPage({
@@ -13,6 +14,7 @@ export default async function SignInPage({
     <SignIn
       hub={isHub()}
       captchaKey={captchaSiteKey()}
+      legal={legalPages()}
       next={typeof next === "string" ? next : undefined}
       passwordChanged={reset === "done"}
     />

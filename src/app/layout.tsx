@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { LogoMark } from "@/components/logo";
 import { NavLink } from "@/components/nav-link";
 import { getUser, isModerator } from "@/lib/auth";
+import { legalPages } from "@/lib/legal";
 import { countReports } from "@/lib/reports";
 import { signOut } from "./actions";
 import "./globals.css";
@@ -76,6 +77,7 @@ async function Account() {
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const { terms, privacy } = legalPages();
   return (
     <html
       lang="en"
@@ -108,6 +110,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="label mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-5 sm:px-6">
             <span>Kepthive · open source · self-hostable</span>
             <span>Your honey is private until you share it</span>
+            {(terms || privacy) && (
+              <span className="flex gap-4">
+                {terms && (
+                  <a href={terms} className="hover:text-ink">
+                    Terms
+                  </a>
+                )}
+                {privacy && (
+                  <a href={privacy} className="hover:text-ink">
+                    Privacy
+                  </a>
+                )}
+              </span>
+            )}
           </div>
         </footer>
       </body>
