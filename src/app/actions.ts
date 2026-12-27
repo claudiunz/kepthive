@@ -216,7 +216,7 @@ export async function saveItemAction(
   projectId: string | null = null,
 ) {
   const user = await requireUser();
-  await saveItem(user.id, itemId, projectId);
+  await saveItem(user.id, itemId, await projectIdFor(user.id, projectId));
   refresh();
 }
 
@@ -228,7 +228,7 @@ export async function findsAction(
   try {
     return { items: await findsFor(user.id, scope) };
   } catch (error) {
-    return { error: (error as Error).message };
+    return failed(error);
   }
 }
 

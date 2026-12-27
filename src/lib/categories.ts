@@ -17,6 +17,7 @@ import { category, item, itemTopic } from "@/db/schema";
 const topic = aliasedTable(category, "topic");
 
 import { requireConfirmed } from "./email-confirmation";
+import { use } from "./limits";
 import { notify } from "./notifications";
 import { fields, slugify, UserError } from "./utils";
 
@@ -170,6 +171,7 @@ export async function suggestCategory(userId: string, form: FormData) {
     slug = `${parent.slug}/${slug}`;
   }
 
+  await use(userId, "suggest");
   const [created] = await db
     .insert(category)
     .values({ slug, name, parentId, description, suggestedBy: userId })

@@ -88,7 +88,7 @@ export async function proposeInstructions(
     ? await db
         .select({ name: project.name, description: project.description })
         .from(project)
-        .where(eq(project.id, projectId))
+        .where(and(eq(project.id, projectId), eq(project.userId, userId)))
     : [];
   const purpose =
     found && [found.name, found.description].filter(Boolean).join(": ");

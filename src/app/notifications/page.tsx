@@ -12,7 +12,10 @@ type Row = Awaited<ReturnType<typeof listNotifications>>[number];
 
 function Message({ notification: n, actor, item, category }: Row) {
   const who = actor && (
-    <Link href={`/hive/${actor.username}`}>{actor.name}</Link>
+    <>
+      <Link href={`/hive/${actor.username}`}>{actor.name}</Link> @
+      {actor.username}
+    </>
   );
   switch (n.type) {
     case "new_contribution":

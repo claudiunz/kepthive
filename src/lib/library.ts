@@ -36,13 +36,15 @@ export type Kept = Awaited<ReturnType<typeof listKept>>[number];
 export function withoutNotes(kept: Kept[]): Kept[] {
   return kept.flatMap((entry) => {
     if ("note" in entry) return [];
-    const { item, save, summary, sharedTitle } = entry.row;
+    const { item, save, summary, sharedTitle, mentions } = entry.row;
     const row = {
       ...entry.row,
       // Your own title for it may be the start of your note.
       ...(save.note && { item: { ...item, title: sharedTitle } }),
       save: { ...save, title: save.note ? null : save.title, note: null },
       summary: save.note ? null : summary,
+      // Nor what the note mentions.
+      mentions: save.note ? mentions.filter((m) => m.fromPage) : mentions,
     };
     return [{ ...entry, row }];
   });

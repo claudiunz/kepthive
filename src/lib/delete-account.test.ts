@@ -227,6 +227,10 @@ test("a wrong password deletes nothing", async () => {
 async function useTwoFactor() {
   const setup = await setUp(PASSWORD);
   await turnOn({ id: ana }, appCode(setup.secret));
+  // The app shows another code by now, but tests can't wait for it.
+  await db
+    .delete(verification)
+    .where(like(verification.identifier, "used-code:%"));
   return setup;
 }
 

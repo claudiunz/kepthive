@@ -6,6 +6,7 @@ import {
   FOLLOW_TARGETS,
   type FollowTarget,
   follow,
+  notification,
   user,
 } from "@/db/schema";
 import { requireConfirmed } from "./email-confirmation";
@@ -59,10 +60,22 @@ export async function toggleFollow(userId: string, type: string, id: string) {
   await requireConfirmed(userId);
   if (!(await targetExists(type, id))) throw new UserError("Not found.");
   await db.insert(follow).values({ userId, targetType: type, targetId: id });
-  if (type === "user") {
+  // Once per person, so following again and again doesn't fill someone's page.
+  if (type === "user" && !(await toldAbout(id, userId))) {
     await notify({ userId: id, type: "new_follower", actorId: userId });
   }
 }
+
+/** Whether someone was told before that this person follows them. */
+const toldAbout = async (userId: string, followerId: string) =>
+  (await db.$count(
+    notification,
+    and(
+      eq(notification.userId, userId),
+      eq(notification.actorId, followerId),
+      eq(notification.type, "new_follower"),
+    ),
+  )) > 0;
 
 export async function followState(
   viewerId: string | undefined,

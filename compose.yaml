@@ -7,7 +7,8 @@ services:
       POSTGRES_USER: kepthive
       POSTGRES_PASSWORD: kepthive
       POSTGRES_DB: kepthive
-    ports: ["${DB_PORT:-5432}:5432"]
+    # Only for this computer: the password above is no secret.
+    ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]
     volumes: [db:/var/lib/postgresql]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "kepthive"]
