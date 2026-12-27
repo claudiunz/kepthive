@@ -16,3 +16,6 @@ export const KIND_LABELS: Record<ContributionKind, string> = {
   tip: "shared a tip on",
   guide: "wrote a guide for",
 };
+
+/** How long the reason on a pick can be: one line. */
+export const MAX_PICK_NOTE = 280;

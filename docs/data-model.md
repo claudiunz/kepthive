@@ -278,7 +278,10 @@ instructions from what you saved and kept or dropped. Saves without a summary
 
 A **pick** is "I kept this", shared on your public page, with an optional
 one-line note. It's what your followers see. Saving something never makes it
-public by itself: you choose to share a pick, a review, a tip or a guide.
+public by itself: you choose to share a pick, a review, a tip or a guide. After
+you save a link in the app, it asks if you want to share a pick too. It doesn't
+ask when you already shared something about it, reported it, or aren't connected
+to the hub.
 
 ### `vote`: "this helped me"
 

@@ -70,7 +70,7 @@ import {
   summariseSave,
   updateSave,
 } from "@/lib/saves";
-import { share, unshare } from "@/lib/sharing";
+import { offerToShare, type ShareOffer, share, unshare } from "@/lib/sharing";
 import { DangerousSite } from "@/lib/sites";
 import { connect, disconnect, pull, push } from "@/lib/sync";
 import {
@@ -93,6 +93,8 @@ export type FormState = {
   values?: Record<string, string>;
   // The AI read it, but it needs a link: what to send back with one.
   ask?: { read: string; suggestion?: Suggestion };
+  // It was saved, and they could share it too.
+  shareOffer?: ShareOffer;
 };
 
 async function requireUser() {
@@ -135,7 +137,10 @@ export async function saveAction(
       projectId,
     );
     refresh();
-    return { message: `Saved ${saved.title}.` };
+    return {
+      message: `Saved ${saved.title}.`,
+      shareOffer: await offerToShare(user.id, saved.id),
+    };
   } catch (error) {
     const state = failed(error, form);
     if (!(error instanceof LinkNeeded)) return state;

@@ -19,6 +19,7 @@ import {
   topicsOf,
 } from "./categories";
 import { linksIn } from "./drafts";
+import { MAX_PICK_NOTE } from "./labels";
 import { use } from "./limits";
 import { notify } from "./notifications";
 import { checkShareable } from "./reports";
@@ -42,8 +43,10 @@ export function parseContribution(input: unknown): ContributionInput {
   if (!parsed.success) throw new UserError("Check your rating and text.");
   const { kind, rating, body } = parsed.data;
 
-  if (kind === "pick" && body && body.length > 280) {
-    throw new UserError("Keep a pick note to one line (280 characters).");
+  if (kind === "pick" && body && body.length > MAX_PICK_NOTE) {
+    throw new UserError(
+      `Keep a pick note to one line (${MAX_PICK_NOTE} characters).`,
+    );
   }
   if (kind === "review" && !rating) throw new UserError("Add a rating.");
   if ((kind === "tip" || kind === "guide") && !body) {
