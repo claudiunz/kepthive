@@ -15,6 +15,7 @@ import { Markdown } from "@/components/markdown";
 import { MentionPills } from "@/components/mention-pills";
 import { PillRow, PillRows } from "@/components/pill-rows";
 import { ReportButton } from "@/components/report-button";
+import { SignInLink } from "@/components/sign-in-link";
 import { SummariseButton } from "@/components/summarise-button";
 import { canUseAi } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
@@ -179,6 +180,9 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
               </button>
             </form>
           )}
+          {!user && !warned && (
+            <SignInLink className="button justify-self-start">Save</SignInLink>
+          )}
           {saved && (
             <PillRows className={warned ? "col-span-full" : besideButton}>
               <PillRow label="In the honey jar">
@@ -274,7 +278,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
               <FindsList
                 items={finds}
                 projectId={saved?.projectId}
-                canSave={!!user}
+                signedIn={!!user}
                 alongside="this"
               />
             </section>

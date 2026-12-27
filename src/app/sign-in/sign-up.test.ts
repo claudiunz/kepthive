@@ -22,14 +22,14 @@ const { authenticate } = await import("../actions");
 
 const PASSWORD = "ana-password";
 
-function signUp(passwords: Record<string, string>) {
+function signUp(typed: Record<string, string>) {
   const form = new FormData();
   const fields = {
     mode: "sign-up",
     name: "Ana",
     username: "ana",
     email: "ana@example.com",
-    ...passwords,
+    ...typed,
   };
   for (const [name, value] of Object.entries(fields)) form.set(name, value);
   return authenticate({}, form);
@@ -44,6 +44,17 @@ test("the same password twice creates the account", async () => {
     signUp({ password: PASSWORD, "repeat-password": PASSWORD }),
   ).rejects.toThrow("Redirected to /honey");
   expect(await db.$count(user)).toBe(1);
+});
+
+test("they go back to the page they came from, never to another site", async () => {
+  const passwords = { password: PASSWORD, "repeat-password": PASSWORD };
+  await expect(signUp({ ...passwords, next: "/hive/bob" })).rejects.toThrow(
+    /^Redirected to \/hive\/bob$/,
+  );
+  await db.delete(user);
+  await expect(
+    signUp({ ...passwords, next: "//evil.example" }),
+  ).rejects.toThrow(/^Redirected to \/honey$/);
 });
 
 test.each([
