@@ -376,6 +376,14 @@ make someone an admin:
 docker compose exec db psql -U kepthive -c "update \"user\" set role = 'admin' where email = 'you@example.com'"
 ```
 
+### Terms and privacy policy
+
+If other people use your Kepthive, you may need to give them your own terms and privacy
+policy. Put them on a site of yours, and set `TERMS_URL` and `PRIVACY_URL` to their full
+addresses. They're then linked at the bottom of every page and where people create an account.
+Without them, nothing is shown. On Workers, set them with `pnpm wrangler secret put <NAME>`,
+so they stay out of the code that others copy.
+
 ### Paid AI
 
 On your own Kepthive everyone can use the AI, and it isn't limited. If other people use

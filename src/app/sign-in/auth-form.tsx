@@ -4,16 +4,44 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { FormCard } from "@/components/form-card";
 import { TurnstileWidget } from "@/components/turnstile";
+import type { LegalPages } from "@/lib/legal";
 import { authenticate, type FormState } from "../actions";
 import { Welcome } from "./welcome";
 
 type Mode = "sign-in" | "sign-up";
+
+/** What they agree to by creating an account. In a new tab, to keep the form. */
+function Agreement({ terms, privacy }: LegalPages) {
+  if (!terms && !privacy) return null;
+  const link = (href: string, text: string) => (
+    <a href={href} target="_blank" rel="noopener" className="underline">
+      {text}
+    </a>
+  );
+  return (
+    <p className="muted">
+      {terms && (
+        <>
+          By creating an account, you agree to the{" "}
+          {link(terms, "terms of service")}.{" "}
+        </>
+      )}
+      {privacy && (
+        <>
+          The {link(privacy, "privacy policy")} says how your information is
+          used.
+        </>
+      )}
+    </p>
+  );
+}
 
 function AuthForm({
   hub,
   mode,
   onSwitch,
   captchaKey,
+  legal,
   next,
   passwordChanged,
 }: {
@@ -21,6 +49,7 @@ function AuthForm({
   mode: Mode;
   onSwitch: () => void;
   captchaKey: string | null;
+  legal: LegalPages;
   next?: string;
   passwordChanged: boolean;
 }) {
@@ -102,6 +131,7 @@ function AuthForm({
       {signUp && captchaKey && (
         <TurnstileWidget siteKey={captchaKey} resetKey={state} />
       )}
+      {signUp && <Agreement {...legal} />}
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
       {/* Named in plain words too, for screen readers and password managers. */}
       <button
@@ -151,17 +181,20 @@ function AuthForm({
 /**
  * hub: whether the hive is here, not on another Kepthive.
  * captchaKey: the Turnstile site key, when sign-up has a captcha.
+ * legal: the terms and privacy policy, when whoever runs this has them.
  * next: the page to return to afterwards, such as a link being saved.
  * passwordChanged: they come from setting a new password.
  */
 export function SignIn({
   hub,
   captchaKey,
+  legal,
   next,
   passwordChanged,
 }: {
   hub: boolean;
   captchaKey: string | null;
+  legal: LegalPages;
   next?: string;
   passwordChanged: boolean;
 }) {
@@ -174,6 +207,7 @@ export function SignIn({
         hub={hub}
         mode={mode}
         captchaKey={captchaKey}
+        legal={legal}
         next={next}
         passwordChanged={passwordChanged}
         onSwitch={() => setMode(mode === "sign-in" ? "sign-up" : "sign-in")}
