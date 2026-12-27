@@ -190,6 +190,7 @@ function AuthForm({
 }
 
 /**
+ * joining: start with the form to create an account.
  * hub: whether the hive is here, not on another Kepthive.
  * captchaKey: the Turnstile site key, when sign-up has a captcha.
  * legal: the terms and privacy policy, when whoever runs this has them.
@@ -197,19 +198,21 @@ function AuthForm({
  * message: what they just did, such as setting a new password.
  */
 export function SignIn({
+  joining,
   hub,
   captchaKey,
   legal,
   next,
   message,
 }: {
+  joining: boolean;
   hub: boolean;
   captchaKey: string | null;
   legal: LegalPages;
   next?: string;
   message?: string;
 }) {
-  const [mode, setMode] = useState<Mode>("sign-in");
+  const [mode, setMode] = useState<Mode>(joining ? "sign-up" : "sign-in");
   return (
     <Welcome hub={hub} joining={mode === "sign-up"}>
       {/* A new form per mode, so an error from one never shows on the other. */}

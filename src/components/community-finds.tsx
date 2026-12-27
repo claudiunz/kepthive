@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { type FormState, findsAction, saveLinkAction } from "@/app/actions";
 import type { Related } from "@/lib/related";
+import { SignUpLink } from "./sign-up-link";
 import { Thumb } from "./thumb";
 
 /**
@@ -60,22 +61,22 @@ export function CommunityFinds({
     <FindsList
       items={result.items}
       projectId={projectId}
-      canSave
+      signedIn
       alongside={"itemId" in scope ? "this" : "yours"}
     />
   );
 }
 
-/** Finds from the hive; canSave adds a Save button to each. */
+/** Finds from the hive, each with a Save button. A visitor's opens sign-up. */
 export function FindsList({
   items,
   projectId = null,
-  canSave,
+  signedIn,
   alongside = "yours",
 }: {
   items: Related[];
   projectId?: string | null;
-  canSave: boolean;
+  signedIn: boolean;
   // What the finds were kept alongside: "yours" or "this".
   alongside?: string;
 }) {
@@ -86,7 +87,7 @@ export function FindsList({
           key={find.url}
           find={find}
           projectId={projectId}
-          canSave={canSave}
+          signedIn={signedIn}
           alongside={alongside}
         />
       ))}
@@ -97,12 +98,12 @@ export function FindsList({
 function Find({
   find,
   projectId,
-  canSave,
+  signedIn,
   alongside,
 }: {
   find: Related;
   projectId: string | null;
-  canSave: boolean;
+  signedIn: boolean;
   alongside: string;
 }) {
   const [state, action, pending] = useActionState(
@@ -137,7 +138,7 @@ function Find({
           {why} · {find.domain}
         </p>
       </div>
-      {canSave && (
+      {signedIn ? (
         <form action={action} className="shrink-0 self-center">
           {state.message ? (
             <span className="pill">✓ Saved</span>
@@ -150,6 +151,10 @@ function Find({
             <p className="mt-1 max-w-40 text-xs text-red-600">{state.error}</p>
           )}
         </form>
+      ) : (
+        <SignUpLink className="button-outline shrink-0 self-center">
+          Save
+        </SignUpLink>
       )}
     </li>
   );

@@ -9,9 +9,13 @@ export default async function SignInPage({
 }: PageProps<"/sign-in">) {
   // Settings are read when the page is served, not when it's built.
   await connection();
-  const { next, reset, deleted } = await searchParams;
+  const { mode, next, reset, deleted } = await searchParams;
+  const joining = mode === "sign-up";
   return (
     <SignIn
+      // Start again when "Get in" is pressed on the sign-up form.
+      key={String(joining)}
+      joining={joining}
       hub={isHub()}
       captchaKey={captchaSiteKey()}
       legal={legalPages()}

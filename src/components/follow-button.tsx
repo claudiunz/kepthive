@@ -1,6 +1,7 @@
 import { followAction } from "@/app/actions";
 import type { FollowTarget } from "@/db/schema";
 import { followState } from "@/lib/follows";
+import { SignUpLink } from "./sign-up-link";
 
 export async function FollowButton({
   type,
@@ -14,8 +15,16 @@ export async function FollowButton({
   const { followers, following } = await followState(viewerId, type, id);
   const label = followers === 1 ? "1 follower" : `${followers} followers`;
 
-  if (!viewerId || (type === "user" && viewerId === id)) {
+  if (type === "user" && viewerId === id) {
     return <p className="muted">{label}</p>;
+  }
+  if (!viewerId) {
+    return (
+      <div className="flex items-center gap-3">
+        <SignUpLink className="button">Follow</SignUpLink>
+        <span className="muted">{label}</span>
+      </div>
+    );
   }
   return (
     <form
