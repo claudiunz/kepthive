@@ -18,7 +18,10 @@ async function backUp(client: PGlite) {
   return sql;
 }
 
-test("restores everything, exactly as it was", async () => {
+// It sets up two databases, which takes CI close to the usual 5 seconds.
+test("restores everything, exactly as it was", {
+  timeout: 30_000,
+}, async () => {
   const { client, db } = await newDatabase();
   await db.insert(user).values({ id: "ada", name: "Ada", email: "a@b.nz" });
   const [{ id: categoryId }] = await db.select().from(category).limit(1);
