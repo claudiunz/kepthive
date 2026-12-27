@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { union } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { item, mention, save, saveMention } from "@/db/schema";
@@ -81,12 +81,19 @@ export function mentionIds(
   return union(shared, own);
 }
 
-/** What the items behind these saves mention, for the person who saved them. */
+/**
+ * What the items behind these saves mention, for the person who saved them.
+ * fromPage: false when it may come from their own words.
+ */
 export async function mentionsOf(saves: { id: string; itemId: string }[]) {
   if (!saves.length) return [];
   const links = union(
     db
-      .select({ itemId: mention.itemId, mentionedId: mention.mentionedId })
+      .select({
+        itemId: mention.itemId,
+        mentionedId: mention.mentionedId,
+        fromPage: mention.fromPage,
+      })
       .from(mention)
       .where(
         and(
@@ -98,7 +105,11 @@ export async function mentionsOf(saves: { id: string; itemId: string }[]) {
         ),
       ),
     db
-      .select({ itemId: save.itemId, mentionedId: saveMention.mentionedId })
+      .select({
+        itemId: save.itemId,
+        mentionedId: saveMention.mentionedId,
+        fromPage: sql<boolean>`false`,
+      })
       .from(saveMention)
       .innerJoin(save, eq(saveMention.saveId, save.id))
       .where(
@@ -108,9 +119,15 @@ export async function mentionsOf(saves: { id: string; itemId: string }[]) {
         ),
       ),
   ).as("links");
+  // Both can name the same thing. Then the page does, so that's what counts.
   return db
-    .select({ itemId: links.itemId, item })
+    .select({
+      itemId: links.itemId,
+      item,
+      fromPage: sql<boolean>`bool_or(${links.fromPage})`,
+    })
     .from(links)
     .innerJoin(item, eq(links.mentionedId, item.id))
-    .where(notRefused());
+    .where(notRefused())
+    .groupBy(links.itemId, item.id);
 }

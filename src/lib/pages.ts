@@ -1,6 +1,7 @@
 import * as http from "node:http";
 import * as https from "node:https";
 import { Readable } from "node:stream";
+import { tagsOf, textOf, titleOf, withoutComments } from "./html";
 import { lookupPublic, publicUrl } from "./public-url";
 import { RefusedSite, refuseLabelled, refuseSites } from "./sites";
 import { canonicalUrl, domainOf } from "./urls";
@@ -16,6 +17,9 @@ import { canonicalUrl, domainOf } from "./urls";
 const TIMEOUT_MS = 8000;
 const MAX_BYTES = 1_000_000;
 const MAX_TEXT = 6000;
+// Titles, descriptions and names go to the AI too, which costs by length.
+const MAX_DETAIL = 2000;
+const MAX_AUTHORS = 50;
 const MAX_REDIRECTS = 5;
 const SIGN_IN = /\/(login|signin|sign-in)(\.php)?(\/|$)/i;
 
@@ -163,13 +167,14 @@ function decode(text: string) {
 }
 
 const clean = (text?: string) =>
-  text ? decode(text).replace(/\s+/g, " ").trim() || undefined : undefined;
+  text
+    ? decode(text).replace(/\s+/g, " ").trim().slice(0, MAX_DETAIL) || undefined
+    : undefined;
 
 /** The page's <meta name|property="x" content="y"> tags, by lowercase name. */
 function metaTags(html: string) {
   const meta = new Map<string, string[]>();
-  const live = html.replace(/<!--[\s\S]*?-->/g, " ");
-  for (const [tag] of live.matchAll(/<meta\b[^>]*>/gi)) {
+  for (const tag of tagsOf(withoutComments(html), /<meta\b/gi)) {
     const name = (
       attribute(tag, "name") ?? attribute(tag, "property")
     )?.toLowerCase();
@@ -210,9 +215,9 @@ function parse(html: string, meta: Map<string, string[]>, url: URL): Page {
     names.map((n) => meta.get(n)?.[0]).find(Boolean);
 
   // <link rel="canonical" href="...">, in either attribute order.
-  const canonicalTag = [...html.matchAll(/<link\b[^>]*>/gi)]
-    .map(([tag]) => tag)
-    .find((tag) => /\brel\s*=\s*["']?canonical\b/i.test(tag));
+  const canonicalTag = tagsOf(html, /<link\b/gi).find((tag) =>
+    /\brel\s*=\s*["']?canonical\b/i.test(tag),
+  );
   const canonicalHref =
     canonicalTag
       ?.match(/\bhref\s*=\s*("([^"]*)"|'([^']*)')/i)
@@ -231,15 +236,7 @@ function parse(html: string, meta: Map<string, string[]>, url: URL): Page {
     imageUrl = image ? new URL(image, url).toString() : undefined;
   } catch {}
 
-  const text = decode(
-    html
-      .replace(
-        /<(script|style|noscript|svg|nav|footer|header|form)\b[\s\S]*?<\/\1>/gi,
-        " ",
-      )
-      .replace(/<!--[\s\S]*?-->/g, " ")
-      .replace(/<[^>]+>/g, " "),
-  )
+  const text = decode(textOf(html))
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, MAX_TEXT);
@@ -249,12 +246,16 @@ function parse(html: string, meta: Map<string, string[]>, url: URL): Page {
     canonical,
     title:
       first("citation_title", "og:title", "twitter:title") ??
-      clean(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]),
+      clean(titleOf(html)),
     description: first("og:description", "description", "twitter:description"),
     siteName: first("og:site_name"),
     type: first("og:type")?.toLowerCase(),
     imageUrl: imageUrl?.startsWith("https://") ? imageUrl : undefined,
-    authors: meta.get("citation_author") ?? meta.get("dc.creator") ?? [],
+    authors: (
+      meta.get("citation_author") ??
+      meta.get("dc.creator") ??
+      []
+    ).slice(0, MAX_AUTHORS),
     published: first(
       "citation_publication_date",
       "citation_date",

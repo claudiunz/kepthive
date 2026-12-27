@@ -30,16 +30,22 @@ const nextConfig: NextConfig = {
       permanent: true,
     },
   ],
+  poweredByHeader: false,
   headers: async () => [
     {
-      // Where people let an assistant into their library: another site can't
-      // show it inside its own page, to have them press Allow unknowingly.
-      source: "/connect/:path*",
+      // Another site can't show a page inside its own, to have people press a
+      // button such as Allow unknowingly, and files are only what they say.
+      source: "/:path*",
       headers: [
         { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
         { key: "X-Frame-Options", value: "DENY" },
-        { key: "Referrer-Policy", value: "same-origin" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
       ],
+    },
+    {
+      // Where people let an assistant in: the address holds the app's request.
+      source: "/connect/:path*",
+      headers: [{ key: "Referrer-Policy", value: "same-origin" }],
     },
   ],
   // Off until OpenNext supports Cache Components on Cloudflare Workers:

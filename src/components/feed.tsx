@@ -41,7 +41,8 @@ export function Feed({
               >
                 {author.name}
               </Link>{" "}
-              {KIND_LABELS[c.kind]}
+              {/* Anyone can use any name. This only one person has. */}@
+              {author.username} {KIND_LABELS[c.kind]}
               {c.rating && (
                 <span className="text-honey"> {"★".repeat(c.rating)}</span>
               )}

@@ -6,6 +6,7 @@ import { topicsOf } from "./categories";
 import { notRefused } from "./sites";
 import { hubUrl } from "./sync";
 import { canonicalUrl } from "./urls";
+import { UserError } from "./utils";
 
 // The hive: what people shared alongside the things you have. It only uses
 // public shares, never anyone's private saves.
@@ -146,7 +147,7 @@ export async function communityFinds(urls: string[]): Promise<Related[]> {
     signal: AbortSignal.timeout(15_000),
   }).catch(() => null);
   if (!response?.ok) {
-    throw new Error(
+    throw new UserError(
       `Couldn't reach ${new URL(hub).host}${response ? ` (${response.status})` : ""}.`,
     );
   }

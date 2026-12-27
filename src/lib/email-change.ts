@@ -93,18 +93,26 @@ export async function askEmailChange(
   account: { id: string; email: string },
   email: string,
 ) {
-  if ((await db.$count(verification, recentOf(account.id))) >= CHANGES_PER_HOUR)
-    throw new UserError("You've asked for a few links. Try again in an hour.");
+  const asked = () => db.$count(verification, recentOf(account.id));
+  const tooMany = () =>
+    new UserError("You've asked for a few links. Try again in an hour.");
+  if ((await asked()) >= CHANGES_PER_HOUR) throw tooMany();
 
   // Only the newest link works, so one sent to a mistyped address doesn't.
   await cancelEmailChange(account.id);
   const token = randomBytes(32).toString("base64url");
+  const id = crypto.randomUUID();
   await db.insert(verification).values({
-    id: crypto.randomUUID(),
+    id,
     identifier: identifierOf(token),
     value: `${account.id} ${email}`,
     expiresAt: new Date(Date.now() + LINK_MS),
   });
+  // Again with this one in it, as many may have asked at once.
+  if ((await asked()) > CHANGES_PER_HOUR) {
+    await db.delete(verification).where(eq(verification.id, id));
+    throw tooMany();
+  }
   // After the page is sent, so the time it takes tells nothing either.
   after(() => emailBoth(account.email, email, token));
 }

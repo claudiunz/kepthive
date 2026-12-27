@@ -37,6 +37,7 @@ import { fields, UserError } from "./utils";
 
 // How many links and notes can wait at once, so an account can't fill the database.
 const MAX_WAITING = 1000;
+const MAX_LINK = 2000;
 
 const schema = z.object({
   url: z.string().max(200_000).optional(),
@@ -59,11 +60,12 @@ export function linksIn(text: string) {
       line.match(/(?<!\S)[\w-]+(\.[\w-]+)*\.[a-z]{2,}([/?#:]\S*)?(?!\S)/gi) ??
       [];
     for (const match of found) {
+      if (match.length > MAX_LINK) continue;
       let typed = match.replace(/[.,;:!?'\]]+$/, "");
       // "(https://…)", but not Wikipedia's "/Alien_(film)".
       if (!typed.includes("(")) typed = typed.replace(/\).*$/, "");
       const link = typed.includes("://") ? typed : `https://${typed}`;
-      const url = link.length <= 2000 && canonicalUrl(link);
+      const url = link.length <= MAX_LINK && canonicalUrl(link);
       if (url && !links.has(url)) links.set(url, link);
     }
   }
@@ -168,6 +170,7 @@ export async function saveNote(
   input: NoteInput,
   projectId: string | null,
 ) {
+  await use(userId, "note");
   const { text } = input;
   const title = titleOf(input);
   if (projectId) {
@@ -345,7 +348,7 @@ export async function moveDrafts(
     .where(and(waitingFor(userId, notes), inArray(draft.id, ids)));
   const links = drafts.flatMap((d) => (d.url ? [{ ...d, url: d.url }] : []));
   const urls = links.map((l) => l.url);
-  const known = await findByLinks(urls);
+  const known = await findByLinks(userId, urls);
   const { refused } = await vetLinks(urls);
 
   const hosts = (link: (typeof links)[number]) => {

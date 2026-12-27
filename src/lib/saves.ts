@@ -79,7 +79,7 @@ import {
   sealRead,
   suggestSite,
 } from "./unlinked";
-import { addressOf, canonicalUrl, domainOf, homeOf } from "./urls";
+import { addressOf, canonicalUrl, domainOf, homeOf, speaksFor } from "./urls";
 import { fields, parseTags, UserError } from "./utils";
 
 // Things that are a page of their own, never the site they're on.
@@ -143,28 +143,31 @@ async function findItem(url: string) {
   return found;
 }
 
-/** The item for a link, also when it was saved before under another address. */
-async function findByLink(url: string) {
+/**
+ * The item for a link, also when you saved it before under another address. Only
+ * you: where someone else's link led is what they say, and could be anywhere.
+ */
+async function findByLink(userId: string, url: string) {
   const found = await findItem(url);
   if (found) return found;
   const [viaSave] = await db
     .select({ item })
     .from(save)
     .innerJoin(item, eq(save.itemId, item.id))
-    .where(eq(save.sourceUrl, url))
+    .where(and(eq(save.userId, userId), eq(save.sourceUrl, url)))
     .limit(1);
   return viaSave?.item;
 }
 
 /** The items for several links, by link, as findByLink finds one. */
-export async function findByLinks(urls: string[]) {
+export async function findByLinks(userId: string, urls: string[]) {
   const found = new Map<string, typeof item.$inferSelect>();
   if (!urls.length) return found;
   const viaSaves = await db
     .select({ url: save.sourceUrl, item })
     .from(save)
     .innerJoin(item, eq(save.itemId, item.id))
-    .where(inArray(save.sourceUrl, urls));
+    .where(and(eq(save.userId, userId), inArray(save.sourceUrl, urls)));
   for (const { url, item } of viaSaves) if (url) found.set(url, item);
   const items = await db.select().from(item).where(inArray(item.url, urls));
   for (const known of items) found.set(known.url, known);
@@ -298,7 +301,7 @@ export async function createSave(
 
   if (url) {
     await refuseSites(domainOf(url));
-    const known = await findByLink(url);
+    const known = await findByLink(userId, url);
     if (known) return addKnown(known);
   }
 
@@ -353,12 +356,22 @@ export async function createSave(
     output.item.title = output.item.title.trim() || fromPage.title;
     output.item.summary = output.item.summary.trim() || fromPage.summary;
   }
-  // On the hub, everyone sees the item. What came from your words, or a picture,
-  // stays on your save, and the item is described later from its page alone.
+  // On the hub, everyone sees the item. What came from your words, a picture or
+  // a page at another address stays on your save, and the item is described later
+  // from its page alone.
   const hub = isHub();
+  const elsewhere =
+    page !== null && address !== null && !speaksFor(page.url, address);
   const yours =
     hub &&
-    Boolean(input.text || input.image || read || input.tags?.length || wishes);
+    Boolean(
+      input.text ||
+        input.image ||
+        read ||
+        input.tags?.length ||
+        wishes ||
+        elsewhere,
+    );
   // Your choices win over the AI's.
   if (!hub && !described && input.tags?.length) output.item.tags = input.tags;
 
@@ -722,7 +735,11 @@ export async function listSaves(
     summary: summaries.find((x) => x.saveId === s.save.id)?.content ?? null,
     mentions: mentions
       .filter((m) => m.itemId === s.item.id)
-      .map((m) => ({ ...m.item, saved: savedIds.has(m.item.id) })),
+      .map((m) => ({
+        ...m.item,
+        saved: savedIds.has(m.item.id),
+        fromPage: m.fromPage,
+      })),
   }));
 }
 

@@ -8,7 +8,7 @@ const TRACKING_PARAMS =
 export function canonicalUrl(input: string): string | null {
   let url: URL;
   try {
-    url = new URL(input.includes("://") ? input : `https://${input}`);
+    url = new URL(withScheme(input));
   } catch {
     return null;
   }
@@ -23,6 +23,10 @@ export function canonicalUrl(input: string): string | null {
   url.pathname = url.pathname.replace(/\/+$/, "");
   return url.toString();
 }
+
+/** A link as typed, but always a full web address: "a.com" -> "https://a.com" */
+export const withScheme = (link: string) =>
+  link.includes("://") ? link : `https://${link}`;
 
 /** Whether two links are on the same site: the same host, or one inside the other. */
 export function sameSite(a: string, b: string) {
@@ -58,6 +62,16 @@ export function addressOf(
   return declared && sameSite(declared, landed) && samePage(declared, landed)
     ? declared
     : landed;
+}
+
+/**
+ * Whether what a page says can describe the address it's filed under: only when
+ * that's the page itself, maybe without its query. A page can name any address
+ * of its site as its main one, also one that's someone else's.
+ */
+export function speaksFor(landed: string, address: string) {
+  const [a, b] = [new URL(canonicalUrl(landed) ?? landed), new URL(address)];
+  return a.host === b.host && a.pathname === b.pathname;
 }
 
 // Platforms where every page is a different thing, never one tool's own site.

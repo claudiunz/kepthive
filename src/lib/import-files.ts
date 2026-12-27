@@ -102,8 +102,10 @@ function parseBookmarks(html: string): ImportedLink[] {
   let section: SaveStatus = "later";
   let last: ImportedLink | undefined;
 
+  // A name ends before the next one starts, and has a longest length: looking
+  // further for the end of each would take minutes in a file without any.
   const tokens =
-    /<dl\b[^>]*>|<\/dl>|<ul\b[^>]*>|<\/ul>|<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>|<a\b([^>]*)>([\s\S]*?)<\/a>|<dd>([^<]*)/gi;
+    /<dl\b[^<>]*>|<\/dl>|<ul\b[^<>]*>|<\/ul>|<h([1-6])\b[^<>]*>((?:(?!<h[1-6]\b|<\/h\1>)[\s\S]){0,5000})<\/h\1>|<a\b([^<>]*)>((?:(?!<a\b|<\/a>)[\s\S]){0,5000})<\/a>|<dd>([^<]*)/gi;
   for (const m of html.matchAll(tokens)) {
     const tag = m[0].slice(0, 3).toLowerCase();
     if (tag === "<dl" || tag === "<ul") {
@@ -259,7 +261,7 @@ function parseJson(text: string): ParsedFile | null {
 export function parseImportFile(text: string): ParsedFile | null {
   const start = text.trimStart().slice(0, 200).toLowerCase();
   if (start.startsWith("{") || start.startsWith("[")) return parseJson(text);
-  if (start.includes("<!doctype netscape") || /<a\s[^>]*href/i.test(text)) {
+  if (start.includes("<!doctype netscape") || /<a\s[^<>]*href/i.test(text)) {
     const pocket = /time_added=/i.test(text) && !/add_date=/i.test(text);
     return {
       source: pocket ? "Pocket" : "bookmarks",

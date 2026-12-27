@@ -20,7 +20,7 @@ import { listNotes, MAX_NOTE } from "./notes";
 import { listSaves } from "./saves";
 import { refusalOf, UncheckedSite, vetLinks } from "./sites";
 import { isHub } from "./sync";
-import { canonicalUrl, doiOf, domainOf } from "./urls";
+import { canonicalUrl, doiOf, domainOf, withScheme } from "./urls";
 import { parseTags, slugify, UserError } from "./utils";
 
 // Your library as it moves between instances, one entry per project, save, note
@@ -311,7 +311,7 @@ async function importRecord(
   const fieldsToSet = {
     updatedAt,
     syncedAt,
-    sourceUrl,
+    sourceUrl: sourceUrl && canonicalUrl(sourceUrl),
     status: record.save.status,
     ...(found.waiting && record.save.title && { title: record.save.title }),
     note: record.save.note || null,
@@ -440,7 +440,16 @@ async function importDraft(
   if (sorted) return false;
   await checkRoom(userId, 1);
 
-  const values = { userId, link, url, title, note: text, createdAt, syncedAt };
+  const values = {
+    userId,
+    // It's opened as it is, so "javascript:…" must not stay one.
+    link: link && withScheme(link),
+    url,
+    title,
+    note: text,
+    createdAt,
+    syncedAt,
+  };
   if (!url) {
     const added = await db
       .insert(draft)

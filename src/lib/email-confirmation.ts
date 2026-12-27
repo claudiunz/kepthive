@@ -90,6 +90,15 @@ const linkValue = (account: { id: string; email: string }) =>
 
 /** Emails a link that confirms an account's email. */
 export async function sendConfirmLink(account: { id: string; email: string }) {
+  const token = randomBytes(32).toString("base64url");
+  const id = crypto.randomUUID();
+  await db.insert(verification).values({
+    id,
+    identifier: PREFIX + (await hash(token)),
+    value: linkValue(account),
+    expiresAt: new Date(Date.now() + LINK_MS),
+  });
+  // Counted with this one in it, so asking many times at once doesn't help.
   const recent = await db.$count(
     verification,
     and(
@@ -98,16 +107,11 @@ export async function sendConfirmLink(account: { id: string; email: string }) {
       gt(verification.expiresAt, new Date()),
     ),
   );
-  if (recent >= EMAILS_PER_HOUR)
+  if (recent > EMAILS_PER_HOUR) {
+    await db.delete(verification).where(eq(verification.id, id));
     throw new UserError("You've asked for a few links. Try again in an hour.");
+  }
 
-  const token = randomBytes(32).toString("base64url");
-  await db.insert(verification).values({
-    id: crypto.randomUUID(),
-    identifier: PREFIX + (await hash(token)),
-    value: linkValue(account),
-    expiresAt: new Date(Date.now() + LINK_MS),
-  });
   // From the settings, never from the request, as in password-reset.ts.
   const link = new URL("/profile/confirm", process.env.BETTER_AUTH_URL);
   link.searchParams.set("token", token);

@@ -24,10 +24,14 @@ export function fields(form: FormData) {
  * link can't use sign-in to send people elsewhere.
  */
 export function localPath(value: unknown) {
-  if (typeof value !== "string" || !value.startsWith("/")) return "/honey";
-  // "//evil.com" and "/\evil.com" are other sites to a browser.
-  if (value.startsWith("//") || value.startsWith("/\\")) return "/honey";
-  return value;
+  const site = "https://this.site";
+  if (typeof value !== "string" || !URL.canParse(value, site)) return "/honey";
+  // Read as a browser would: to it, "//evil.com", "/\\evil.com" and a tab
+  // between the slashes are all another site.
+  const { origin, pathname, search, hash } = new URL(value, site);
+  if (!value.startsWith("/") || origin !== site || pathname.startsWith("//"))
+    return "/honey";
+  return pathname + search + hash;
 }
 
 export const MAX_TAGS = 10;

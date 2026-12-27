@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, like, sql } from "drizzle-orm";
 import { beforeEach, expect, test, vi } from "vitest";
 import { db } from "@/db";
 import { session, twoFactor, user, verification } from "@/db/schema";
@@ -81,6 +81,10 @@ const ASKED = "Redirected to /sign-in/code?next=%2Fhoney";
 const IN = "Redirected to /nectar";
 const SAVED = "Redirected to /settings";
 
+/** The app shows another code by now, but tests can't wait for it. */
+const aWhileLater = () =>
+  db.delete(verification).where(like(verification.identifier, "used-code:%"));
+
 /** Ana sets it up in Settings, without the last step. */
 async function setUp() {
   const { setup } = await setUpTwoFactorAction(
@@ -97,6 +101,7 @@ async function turnOn() {
   await expect(turnOnTwoFactorAction({}, form({ code }))).rejects.toThrow(
     SAVED,
   );
+  await aWhileLater();
   return setup;
 }
 
@@ -363,4 +368,52 @@ test("the command from the README lets someone back in", async () => {
   await expect(signIn()).rejects.toThrow("Redirected to /honey");
   // And they can turn it on again.
   await turnOn();
+});
+
+test("a code from the app works once, on the site and in the API", async () => {
+  const { secret } = await turnOn();
+  const code = appCode(secret);
+  newBrowser();
+  await expect(signIn()).rejects.toThrow(ASKED);
+  await expect(enterCode(code)).rejects.toThrow(IN);
+
+  // Someone who saw it, and knows the password.
+  newBrowser();
+  await expect(signIn()).rejects.toThrow(ASKED);
+  expect((await enterCode(code)).error).toMatch(/already used/);
+  const answer = await auth.handler(
+    new Request("https://kepthive.app/api/auth/two-factor/verify-totp", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: cookieHeader(),
+        origin: "https://kepthive.app",
+      },
+      body: JSON.stringify({ code }),
+    }),
+  );
+  expect(answer.status).toBe(400);
+  expect(await getUser()).toBeNull();
+
+  // The next one still works.
+  await expect(enterCode(appCode(secret, 0.5))).rejects.toThrow(IN);
+});
+
+test("two people using the same code at once don't both get in", async () => {
+  const { secret } = await turnOn();
+  newBrowser();
+  await expect(signIn()).rejects.toThrow(ASKED);
+  const cookie = cookieHeader();
+  const verify = () =>
+    auth.api
+      .verifyTOTP({
+        body: { code: appCode(secret) },
+        headers: new Headers({ cookie }),
+      })
+      .then(
+        () => "in",
+        () => "refused",
+      );
+  const results = await Promise.all([verify(), verify(), verify()]);
+  expect(results.filter((r) => r === "in")).toHaveLength(1);
 });

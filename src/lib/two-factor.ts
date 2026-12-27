@@ -24,6 +24,8 @@ export type Setup = {
 
 /** Better Auth's errors, in words that say what to do. */
 const MESSAGES: Record<string, string> = {
+  CODE_ALREADY_USED:
+    "That code was already used. Wait for the next one in your app.",
   INVALID_CODE:
     "That code isn't right. Use the newest one, and check that your phone's clock is right.",
   INVALID_BACKUP_CODE: "That backup code isn't right, or was already used.",

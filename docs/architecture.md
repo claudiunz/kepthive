@@ -147,7 +147,9 @@ stays on your save: its title, private summary and the links it mentions. The it
 separately, from its page. You see your own title until the page gives a name,
 which some pages, such as social posts behind a login, never do. An assistant
 reading your library therefore doesn't get other people's words from a link's
-title. What a page says about another link isn't used for that link either.
+title. What a page says about another link isn't used for that link either, and
+nor is where another account says a link leads: only your own saves are looked up by
+the link you pasted, everyone else's by the address the page itself is at.
 
 ### Limits
 
@@ -155,13 +157,15 @@ Each account has limits on what costs the hub, counted in the `usage` table
 (kept two days). Over a limit, the API answers `429` with a message and the
 app shows it; an instance syncing shows the hub's message too.
 
-| What                             | Default  | Setting                   |
-| -------------------------------- | -------- | ------------------------- |
-| Shares (picks, reviews, tips...) | 30/hour  | `LIMIT_SHARES_PER_HOUR`   |
-| Links reported                   | 20/day   | `LIMIT_REPORTS_PER_DAY`   |
-| New links to read and describe   | 100/day  | `LIMIT_NEW_LINKS_PER_DAY` |
-| Private summaries on request     | 50/day   | `LIMIT_SUMMARIES_PER_DAY` |
-| Synced saves                     | 1000/day | `LIMIT_SYNCED_PER_DAY`    |
+| What                             | Default  | Setting                     |
+| -------------------------------- | -------- | --------------------------- |
+| Shares (picks, reviews, tips...) | 30/hour  | `LIMIT_SHARES_PER_HOUR`     |
+| Links reported                   | 20/day   | `LIMIT_REPORTS_PER_DAY`     |
+| New links to read and describe   | 100/day  | `LIMIT_NEW_LINKS_PER_DAY`   |
+| Private summaries on request     | 50/day   | `LIMIT_SUMMARIES_PER_DAY`   |
+| Notes without a link             | 200/day  | `LIMIT_NOTES_PER_DAY`       |
+| Cells suggested                  | 10/day   | `LIMIT_SUGGESTIONS_PER_DAY` |
+| Synced saves                     | 1000/day | `LIMIT_SYNCED_PER_DAY`      |
 
 An account's first day gets 20% of each (`LIMIT_NEW_ACCOUNT_PERCENT`), so
 throwaway accounts are of little use. Sign-up and "Forgot password?" have a
@@ -302,6 +306,17 @@ them through `src/lib/email.ts`, the only file that knows the email services.
 - **The email has no name or username in it**, as anyone can sign up with someone
   else's email and choose those.
 
+## Names
+
+Anyone can choose any name, so `src/lib/names.ts` checks each one when an account is
+made or changed, whichever page or API it comes from.
+
+- **Some usernames are kept back**, such as `admin` and `support`, so nobody can
+  pose as the people who run the site. Admins can use them.
+- **Names are at most 80 characters**, and characters that hide or reorder text are
+  taken out.
+- **Names aren't unique, usernames are**, so what others share shows both.
+
 ## Confirming an email
 
 Anyone can type someone else's email at sign-up, so until it's confirmed the account
@@ -396,6 +411,8 @@ Better Auth's two-factor plugin makes and checks the codes, and
   the account's codes for 15 minutes. Codes asked for while signed in, such as to
   delete the account, count with [wrong passwords](#guessing-passwords). This
   applies whatever `LIMITS` says.
+- **A code works once** (`src/lib/used-codes.ts`), so one that was seen or copied
+  is of no use after you typed it. The app shows the next within 30 seconds.
 - **No "trust this device".** Staying signed in already saves typing codes, and
   it would be one more thing to steal.
 - **The QR code is drawn by the server**, so the secret goes to no other site.

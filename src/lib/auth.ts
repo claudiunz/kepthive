@@ -16,8 +16,10 @@ import {
   sendFirstLink,
 } from "./email-confirmation";
 import { countGuess, forgetGuesses, forgetRightGuess } from "./guessing";
+import { checkAccount } from "./names";
 import { connectPlugins } from "./oauth";
 import { cancelLinks, LINK_SECONDS, sendResetLink } from "./password-reset";
+import { eachCodeOnce } from "./used-codes";
 
 export type Role = "user" | "moderator" | "admin";
 
@@ -37,7 +39,18 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
   },
   // Our own link, as Better Auth's also works for whoever isn't signed in.
-  databaseHooks: { user: { create: { after: sendFirstLink } } },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (account) => checkAccount(account),
+        after: sendFirstLink,
+      },
+      update: {
+        before: async (changes, ctx) =>
+          checkAccount(changes, ctx?.context.session?.user),
+      },
+    },
+  },
   // Wrong passwords are limited on every form and API that asks for one.
   hooks: { before: countGuess, after: forgetRightGuess },
   // With the password alone, these turn two-factor sign-in off, or show what
@@ -67,6 +80,7 @@ export const auth = betterAuth({
   // settings (see two-factor.ts). Before bearer, so a password alone never gets
   // a token.
   // confirmBeforeTwoFactor: it needs a confirmed email first.
+  // eachCodeOnce: a code from the app can't be used again.
   // bearer: lets the mobile app call the API with a session token. Share
   // shortcuts and scripts use API keys from settings instead (see getUser).
   // captcha: Turnstile on the APIs to sign up and to ask for a password link,
@@ -79,6 +93,7 @@ export const auth = betterAuth({
     // 0: never skip the code on a "trusted" device. Staying signed in is enough.
     twoFactor({ trustDeviceMaxAge: 0 }),
     confirmBeforeTwoFactor,
+    eachCodeOnce,
     bearer(),
     ...(captchaSiteKey()
       ? [

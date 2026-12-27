@@ -10,8 +10,6 @@ import { UserError } from "./utils";
 // with (email and password) only changes with the current password, so an open
 // laptop isn't enough to take over an account.
 
-const MAX_NAME = 80;
-
 const newEmail = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
 /** Whether a new email is confirmed with a link, or changes straight away. */
@@ -38,13 +36,10 @@ export async function checkPassword(password: unknown) {
   );
 }
 
-/** Changes the name and username. Better Auth checks the username. */
+/** Changes the name and username. They're checked as they're stored (names.ts). */
 export async function changeDetails(name: unknown, username: unknown) {
   const newName = String(name ?? "").trim();
   const newUsername = String(username ?? "").trim();
-  if (!newName) throw new UserError("Add your name.");
-  if (newName.length > MAX_NAME)
-    throw new UserError(`Use at most ${MAX_NAME} characters for your name.`);
   if (!newUsername) throw new UserError("Choose a username.");
   await auth.api.updateUser({
     body: {
