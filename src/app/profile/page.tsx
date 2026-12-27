@@ -3,8 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getUser } from "@/lib/auth";
+import { hubUrl } from "@/lib/hub";
 import { confirmsEmail } from "@/lib/profile";
-import { DetailsForm, EmailForm, PasswordForm } from "./profile-forms";
+import {
+  DeleteForm,
+  DetailsForm,
+  EmailForm,
+  PasswordForm,
+} from "./profile-forms";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -14,6 +20,7 @@ async function Profile({
   const user = await getUser();
   if (!user) redirect("/sign-in?next=/profile");
   const { password } = await searchParams;
+  const hub = hubUrl();
 
   return (
     <div className="space-y-6">
@@ -59,6 +66,30 @@ async function Profile({
           , where you also find two-factor sign-in.
         </p>
         <PasswordForm changed={password === "changed"} />
+      </section>
+      <section className="card space-y-3">
+        <h2 className="font-medium">Delete your account</h2>
+        <p className="muted">
+          This deletes your account, saves, notes, drafts and jars, and
+          everything you shared. It can't be undone, so first download what you
+          want to keep from your{" "}
+          <Link href="/honey?jar=all" className="underline">
+            honey
+          </Link>{" "}
+          and{" "}
+          <Link href="/nectar" className="underline">
+            nectar
+          </Link>
+          . The descriptions of links you saved stay, as other people may have
+          saved them too. They don't say who did.
+        </p>
+        {hub && (
+          <p className="muted">
+            What you sent to {new URL(hub).host} stays there, until you delete
+            your account there too.
+          </p>
+        )}
+        <DeleteForm needsCode={Boolean(user.twoFactorEnabled)} />
       </section>
     </div>
   );

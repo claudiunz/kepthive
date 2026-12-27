@@ -43,7 +43,7 @@ function AuthForm({
   captchaKey,
   legal,
   next,
-  passwordChanged,
+  message,
 }: {
   hub: boolean;
   mode: Mode;
@@ -51,7 +51,7 @@ function AuthForm({
   captchaKey: string | null;
   legal: LegalPages;
   next?: string;
-  passwordChanged: boolean;
+  message?: string;
 }) {
   const [state, action, pending] = useActionState(
     authenticate,
@@ -66,9 +66,9 @@ function AuthForm({
       aria-label={signUp ? "Create an account" : "Sign in"}
       action={action}
     >
-      {passwordChanged && !signUp && !state.error && (
+      {message && !signUp && !state.error && (
         <p role="status" className="text-sm">
-          Your password is changed. Sign in with the new one.
+          {message}
         </p>
       )}
       <input type="hidden" name="mode" value={mode} />
@@ -183,20 +183,20 @@ function AuthForm({
  * captchaKey: the Turnstile site key, when sign-up has a captcha.
  * legal: the terms and privacy policy, when whoever runs this has them.
  * next: the page to return to afterwards, such as a link being saved.
- * passwordChanged: they come from setting a new password.
+ * message: what they just did, such as setting a new password.
  */
 export function SignIn({
   hub,
   captchaKey,
   legal,
   next,
-  passwordChanged,
+  message,
 }: {
   hub: boolean;
   captchaKey: string | null;
   legal: LegalPages;
   next?: string;
-  passwordChanged: boolean;
+  message?: string;
 }) {
   const [mode, setMode] = useState<Mode>("sign-in");
   return (
@@ -209,7 +209,7 @@ export function SignIn({
         captchaKey={captchaKey}
         legal={legal}
         next={next}
-        passwordChanged={passwordChanged}
+        message={message}
         onSwitch={() => setMode(mode === "sign-in" ? "sign-up" : "sign-in")}
       />
     </Welcome>

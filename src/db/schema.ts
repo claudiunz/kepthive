@@ -316,16 +316,20 @@ export const note = pgTable(
 );
 
 /** Details pulled from a source by the built-in AI or another tool. */
-export const extraction = pgTable("extraction", {
-  id: id(),
-  saveId: uuid("save_id")
-    .notNull()
-    .references(() => save.id, { onDelete: "cascade" }),
-  kind: extractionKind("kind").notNull(),
-  content: text("content").notNull(),
-  extractor: text("extractor").notNull(),
-  createdAt: createdAt(),
-});
+export const extraction = pgTable(
+  "extraction",
+  {
+    id: id(),
+    saveId: uuid("save_id")
+      .notNull()
+      .references(() => save.id, { onDelete: "cascade" }),
+    kind: extractionKind("kind").notNull(),
+    content: text("content").notNull(),
+    extractor: text("extractor").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.saveId)],
+);
 
 /** What someone's own words about a save mention. Only they see it. */
 export const saveMention = pgTable(

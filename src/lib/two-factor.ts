@@ -135,8 +135,20 @@ export async function codesLeft(userId: string) {
   return backupCodes.length;
 }
 
+/**
+ * Throws unless it's a code from the app of whoever is signed in, or one of
+ * their backup codes, which have a dash. Wrong ones are limited in guessing.ts.
+ */
+export async function checkCode(code: unknown) {
+  await verify(code, typed(code).includes("-"));
+}
+
 /** Finishes signing in after the password, with a code from the app or a backup code. */
 export async function signInWithCode(code: unknown, backup: boolean) {
+  await verify(code, backup);
+}
+
+async function verify(code: unknown, backup: boolean) {
   const request = { body: { code: typed(code) }, headers: await headers() };
   await clearly(
     backup ? auth.api.verifyBackupCode(request) : auth.api.verifyTOTP(request),

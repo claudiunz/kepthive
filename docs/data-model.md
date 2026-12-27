@@ -467,8 +467,7 @@ from the feed when they're sent.
 - **Copyright**: public pages show the summary, contributions and a link, never
   a copy of someone else's post, video or screenshot.
 - **Privacy**: account export and deletion from day one (GDPR). Deleting an
-  account removes saves, notes and attachments; contributions are removed or
-  anonymised, as the user chooses.
+  account removes its saves, notes and contributions. Items stay.
 - **Duplicates**: canonical URLs, plus a merge tool for moderators when two
   URLs are the same thing.
 - **Link rot**: keep the title, summary and image even if the page disappears.
