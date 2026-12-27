@@ -6,8 +6,9 @@ import {
   deleteContribution,
   parseContribution,
 } from "./contributions";
-import { checkShareable } from "./reports";
-import { isHub, publishToHub, unpublishFromHub } from "./sync";
+import { hubUrl } from "./hub";
+import { checkShareable, reportedAmong } from "./reports";
+import { getSyncTarget, isHub, publishToHub, unpublishFromHub } from "./sync";
 import { UserError } from "./utils";
 
 // Public sharing lives on the hub. On the hub, a share is stored there. On a
@@ -23,6 +24,31 @@ export async function share(userId: string, itemId: string, input: unknown) {
   await checkShareable(userId, found);
   const hubId = await publishToHub(userId, found.url, parsed);
   return contribute(userId, itemId, parsed, hubId);
+}
+
+/** What to ask about sharing. hub: its host, when sharing publishes it there. */
+export type ShareOffer = { itemId: string; hub: string | null };
+
+/**
+ * Whether to ask someone to share what they just saved. Not if they can't, as
+ * they reported it or aren't connected to the hub, or if they shared it before.
+ */
+export async function offerToShare(
+  userId: string,
+  itemId: string,
+): Promise<ShareOffer | undefined> {
+  const hub = hubUrl();
+  if (hub && !(await getSyncTarget(userId))) return;
+  if ((await reportedAmong(userId, [itemId])).size) return;
+  const [shared] = await db
+    .select({ id: contribution.id })
+    .from(contribution)
+    .where(
+      and(eq(contribution.userId, userId), eq(contribution.itemId, itemId)),
+    )
+    .limit(1);
+  if (shared) return;
+  return { itemId, hub: hub && new URL(hub).host };
 }
 
 export async function unshare(userId: string, id: string) {

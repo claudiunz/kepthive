@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { AskLink } from "@/components/ask-link";
 import { Field } from "@/components/field";
+import { ShareQuestion } from "@/components/share-question";
 import { TagInput } from "@/components/tag-input";
 import { parseTags } from "@/lib/utils";
 import { draftAction, type FormState, saveAction } from "../actions";
@@ -30,25 +31,36 @@ export function QuickSave({
   tags: string[];
 }) {
   const [state, action, pending] = useActionState(submit, {} as FormState);
+  const [answered, setAnswered] = useState(false);
   const v = state.values;
+  const done = state.message && (!state.shareOffer || answered);
 
-  // Opened by the bookmarklet as a small window: close it once saved.
+  // Opened by the bookmarklet as a small window: close it once there's nothing
+  // left to do in it.
   useEffect(() => {
-    if (!state.message || !window.opener) return;
+    if (!done || !window.opener) return;
     const timer = setTimeout(() => window.close(), 1500);
     return () => clearTimeout(timer);
-  }, [state.message]);
+  }, [done]);
 
   if (state.message) {
     return (
-      <div className="card space-y-3 text-center">
-        <p className="text-lg">{state.message}</p>
-        <Link
-          href={state.draft ? "/nectar" : "/honey"}
-          className="muted underline"
-        >
-          {state.draft ? "Open your nectar" : "Open your honey"}
-        </Link>
+      <div className="space-y-4">
+        <div className="card space-y-3 text-center">
+          <p className="text-lg">{state.message}</p>
+          <Link
+            href={state.draft ? "/nectar" : "/honey"}
+            className="muted underline"
+          >
+            {state.draft ? "Open your nectar" : "Open your honey"}
+          </Link>
+        </div>
+        {state.shareOffer && (
+          <ShareQuestion
+            offer={state.shareOffer}
+            onAnswer={() => setAnswered(true)}
+          />
+        )}
       </div>
     );
   }
