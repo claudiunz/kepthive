@@ -112,12 +112,14 @@ async function requireUser() {
 /** Everything is rendered per request, so refresh all pages after a change. */
 const refresh = () => revalidatePath("/", "layout");
 
+const SECRETS = new Set(["password", "repeat-password", "key"]);
+
 function failed(error: unknown, form?: FormData): FormState {
   const values = form
     ? Object.fromEntries(
         [...form.entries()]
           // Never send secrets back to the browser.
-          .filter(([k]) => k !== "password" && k !== "key")
+          .filter(([k]) => !SECRETS.has(k))
           .map(([k, v]) => [k, typeof v === "string" ? v : ""]),
       )
     : undefined;
@@ -591,6 +593,8 @@ export async function authenticate(
       const name = String(form.get("name"));
       const email = String(form.get("email"));
       const username = String(form.get("username"));
+      if (form.get("repeat-password") !== password)
+        throw new UserError("The two passwords aren't the same.");
       await formCaptcha(form);
       await auth.api.signUpEmail({ body: { name, email, password, username } });
     } else {
