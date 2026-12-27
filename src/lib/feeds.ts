@@ -17,7 +17,7 @@ import { db } from "@/db";
 import { category, contribution, item, save, user, vote } from "@/db/schema";
 import { inCategory, topicsOf } from "./categories";
 import { mentionIds } from "./mentions";
-import { notDangerous } from "./sites";
+import { notRefused } from "./sites";
 
 const published = eq(contribution.status, "published");
 
@@ -73,7 +73,7 @@ function contributions(filter?: SQL, viewerId?: string) {
     .innerJoin(item, eq(contribution.itemId, item.id))
     .innerJoin(category, eq(item.categoryId, category.id))
     .innerJoin(user, eq(contribution.userId, user.id))
-    .where(and(published, notDangerous(), filter))
+    .where(and(published, notRefused(), filter))
     .orderBy(desc(contribution.createdAt))
     .limit(50);
 }
@@ -128,7 +128,7 @@ export async function mostKept(categoryId: string) {
     .where(
       and(
         published,
-        notDangerous(),
+        notRefused(),
         eq(contribution.kind, "pick"),
         gt(contribution.createdAt, sql`now() - interval '30 days'`),
         inCategory(categoryId),
@@ -154,7 +154,7 @@ export async function searchItems(query: string) {
     .innerJoin(contribution, and(eq(contribution.itemId, item.id), published))
     .where(
       and(
-        notDangerous(),
+        notRefused(),
         or(
           ilike(item.title, pattern),
           ilike(item.summary, pattern),
@@ -209,7 +209,7 @@ function related(
     .where(
       and(
         inArray(item.id, mentionIds(itemId, side, viewerId)),
-        notDangerous(),
+        notRefused(),
         visibleTo(viewerId),
       ),
     );

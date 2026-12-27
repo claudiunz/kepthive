@@ -1,0 +1,1 @@
+ALTER TABLE "item" ADD COLUMN "labelled_adult" boolean DEFAULT false NOT NULL;

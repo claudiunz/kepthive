@@ -4,6 +4,7 @@ import { item, save } from "@/db/schema";
 import { describeLater, placeholdersFor } from "./describing";
 import { type ImportedLink, parseImportFile } from "./import-files";
 import { allowance, use } from "./limits";
+import { vetLinks } from "./sites";
 import { projectFor } from "./transfer";
 import { canonicalUrl } from "./urls";
 import { UserError } from "./utils";
@@ -15,6 +16,8 @@ import { UserError } from "./utils";
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_LINKS = 5000;
 const BATCH = 500;
+// Links whose sites are checked at once.
+const CHECKED = 100;
 
 export type ImportResult = {
   source: string;
@@ -24,6 +27,10 @@ export type ImportResult = {
   existing: number;
   // Over today's limit: these can be imported tomorrow.
   postponed: number;
+  // For adults, or on sites that aren't allowed: these can't be saved.
+  refused: number;
+  // Left out as the check couldn't be done: these can be imported later.
+  unchecked: number;
 };
 
 export async function importFile(
@@ -69,9 +76,29 @@ export async function importFile(
   const fresh = [...links.values()].filter((l) => !had.has(l.url));
 
   // Up to what today's limit allows; importing the file again adds the rest.
-  const take = Math.min(fresh.length, await allowance(userId, "sync"));
-  const adding = fresh.slice(0, take);
-  if (take) await use(userId, "sync", take);
+  const room = await allowance(userId, "sync");
+  const adding: ImportedLink[] = [];
+  let refused = 0;
+  let next = 0;
+  let down = false;
+  // Every site is checked before anything on it is added.
+  while (next < fresh.length && adding.length < room && !down) {
+    const some = fresh.slice(
+      next,
+      next + Math.min(CHECKED, room - adding.length),
+    );
+    const vetted = await vetLinks(some.map((l) => l.url));
+    adding.push(
+      ...some.filter(
+        (l) => !vetted.refused.has(l.url) && !vetted.unchecked.has(l.url),
+      ),
+    );
+    refused += vetted.refused.size;
+    next += some.length;
+    down = vetted.unchecked.size > 0;
+  }
+  const left = fresh.length - adding.length - refused;
+  if (adding.length) await use(userId, "sync", adding.length);
 
   const projects = new Map<string, string | null>();
   for (let i = 0; i < adding.length; i += BATCH) {
@@ -105,6 +132,8 @@ export async function importFile(
     found: links.size,
     added: adding.length,
     existing: had.size,
-    postponed: fresh.length - adding.length,
+    postponed: down ? 0 : left,
+    refused,
+    unchecked: down ? left : 0,
   };
 }

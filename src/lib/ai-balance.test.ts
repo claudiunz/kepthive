@@ -123,6 +123,7 @@ beforeEach(async () => {
     BETTER_AUTH_SECRET: "a secret only for these tests, long enough",
     LIMITS: "off",
     SITE_FILTER_URL: "off",
+    ADULT_FILTER_URL: "off",
     AI_PROVIDER: "openai-compatible",
     AI_BASE_URL: "https://ai.example/v1",
     AI_MODEL: "test",

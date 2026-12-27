@@ -18,6 +18,7 @@ import { checkRoom, listDrafts } from "./drafts";
 import { use } from "./limits";
 import { listNotes, MAX_NOTE } from "./notes";
 import { listSaves } from "./saves";
+import { refusalOf, UncheckedSite, vetLinks } from "./sites";
 import { isHub } from "./sync";
 import { canonicalUrl, doiOf, domainOf } from "./urls";
 import { parseTags, slugify, UserError } from "./utils";
@@ -483,6 +484,17 @@ async function clearDraft(userId: string, url: string, record: SaveRecord) {
 type Result =
   { ok: true; changed: boolean; url?: string } | { ok: false; error: string };
 
+/** The links in a save or draft: its own, and where it was found. */
+function linksOf(entry: Entry) {
+  const links =
+    entry.kind === "save"
+      ? [entry.url, entry.save.sourceUrl]
+      : entry.kind === "draft"
+        ? [entry.link]
+        : [];
+  return links.flatMap((link) => (link && canonicalUrl(link)) || []);
+}
+
 /**
  * Imports entries one by one and reports how each went. syncedAt: when they
  * came from the hub, so they needn't be sent back.
@@ -497,14 +509,24 @@ export async function importEntries(
   const cats = await approvedCategories();
   const results: Result[] = [];
   let waiting = false;
-  for (const raw of entries) {
-    const parsed = entrySchema.safeParse(raw);
+  const all = entries.map((raw) => entrySchema.safeParse(raw));
+  // Whoever runs the other copy can change its code, so what it says about a
+  // site doesn't count: every one is checked here before anything is kept.
+  const { refused, unchecked } = await vetLinks(
+    all.flatMap(({ data }) => (data ? linksOf(data) : [])),
+  );
+  for (const parsed of all) {
     if (!parsed.success) {
       results.push({ ok: false, error: "Something in it isn't valid." });
       continue;
     }
     const entry = parsed.data;
     try {
+      for (const link of linksOf(entry)) {
+        const why = refused.get(link);
+        if (why) throw refusalOf(domainOf(link), why);
+        if (unchecked.has(link)) throw new UncheckedSite(domainOf(link));
+      }
       let changed: boolean;
       let url: string | undefined;
       if (entry.kind === "project") {

@@ -53,6 +53,8 @@ vi.stubGlobal("fetch", async (input: URL) => {
 
 // This is the hub, so sharing stays here.
 vi.stubEnv("BETTER_AUTH_URL", "https://kepthive.app");
+// Sites for adults have their own tests (adult.test.ts).
+vi.stubEnv("ADULT_FILTER_URL", "off");
 vi.stubEnv("LIMITS", "off");
 vi.stubEnv("AI_PROVIDER", "none");
 
@@ -183,7 +185,9 @@ test("when the service is down, saving works and known dangers stay", async () =
   web.serviceDown = true;
   vi.spyOn(console, "error").mockImplementation(() => {});
 
-  expect(await checkSites(["bad.example"])).toEqual(new Set(["bad.example"]));
+  expect(await checkSites(["bad.example"])).toEqual(
+    new Map([["bad.example", "dangerous"]]),
+  );
   await createSave(ME, { url: "https://good.example/" });
   expect(await kept()).toHaveLength(1);
 });
@@ -193,7 +197,7 @@ test("with checks off, no one is asked and nothing is marked", async () => {
   web.asked = [];
   vi.stubEnv("SITE_FILTER_URL", "off");
   try {
-    expect(await checkSites(["bad.example"])).toEqual(new Set());
+    expect(await checkSites(["bad.example"])).toEqual(new Map());
     await createSave(ME, { url: BAD });
     expect(web.asked).toEqual([]);
   } finally {

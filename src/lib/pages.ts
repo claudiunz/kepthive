@@ -2,14 +2,15 @@ import * as http from "node:http";
 import * as https from "node:https";
 import { Readable } from "node:stream";
 import { lookupPublic, publicUrl } from "./public-url";
-import { DangerousSite, refuseDangerous } from "./sites";
+import { RefusedSite, refuseLabelled, refuseSites } from "./sites";
 import { canonicalUrl, domainOf } from "./urls";
 
 /**
  * Reads a public web page for the AI: its title, description, citation tags
  * and the start of its text. Returns null if the page can't be read; saving
- * then continues with just the link. Throws DangerousSite, without opening it,
- * if the link is on a dangerous site or redirects to one.
+ * then continues with just the link. Throws a RefusedSite, without opening it,
+ * if the link is on a refused site or redirects to one, and also if the page
+ * labels itself as for adults where those aren't allowed.
  */
 
 const TIMEOUT_MS = 8000;
@@ -37,6 +38,8 @@ export type Page = {
   text: string;
 };
 
+const siteOf = (url: URL) => domainOf(canonicalUrl(url.href) ?? url.href);
+
 export async function readPage(
   input: string,
   timeout = TIMEOUT_MS,
@@ -44,7 +47,7 @@ export async function readPage(
   try {
     let url = new URL(input.includes("://") ? input : `https://${input}`);
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      await refuseDangerous(domainOf(canonicalUrl(url.href) ?? url.href));
+      await refuseSites(siteOf(url));
       const response = await fetchPublic(url, {
         signal: AbortSignal.timeout(timeout),
         headers: {
@@ -63,12 +66,18 @@ export async function readPage(
         continue;
       }
       if (!response.ok) return null;
+      const rating = response.headers.get("rating");
+      if (rating && isAdultRating(rating)) await refuseLabelled(siteOf(url));
       if (!response.headers.get("content-type")?.includes("html")) return null;
-      return parse(await readCapped(response), url);
+      const html = await readCapped(response);
+      const meta = metaTags(html);
+      if (meta.get("rating")?.some(isAdultRating))
+        await refuseLabelled(siteOf(url));
+      return parse(html, meta, url);
     }
     return null;
   } catch (error) {
-    if (error instanceof DangerousSite) throw error;
+    if (error instanceof RefusedSite) throw error;
     return null;
   }
 }
@@ -93,12 +102,13 @@ async function fetchPublic(
       reject,
     );
   });
-  const { location, "content-type": type } = message.headers;
+  const { location, "content-type": type, rating } = message.headers;
   return new Response(Readable.toWeb(message) as ReadableStream, {
     status: message.statusCode,
     headers: {
       ...(location && { location }),
       ...(type && { "content-type": type }),
+      ...(rating && { rating: String(rating) }),
     },
   });
 }
@@ -155,17 +165,47 @@ function decode(text: string) {
 const clean = (text?: string) =>
   text ? decode(text).replace(/\s+/g, " ").trim() || undefined : undefined;
 
-function parse(html: string, url: URL): Page {
-  // <meta name|property="x" content="y">, in either attribute order.
+/** The page's <meta name|property="x" content="y"> tags, by lowercase name. */
+function metaTags(html: string) {
   const meta = new Map<string, string[]>();
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
-    const key = tag.match(/\b(?:name|property)\s*=\s*["']([^"']+)["']/i)?.[1];
-    const content = tag.match(/\bcontent\s*=\s*("([^"]*)"|'([^']*)')/i);
-    const value = clean(content?.[2] ?? content?.[3]);
-    if (!key || !value) continue;
-    const name = key.toLowerCase();
-    meta.set(name, [...(meta.get(name) ?? []), value]);
+  const live = html.replace(/<!--[\s\S]*?-->/g, " ");
+  for (const [tag] of live.matchAll(/<meta\b[^>]*>/gi)) {
+    const name = (
+      attribute(tag, "name") ?? attribute(tag, "property")
+    )?.toLowerCase();
+    const value = clean(attribute(tag, "content"));
+    if (name && value) meta.set(name, [...(meta.get(name) ?? []), value]);
   }
+  return meta;
+}
+
+/** An attribute of a tag: x="y", x='y' or, on minified pages, x=y. */
+const attribute = (tag: string, name: string) =>
+  tag
+    .match(
+      new RegExp(
+        `\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`,
+        "i",
+      ),
+    )
+    ?.slice(1)
+    .find((value) => value !== undefined);
+
+/**
+ * What sites for adults put in a "rating" meta tag or header, so filters can
+ * tell: https://www.rtalabel.org and
+ * https://developers.google.com/search/docs/specialty/explicit/guidelines
+ */
+const ADULT_RATINGS = new Set([
+  "adult",
+  "mature",
+  "rta-5042-1996-1400-1577-rta",
+]);
+
+const isAdultRating = (rating: string) =>
+  rating.split(",").some((r) => ADULT_RATINGS.has(r.trim().toLowerCase()));
+
+function parse(html: string, meta: Map<string, string[]>, url: URL): Page {
   const first = (...names: string[]) =>
     names.map((n) => meta.get(n)?.[0]).find(Boolean);
 

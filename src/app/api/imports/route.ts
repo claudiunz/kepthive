@@ -5,7 +5,7 @@ import { UserError } from "@/lib/utils";
 /**
  * Imports a file of links into your library: browser bookmarks (HTML), or a
  * Pocket, Raindrop or Karakeep export. Multipart form data with `file`.
- * Returns how many were found, added, already saved and postponed.
+ * Returns how many were found, added, already saved, postponed and refused.
  */
 export async function POST(request: Request) {
   const user = await getUser(request.headers);

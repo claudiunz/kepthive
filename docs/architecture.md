@@ -158,7 +158,7 @@ app shows it; an instance syncing shows the hub's message too.
 | What                             | Default  | Setting                   |
 | -------------------------------- | -------- | ------------------------- |
 | Shares (picks, reviews, tips...) | 30/hour  | `LIMIT_SHARES_PER_HOUR`   |
-| Links reported as dangerous      | 20/day   | `LIMIT_REPORTS_PER_DAY`   |
+| Links reported                   | 20/day   | `LIMIT_REPORTS_PER_DAY`   |
 | New links to read and describe   | 100/day  | `LIMIT_NEW_LINKS_PER_DAY` |
 | Private summaries on request     | 50/day   | `LIMIT_SUMMARIES_PER_DAY` |
 | Synced saves                     | 1000/day | `LIMIT_SYNCED_PER_DAY`    |
@@ -234,18 +234,56 @@ site's address. An answer of `0.0.0.0` means it's blocked. The answer is kept in
 - **If the service can't be reached**, its last answer counts and a new site is
   let through, so saving still works.
 
+### Sites for adults
+
+The hub is open to people from 16, so links for adults can't be saved or shared
+there. `ADULT_FILTER_URL` is a second DNS service, which blocks adult content as
+well as dangerous sites. A site only the second one blocks is `adult`. It's on by
+default on the hub and off elsewhere, as your own instance is up to you.
+
+- **It can't be saved**, so unlike a dangerous link it doesn't wait in nectar, and
+  can't be kept anyway. `addSave` refuses it, whichever way it arrives. Pasted,
+  imported and synced lists leave it out and say so.
+- **It's never opened**, also when a short link leads there, and never public.
+- **What you write is checked too**: a review or tip can't link to one.
+- **The hub never trusts another copy.** Anyone can change the code they run, so
+  the hub checks every site itself, in each synced, imported or shared link, before
+  it keeps anything. If the service doesn't answer for a new site, that link is
+  refused for now and stays unsent. Something you save on the hub itself still
+  works then, and is checked when you next see it.
+- **Before a link goes public** the hub also follows it, if it hasn't read it yet, to
+  see where it leads. In a private library that happens later, in the background.
+- **A page can say so itself**, with the [RTA label](https://www.rtalabel.org) or a
+  `rating` of `adult` or `mature`, in a meta tag or header. `readPage` looks for it
+  on every page it reads, and that link is then refused, also when its site isn't on
+  the list. A page that can't be read, or has no label, isn't caught.
+- **Found out later**: it leaves the public pages and can't be shared. A save made
+  before stays in that person's honey, with a notice, as deleting someone's things
+  without asking is worse. That includes a synced or imported link whose page turns
+  out to have a label, as those pages are read in the background.
+- **A moderator can allow a site** that the list, or a label on its pages, is wrong
+  about. That never lets a dangerous one through.
+
 ### Reports
 
-New scam sites take a while to reach any list, so people can report a link
-(`src/lib/reports.ts`).
+New bad sites take a while to reach any list, and a list of sites can't tell about one
+page, so people can report a link (`src/lib/reports.ts`), as dangerous or as not
+suitable for people under 18.
 
-- **A report only changes what its author sees**: a warning, and they can't
+- **A report only changes what its author sees**: a notice, and they can't
   share the link. Otherwise anyone could take down a site they dislike.
 - **Moderators review reports of public links** at `/admin/reports`. A link that's
   only in private libraries stays private, reported or not.
 - **Blocking covers the whole site**, exactly like one on the list: it's never
-  opened, and its shares are hidden. It stays until it's unblocked there,
+  opened, and its shares are hidden. That includes what's under it, such as
+  `old.reddit.com` for `reddit.com`, and its other addresses, such as `redd.it`
+  (`addressesOf` in `src/lib/urls.ts`). It stays until it's unblocked there,
   whatever the list says and even with checks off.
+- **One link can be blocked** when it's not suitable for people under 18 but its site
+  is fine otherwise, such as a post on Reddit.
+- **A site can be blocked by name**, without a report. It's `banned`: like a site for
+  adults, nothing on it can be saved, shared or synced here, but the message says it
+  isn't allowed. What people saved before stays theirs, with a notice.
 - **Each instance has its own reports.** Public links live on the hub, so that's
   where to report them for everyone.
 

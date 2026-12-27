@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { DangerNotice, ReportedNotice } from "@/components/danger-notice";
+import {
+  DangerNotice,
+  RefusedNotice,
+  ReportedNotice,
+} from "@/components/danger-notice";
 import { EditSave } from "@/components/edit-save";
 import { Markdown } from "@/components/markdown";
 import { MentionPills } from "@/components/mention-pills";
@@ -25,7 +29,17 @@ type Project = { id: string; name: string };
 
 /** One save: a calm card to read, with its edit form one click away. */
 export function SaveCard({
-  row: { save, item, topics, project, mentions, summary, danger, reported },
+  row: {
+    save,
+    item,
+    topics,
+    project,
+    mentions,
+    summary,
+    danger,
+    refused,
+    reported,
+  },
   projects,
   tags,
   showProject,
@@ -42,7 +56,8 @@ export function SaveCard({
   // Whether you've connected to the hub to sync saves to.
   sync: boolean;
 }) {
-  const warned = danger !== null || reported;
+  // Something's wrong with it, so it can't be shared.
+  const warned = danger !== null || refused !== null || reported !== null;
   const meta = [
     item.authors.join(", "),
     item.published?.slice(0, 4),
@@ -54,10 +69,10 @@ export function SaveCard({
     <li className="card">
       {warned && (
         <div className="mb-3">
-          {danger ? (
-            <DangerNotice host={danger} />
-          ) : (
-            <ReportedNotice itemId={item.id} />
+          {danger && <DangerNotice host={danger} />}
+          {!danger && refused && <RefusedNotice why={refused} />}
+          {!danger && !refused && reported && (
+            <ReportedNotice itemId={item.id} reason={reported} />
           )}
         </div>
       )}

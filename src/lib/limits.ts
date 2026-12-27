@@ -15,7 +15,7 @@ const DAY = 24 * HOUR;
 const ACTIONS = {
   // Picks, reviews, tips and guides shared.
   share: { env: "LIMIT_SHARES_PER_HOUR", max: 30, window: HOUR },
-  // Links reported as dangerous.
+  // Links reported.
   report: { env: "LIMIT_REPORTS_PER_DAY", max: 20, window: DAY },
   // New links this instance reads and describes with AI.
   describe: { env: "LIMIT_NEW_LINKS_PER_DAY", max: 100, window: DAY },

@@ -337,18 +337,20 @@ function addSortingTools(server: McpServer, userId: string, notes: boolean) {
     ({ ids, project: name }) =>
       answer(async () => {
         const project = await destination(userId, name);
-        const { moved, dangerous, postponed } = await moveDrafts(
+        const { moved, dangerous, refused, postponed } = await moveDrafts(
           userId,
           ids,
           project.id,
           notes,
         );
         const missing =
-          new Set(ids).size - moved - dangerous.length - postponed;
+          new Set(ids).size - moved - dangerous.length - refused - postponed;
         return [
           `Moved ${moved} to ${project.name}.`,
           dangerous.length &&
             `These stay in Drafts. Warn the person, who can still move them there:\n${dangerous.map((d) => draftBrief({ ...d, note: null })).join("\n")}`,
+          refused &&
+            `${refused} stay in Drafts because they're for adults only or on a site that isn't allowed, so they can't be saved. The person can dismiss them.`,
           postponed &&
             `${postponed} stay in Drafts, over today's limit for new links. Move them tomorrow.`,
           missing &&

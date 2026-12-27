@@ -27,8 +27,10 @@ import {
   checkSites,
   DangerousSite,
   dangerIn,
-  dangerousAmong,
   hostsOf,
+  problemsAmong,
+  refusalOf,
+  vetLinks,
 } from "./sites";
 import { canonicalUrl, domainOf } from "./urls";
 import { fields, UserError } from "./utils";
@@ -79,21 +81,29 @@ export async function checkRoom(userId: string, adding: number) {
 
 /**
  * Drops links in Drafts, or a note when there's text and no link. Nothing is
- * opened or described: only the sites' names are checked. A title and note,
- * e.g. from the bookmarklet, are kept when there's a single link.
+ * opened or described: only the sites' names are checked, and links that can't be
+ * kept are left out. A title and note, e.g. from the bookmarklet, are kept when
+ * there's a single link.
  */
 export async function addDrafts(userId: string, form: FormData) {
   const parsed = schema.safeParse(fields(form));
   if (!parsed.success) throw new UserError("That's too much at once.");
   if (!parsed.data.url && parsed.data.text) {
     await saveNote(userId, parseNote(form), null);
-    return { added: 1, known: 0, dangerous: [] };
+    return { added: 1, known: 0, dangerous: [], refused: [] };
   }
   const links = linksIn(parsed.data.url ?? "");
   if (!links.size) throw new UserError("Add a link or a note.");
   await checkRoom(userId, links.size);
+  const vetted = await vetLinks([...links.keys()]);
+  for (const [url, why] of vetted.refused) {
+    // Nothing else to add: say why.
+    if (links.size === 1 && links.has(url)) throw refusalOf(domainOf(url), why);
+    links.delete(url);
+  }
+  const refused = [...new Set([...vetted.refused.keys()].map(domainOf))];
 
-  const single = links.size === 1;
+  const single = links.size === 1 && !refused.length;
   const title = (single && parsed.data.title?.trim().slice(0, 300)) || null;
   const note = (single && parsed.data.text?.trim().slice(0, 2000)) || null;
   const rows = await db
@@ -113,8 +123,9 @@ export async function addDrafts(userId: string, form: FormData) {
     // Postgres sets xmax on rows it updated, not on new ones.
     .returning({ isNew: sql<boolean>`xmax = 0` });
   const added = rows.filter((r) => r.isNew).length;
-  const dangerous = await checkSites([...links.keys()].map(domainOf));
-  return { added, known: rows.length - added, dangerous: [...dangerous] };
+  const problems = await problemsAmong([...links.keys()].map(domainOf));
+  const dangerous = [...problems.keys()];
+  return { added, known: rows.length - added, dangerous, refused };
 }
 
 /**
@@ -174,15 +185,15 @@ export async function listDrafts(userId: string) {
     .from(draft)
     .where(eq(draft.userId, userId))
     .orderBy(desc(draft.createdAt), desc(draft.id));
-  const dangerous = await dangerousAmong(drafts.flatMap(hostsOf));
-  return drafts.map((d) => ({ ...d, danger: dangerIn(dangerous, d) }));
+  const problems = await problemsAmong(drafts.flatMap(hostsOf));
+  return drafts.map((d) => ({ ...d, danger: dangerIn(problems, d) }));
 }
 
 export async function getDraft(userId: string, id: string) {
   const [found] = await db.select().from(draft).where(own(userId, id));
   if (!found) return null;
-  const dangerous = await dangerousAmong(hostsOf(found));
-  return { ...found, danger: dangerIn(dangerous, found) };
+  const problems = await problemsAmong(hostsOf(found));
+  return { ...found, danger: dangerIn(problems, found) };
 }
 
 /** Your drafts, or only the links among them. */
@@ -215,11 +226,11 @@ export async function nextDrafts(
     )
     .orderBy(asc(draft.id))
     .limit(max);
-  const dangerous = await dangerousAmong(drafts.flatMap(hostsOf));
+  const problems = await problemsAmong(drafts.flatMap(hostsOf));
   return drafts.map((d) => ({
     ...d,
     note: notes ? d.note : null,
-    danger: dangerIn(dangerous, d),
+    danger: dangerIn(problems, d),
   }));
 }
 
@@ -319,7 +330,8 @@ async function addToNote(userId: string, itemId: string, text: string) {
  * Moves several drafts to a project at once. New links become placeholders,
  * described later (see describing.ts), so this is quick and runs no AI. What
  * can't move stays in Drafts: links that are dangerous, and new ones over
- * today's limit. Without notes, drafts that have no link are left alone.
+ * today's limit. So do links that can't be kept, which can only be dismissed. Without
+ * notes, drafts that have no link are left alone.
  */
 export async function moveDrafts(
   userId: string,
@@ -332,17 +344,20 @@ export async function moveDrafts(
     .from(draft)
     .where(and(waitingFor(userId, notes), inArray(draft.id, ids)));
   const links = drafts.flatMap((d) => (d.url ? [{ ...d, url: d.url }] : []));
-  const known = await findByLinks(links.map((l) => l.url));
+  const urls = links.map((l) => l.url);
+  const known = await findByLinks(urls);
+  const { refused } = await vetLinks(urls);
 
   const hosts = (link: (typeof links)[number]) => {
     const item = known.get(link.url);
     return [...hostsOf(link), ...(item ? hostsOf(item) : [])];
   };
-  const flagged = await checkSites(links.flatMap(hosts));
+  const problems = await checkSites(links.flatMap(hosts));
   const dangerous = [];
   const safe = [];
   for (const link of links) {
-    const host = hosts(link).find((h) => h && flagged.has(h));
+    if (refused.has(link.url)) continue;
+    const host = hosts(link).find((h) => h && problems.get(h) === "dangerous");
     if (!host) {
       safe.push(link);
       continue;
@@ -375,7 +390,12 @@ export async function moveDrafts(
     moved++;
   }
   if (created.size) describeLater();
-  return { moved, dangerous, postponed: fresh.length - room };
+  return {
+    moved,
+    dangerous,
+    refused: refused.size,
+    postponed: fresh.length - room,
+  };
 }
 
 /**

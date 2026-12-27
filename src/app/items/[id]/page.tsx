@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CommunityFinds, FindsList } from "@/components/community-finds";
-import { DangerNotice, ReportedNotice } from "@/components/danger-notice";
+import {
+  DangerNotice,
+  RefusedNotice,
+  ReportedNotice,
+} from "@/components/danger-notice";
 import { DescribeButton } from "@/components/describe-button";
 import { EditSave } from "@/components/edit-save";
 import { Feed } from "@/components/feed";
@@ -22,7 +26,14 @@ import { listProjects } from "@/lib/projects";
 import { relatedTo } from "@/lib/related";
 import { reportedAmong } from "@/lib/reports";
 import { getSave, getSummary, listMentions, listTags } from "@/lib/saves";
-import { checkLater, dangerIn, dangerousAmong, hostsOf } from "@/lib/sites";
+import {
+  checkLater,
+  dangerIn,
+  hostsOf,
+  isAdult,
+  problemsAmong,
+  refusedIn,
+} from "@/lib/sites";
 import { hubUrl } from "@/lib/sync";
 import { saveItemAction } from "../../actions";
 import { ContributeForm } from "./contribute-form";
@@ -55,11 +66,17 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
     found;
   const title = saved?.title ?? item.title;
   const type = typeLabel(item.type);
-  const danger = dangerIn(await dangerousAmong(hostsOf(item)), item);
+  const problems = await problemsAmong(hostsOf(item));
+  const danger = dangerIn(problems, item);
+  const refused =
+    refusedIn(problems, item)?.why ?? (isAdult(item) ? "adult" : null);
   checkLater(hostsOf(item));
   const reported =
-    user !== null && (await reportedAmong(user.id, [item.id])).size > 0;
-  const warned = danger !== null || reported;
+    (user && (await reportedAmong(user.id, [item.id])).get(item.id)) ?? null;
+  // Something's wrong with it, so it can't be shared.
+  const warned = danger !== null || refused !== null || reported !== null;
+  // Your own library still opens a link that can't be shared.
+  const unsafe = danger !== null || reported === "dangerous";
   const summary = saved && (await getSummary(saved.userId, saved.id));
   // The same as on your save in Honey. Others get those they can open.
   const own = saved && (await listMentions(saved.userId, saved.id));
@@ -67,7 +84,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
   const jar = jars.find((j) => j.id === saved?.projectId);
   const ai = saved !== null && !warned && (await canUseAi(saved.userId));
   // A link shared from another instance, not described yet: try again now.
-  if (!item.describedAt && !danger) describeLater(item.id);
+  if (!item.describedAt && !danger && !refused) describeLater(item.id);
   const hub = hubUrl();
   // On the hub, the hive is right here: show it to everyone.
   const finds = hub ? [] : await relatedTo([item.id]);
@@ -98,10 +115,10 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
       <header className="mb-8">
         {warned && (
           <div className="mb-6">
-            {danger ? (
-              <DangerNotice host={danger} />
-            ) : (
-              <ReportedNotice itemId={item.id} />
+            {danger && <DangerNotice host={danger} />}
+            {!danger && refused && <RefusedNotice why={refused} />}
+            {!danger && !refused && reported && (
+              <ReportedNotice itemId={item.id} reason={reported} />
             )}
           </div>
         )}
@@ -117,7 +134,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
         {type && <p className="muted mb-1">{type}</p>}
         <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
         <p className="my-3 text-stone-700 dark:text-neutral-300">
-          {item.describedAt || danger
+          {item.describedAt || danger || refused
             ? item.summary
             : "Describing this link… Check back in a minute."}
         </p>
@@ -142,7 +159,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
           ) : (
             cells
           )}
-          {!warned && (
+          {!unsafe && (
             <a
               href={item.url}
               target="_blank"
