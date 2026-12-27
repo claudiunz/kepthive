@@ -102,6 +102,7 @@ beforeEach(async () => {
   vi.stubEnv("BETTER_AUTH_URL", "https://kepthive.app");
   vi.stubEnv("LIMITS", "off");
   vi.stubEnv("SITE_FILTER_URL", "off");
+  vi.stubEnv("ADULT_FILTER_URL", "off");
   vi.stubEnv("AI_PROVIDER", "none");
   Object.assign(web, { title: null, after: [], asked: [], mentions: "" });
   await db.delete(item);

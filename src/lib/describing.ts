@@ -21,7 +21,7 @@ import { describeFromPage, isNamed } from "./describe";
 import { LimitError, use } from "./limits";
 import { addMentions, safeMentions } from "./mentions";
 import { type Page, readPage } from "./pages";
-import { DangerousSite, notDangerous } from "./sites";
+import { AdultSite, notRefused, RefusedSite } from "./sites";
 import { canonicalUrl, doiOf, domainOf } from "./urls";
 import { parseTags, UserError } from "./utils";
 
@@ -76,13 +76,24 @@ export async function itemForLink(link: string, userId?: string) {
   return { id: found.id, url, waiting: !found.describedAt };
 }
 
-/** Reads an item's page. If it leads to a dangerous site, the item remembers. */
+/**
+ * Reads an item's page. If it leads to a refused site, or labels itself as for
+ * adults, the item remembers.
+ */
 export async function readItem({ id, url }: { id: string; url: string }) {
   try {
     return await readPage(url);
   } catch (error) {
-    if (error instanceof DangerousSite && error.host !== domainOf(url))
-      await db.update(item).set({ leadsTo: error.host }).where(eq(item.id, id));
+    if (error instanceof RefusedSite) {
+      const leadsTo = error.host === domainOf(url) ? undefined : error.host;
+      const labelledAdult =
+        (error instanceof AdultSite && error.link) || undefined;
+      if (leadsTo || labelledAdult)
+        await db
+          .update(item)
+          .set({ leadsTo, labelledAdult })
+          .where(eq(item.id, id));
+    }
     throw error;
   }
 }
@@ -135,7 +146,7 @@ async function firstKeeper(itemId: string) {
  * Describes a placeholder from its page alone, with this instance's own AI and
  * neutral prompt: nothing anyone wrote about it goes in. Without a payer, it's
  * whoever has kept it longest. If the AI doesn't run for them, the page alone
- * describes it. Returns whether it was described. One on a dangerous site isn't
+ * describes it. Returns whether it was described. One on a refused site isn't
  * opened: it waits until the site is off the list.
  */
 export async function describeItem(
@@ -160,7 +171,7 @@ export async function describeItem(
   try {
     page = await readItem(claimed);
   } catch (error) {
-    if (error instanceof DangerousSite) return false;
+    if (error instanceof RefusedSite) return false;
     throw error;
   }
   const cats = await approvedCategories();
@@ -236,7 +247,7 @@ export function describeLater(first?: string, payer?: Payer) {
         .where(
           and(
             isNull(item.describedAt),
-            notDangerous(),
+            notRefused(),
             // Not what a page only mentions: that can wait until someone
             // opens or saves it.
             or(
@@ -315,7 +326,7 @@ export async function placeholdersFor(urls: string[]) {
 function waitingFor(userId: string) {
   return and(
     isNull(item.describedAt),
-    notDangerous(),
+    notRefused(),
     or(isNull(item.describeTriedAt), lt(item.describeTriedAt, RETRY_AFTER)),
     exists(
       db

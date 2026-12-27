@@ -18,9 +18,12 @@ import {
   setItemTopics,
   topicsOf,
 } from "./categories";
+import { linksIn } from "./drafts";
 import { use } from "./limits";
 import { notify } from "./notifications";
 import { checkShareable } from "./reports";
+import { requireChecked } from "./sites";
+import { domainOf } from "./urls";
 import { UserError } from "./utils";
 
 const schema = z.object({
@@ -63,6 +66,8 @@ export async function contribute(
   const [target] = await db.select().from(item).where(eq(item.id, itemId));
   if (!target) throw new UserError("Item not found.");
   await checkShareable(userId, target);
+  // What you write is public too, with any links in it.
+  if (body) await requireChecked(...[...linksIn(body).keys()].map(domainOf));
   const cats = await approvedCategories();
   const topics = cleanTopics(suggested, cats);
   await fillTopics(target, topics, cats);

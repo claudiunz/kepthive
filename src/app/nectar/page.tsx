@@ -48,7 +48,7 @@ async function Drafts() {
         </p>
         <p className="muted mt-2">
           Until then, nothing is opened or described. Only each site's name is
-          checked against a list of dangerous sites.
+          checked against lists of sites to avoid.
         </p>
       </header>
 

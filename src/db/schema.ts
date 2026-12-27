@@ -37,6 +37,10 @@ export const ITEM_TYPES = [
   "other",
 ] as const;
 export const SAVE_STATUSES = ["later", "done", "kept", "dropped"] as const;
+// What's wrong with a link or its site: malware or phishing, not suitable for
+// people under 18, or not allowed here, which only a moderator decides.
+export const LINK_PROBLEMS = ["dangerous", "adult", "banned"] as const;
+export const REPORT_REASONS = ["dangerous", "adult"] as const;
 export const CONTRIBUTION_KINDS = ["pick", "review", "tip", "guide"] as const;
 export const EXTRACTION_KINDS = [
   "summary",
@@ -58,6 +62,7 @@ export const NOTIFICATION_TYPES = [
 ] as const;
 
 export const itemType = pgEnum("item_type", ITEM_TYPES);
+export const linkProblem = pgEnum("link_problem", LINK_PROBLEMS);
 export const saveStatus = pgEnum("save_status", SAVE_STATUSES);
 export const contributionKind = pgEnum("contribution_kind", CONTRIBUTION_KINDS);
 export const contributionStatus = pgEnum("contribution_status", [
@@ -136,8 +141,13 @@ export const item = pgTable(
       .references(() => category.id),
     tags: text("tags").array().default([]).notNull(),
     language: text("language"),
-    // Another site it leads to that was dangerous, e.g. behind a short link.
+    // Another site it leads to that was refused, e.g. behind a short link.
     leadsTo: text("leads_to"),
+    // When a moderator found this one link unsuitable for people under 18, on a
+    // site that's fine otherwise.
+    adultAt: timestamp("adult_at"),
+    // Its page labels itself as for adults.
+    labelledAdult: boolean("labelled_adult").default(false).notNull(),
     // When this instance described it. Empty while it's a placeholder for a
     // link another instance shared or synced, waiting for its own description.
     describedAt: timestamp("described_at").defaultNow(),
@@ -154,19 +164,24 @@ export const item = pgTable(
 );
 
 /**
- * Whether a site was reported for malware or phishing, when last checked, or
- * was blocked by a moderator. One row per site, so it covers every draft, save
- * and share on it.
+ * Whether a site was reported for malware or phishing, or is for adults, when
+ * last checked, and what a moderator decided. One row per site, so it covers
+ * every draft, save and share on it.
  */
 export const siteCheck = pgTable("site_check", {
   host: text("host").primaryKey(),
   dangerous: boolean("dangerous").notNull(),
+  adult: boolean("adult").default(false).notNull(),
   checkedAt: timestamp("checked_at").defaultNow().notNull(),
-  // Set by a moderator, and kept whatever the checks say.
+  // Set by a moderator, and kept whatever the checks say. It covers everything
+  // under the site too, such as old.example.com.
   blockedAt: timestamp("blocked_at"),
   blockedBy: text("blocked_by").references(() => user.id, {
     onDelete: "set null",
   }),
+  blockedFor: linkProblem("blocked_for").default("dangerous").notNull(),
+  // When a moderator said it isn't for adults, whatever the checks say.
+  allowedAt: timestamp("allowed_at"),
 });
 
 /** What an item is about: up to 3 categories, so it shows in each. */
@@ -356,8 +371,8 @@ export const contribution = pgTable(
 );
 
 /**
- * A link someone reported as dangerous. It only changes what they see, until a
- * moderator blocks the site. Private saves are never shown to moderators.
+ * A link someone reported as dangerous, or as not suitable for people under 18.
+ * It only changes what they see, until a moderator blocks the link or its site. Private saves are never shown to moderators.
  */
 export const report = pgTable(
   "report",
@@ -366,7 +381,11 @@ export const report = pgTable(
     itemId: uuid("item_id")
       .notNull()
       .references(() => item.id, { onDelete: "cascade" }),
-    // When a moderator dismissed it or blocked the site.
+    reason: linkProblem("reason")
+      .$type<ReportReason>()
+      .default("dangerous")
+      .notNull(),
+    // When a moderator dismissed it, or blocked the link or its site.
     reviewedAt: timestamp("reviewed_at"),
     createdAt: createdAt(),
   },
@@ -451,6 +470,8 @@ export type Item = typeof item.$inferSelect;
 export type Category = typeof category.$inferSelect;
 export type Project = typeof project.$inferSelect;
 export type ItemType = (typeof ITEM_TYPES)[number];
+export type LinkProblem = (typeof LINK_PROBLEMS)[number];
+export type ReportReason = (typeof REPORT_REASONS)[number];
 export type SaveStatus = (typeof SAVE_STATUSES)[number];
 export type ContributionKind = (typeof CONTRIBUTION_KINDS)[number];
 export type KeyAccess = (typeof KEY_ACCESS)[number];

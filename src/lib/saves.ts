@@ -61,10 +61,14 @@ import { projectIdFor } from "./projects";
 import { reportedAmong } from "./reports";
 import {
   dangerIn,
-  dangerousAmong,
   hostsOf,
-  notDangerous,
-  refuseDangerous,
+  isAdult,
+  notRefused,
+  problemsAmong,
+  refusedIn,
+  refuseItem,
+  refuseSites,
+  refuseUnkeepable,
 } from "./sites";
 import {
   isAbout,
@@ -207,6 +211,7 @@ const mentionedItem = (url: string, thing: ExtractedThing, cats: Categories) =>
 /**
  * Adds an item to your library, in a project or the general library. If it's
  * already saved, it moves to the given project. Returns the save only if new.
+ * Every save of one link goes through here, so nothing refused gets in.
  */
 async function addSave(
   userId: string,
@@ -219,6 +224,7 @@ async function addSave(
     sourceUrl?: string | null;
   } = {},
 ) {
+  await refuseUnkeepable(itemId);
   const [created] = await db
     .insert(save)
     .values({
@@ -251,7 +257,7 @@ export const linkIn = (input: SaveInput, ai: boolean) =>
  * it mentions. If the AI doesn't run for them, or fails, the save is built from
  * the page. A link that's already known needs neither. Throws DangerousSite,
  * and saves nothing, for a link that's dangerous to open (see saveOrDraft in
- * drafts.ts).
+ * drafts.ts), and AdultSite or BannedSite for one that can't be kept.
  */
 export async function createSave(
   userId: string,
@@ -275,7 +281,7 @@ export async function createSave(
   const pasted = (found: { url: string }) =>
     url && url !== found.url ? url : null;
   const addKnown = async (known: typeof item.$inferSelect) => {
-    await refuseDangerous(...hostsOf(known));
+    await refuseItem(known);
     await addSave(userId, known.id, projectId, {
       ...mine,
       sourceUrl: pasted(known),
@@ -291,7 +297,7 @@ export async function createSave(
   };
 
   if (url) {
-    await refuseDangerous(domainOf(url));
+    await refuseSites(domainOf(url));
     const known = await findByLink(url);
     if (known) return addKnown(known);
   }
@@ -376,7 +382,7 @@ export async function createSave(
   const filed = address && (isContent ? address : homeOf(address));
   const ownUrl =
     filed || (output.item.url ? canonicalUrl(output.item.url) : null);
-  if (ownUrl) await refuseDangerous(domainOf(ownUrl));
+  if (ownUrl) await refuseSites(domainOf(ownUrl));
   let main: typeof item.$inferSelect | undefined;
   if (!ownUrl) {
     main = mentioned.shift();
@@ -449,7 +455,7 @@ export async function basicItems(userId: string, itemId?: string) {
         itemId ? eq(item.id, itemId) : undefined,
         // Placeholders are described in the background (see describing.ts).
         isNotNull(item.describedAt),
-        notDangerous(),
+        notRefused(),
         eq(category.slug, "other"),
         notExists(
           db
@@ -694,8 +700,8 @@ export async function listSaves(
     : [];
 
   const topics = await topicsOf(itemIds);
-  const [dangerous, reported] = await Promise.all([
-    dangerousAmong(saves.flatMap((s) => hostsOf(s.item))),
+  const [problems, reported] = await Promise.all([
+    problemsAmong(saves.flatMap((s) => hostsOf(s.item))),
     reportedAmong(userId, itemIds),
   ]);
   return saves.map((s) => ({
@@ -704,9 +710,13 @@ export async function listSaves(
     // What it's called without your own words.
     sharedTitle: s.item.title,
     // The dangerous site it's on or leads to, if any.
-    danger: dangerIn(dangerous, s.item),
-    // Whether you reported it as dangerous.
-    reported: reported.has(s.item.id),
+    danger: dangerIn(problems, s.item),
+    // Why it couldn't be saved now: found out, or decided, after it was.
+    refused:
+      refusedIn(problems, s.item)?.why ??
+      (isAdult(s.item) ? ("adult" as const) : null),
+    // What you reported it for, if you did.
+    reported: reported.get(s.item.id) ?? null,
     topics: topics.get(s.item.id) ?? [],
     // Newest first, so the first match is the latest summary.
     summary: summaries.find((x) => x.saveId === s.save.id)?.content ?? null,

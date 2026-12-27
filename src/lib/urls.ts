@@ -67,6 +67,26 @@ const SHARED_HOSTS =
 /** Whether a site is a platform, where anyone can publish. */
 export const isPlatform = (host: string) => SHARED_HOSTS.test(host);
 
+// Sites with more than one address, such as one for short links.
+const SAME_SITE = [
+  ["reddit.com", "redd.it"],
+  ["youtube.com", "youtu.be", "youtube-nocookie.com"],
+  ["x.com", "twitter.com"],
+  ["facebook.com", "fb.com", "fb.me", "fb.watch"],
+  ["instagram.com", "instagr.am"],
+];
+
+/** All the addresses of a site, this one first. */
+export const addressesOf = (host: string) => [
+  ...new Set([host, ...(SAME_SITE.find((s) => s.includes(host)) ?? [])]),
+];
+
+/** A host and all it's under: old.reddit.com, then reddit.com. */
+export function lineage(host: string) {
+  const parts = host.split(".");
+  return parts.slice(0, -1).map((_, i) => parts.slice(i).join("."));
+}
+
 // A site's own pages about itself, rather than things on it.
 const SITE_PAGES =
   /^\/(home|index(\.html?)?|pricing|plans|features|about|download|downloads|app|product|enterprise|teams|business|signup|sign-up|login|get-started|start)$/i;

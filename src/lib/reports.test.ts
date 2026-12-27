@@ -7,7 +7,7 @@ import { latestFeed } from "./feeds";
 import { keptSection, listKept } from "./library";
 import {
   blockedSites,
-  blockSite,
+  blockReportedSite,
   countReports,
   dismissReports,
   pendingReports,
@@ -79,26 +79,26 @@ test("a report warns only the person who made it, and stops them sharing", async
   const id = await addItem(SCAM);
   await share("ben", id, { kind: "pick" });
   await saveFor("ana", id);
-  await reportItem("ana", id);
+  await reportItem("ana", id, "dangerous");
 
   const [mine] = await listKept("ana");
-  expect(mine).toMatchObject({ row: { reported: true, danger: null } });
+  expect(mine).toMatchObject({ row: { reported: "dangerous", danger: null } });
   expect(keptSection(mine)).toContain("Don't open this link");
   await expect(share("ana", id, { kind: "pick" })).rejects.toThrow(
     "You reported this link",
   );
 
-  expect(await listKept("ben")).toMatchObject([{ row: { reported: false } }]);
+  expect(await listKept("ben")).toMatchObject([{ row: { reported: null } }]);
   expect(await publicUrls()).toEqual([SCAM]);
 });
 
 test("taking a report back removes the warning and lets you share", async () => {
   const id = await addItem(SCAM);
   await saveFor("ana", id);
-  await reportItem("ana", id);
+  await reportItem("ana", id, "dangerous");
   await withdrawReport("ana", id);
 
-  expect(await listKept("ana")).toMatchObject([{ row: { reported: false } }]);
+  expect(await listKept("ana")).toMatchObject([{ row: { reported: null } }]);
   await share("ana", id, { kind: "pick" });
   expect(await publicUrls()).toEqual([SCAM]);
 });
@@ -108,9 +108,9 @@ test("moderators see reports of public links, never of private ones", async () =
   await share("ben", shared, { kind: "pick" });
   const secret = await addItem("https://private.example/diary");
   await saveFor("ana", secret);
-  await reportItem("ana", shared);
-  await reportItem("ben", shared);
-  await reportItem("ana", secret);
+  await reportItem("ana", shared, "dangerous");
+  await reportItem("ben", shared, "dangerous");
+  await reportItem("ana", secret, "dangerous");
 
   expect(await pendingReports()).toMatchObject([
     { item: { id: shared }, people: 2, onSite: 1 },
@@ -121,7 +121,9 @@ test("moderators see reports of public links, never of private ones", async () =
 test("someone else's private link can't be reported", async () => {
   const id = await addItem("https://private.example/diary");
   await saveFor("ben", id);
-  await expect(reportItem("ana", id)).rejects.toThrow("Item not found");
+  await expect(reportItem("ana", id, "dangerous")).rejects.toThrow(
+    "Item not found",
+  );
   expect(await db.select().from(report)).toEqual([]);
 });
 
@@ -130,8 +132,8 @@ test("blocking hides the whole site for everyone, until it's unblocked", async (
     [SCAM, "https://scam.example/b", "https://fine.example/"].map(addItem),
   );
   for (const id of ids) await share("ben", id, { kind: "pick" });
-  await reportItem("ana", ids[0]);
-  await blockSite("mo", ids[0]);
+  await reportItem("ana", ids[0], "dangerous");
+  await blockReportedSite("mo", ids[0], "dangerous");
 
   expect(await publicUrls()).toEqual(["https://fine.example/"]);
   expect(await countReports()).toBe(0);
@@ -150,15 +152,17 @@ test("blocking hides the whole site for everyone, until it's unblocked", async (
 test("a block stays when the list says the site is fine, or checks are off", async () => {
   const id = await addItem(SCAM);
   await share("ben", id, { kind: "pick" });
-  await blockSite("mo", id);
+  await blockReportedSite("mo", id, "dangerous");
 
   // Asks the list again: the block doesn't count as a check.
   await db.update(siteCheck).set({ checkedAt: new Date(0) });
-  expect(await checkSites(["scam.example"])).toEqual(new Set(["scam.example"]));
+  expect(await checkSites(["scam.example"])).toEqual(
+    new Map([["scam.example", "dangerous"]]),
+  );
   vi.stubEnv("SITE_FILTER_URL", "off");
   try {
     expect(await checkSites(["scam.example"])).toEqual(
-      new Set(["scam.example"]),
+      new Map([["scam.example", "dangerous"]]),
     );
     expect(await publicUrls()).toEqual([]);
   } finally {
@@ -169,23 +173,25 @@ test("a block stays when the list says the site is fine, or checks are off", asy
 test("dismissing leaves the site public, and a new report brings it back", async () => {
   const id = await addItem(SCAM);
   await share("ben", id, { kind: "pick" });
-  await reportItem("ana", id);
-  await dismissReports(id);
+  await reportItem("ana", id, "dangerous");
+  await dismissReports(id, "dangerous");
   expect(await countReports()).toBe(0);
   expect(await publicUrls()).toEqual([SCAM]);
 
-  await reportItem("mo", id);
+  await reportItem("mo", id, "dangerous");
   expect(await pendingReports()).toMatchObject([{ people: 1 }]);
 });
 
 test("only moderators can block and unblock", async () => {
   const id = await addItem(SCAM);
   await share("ben", id, { kind: "pick" });
-  await expect(reviewReportAction(id, true)).rejects.toThrow();
+  await expect(
+    reviewReportAction(id, "dangerous", "block site"),
+  ).rejects.toThrow();
   expect(await blockedSites()).toEqual([]);
 
   Object.assign(signedIn, { id: "mo", role: "moderator" });
-  await reviewReportAction(id, true);
+  await reviewReportAction(id, "dangerous", "block site");
   expect(await blockedSites()).toHaveLength(1);
 
   Object.assign(signedIn, { id: "ana", role: "user" });

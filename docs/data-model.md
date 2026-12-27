@@ -64,7 +64,9 @@ category (approved · pending suggestion)
 | `language`          | e.g. `en`                                                                                                                                   |
 | `described_at`      | When this instance described it. Empty for a placeholder: a link that was imported, synced, shared, or on the hub saved with your own words |
 | `describe_tried_at` | The last try at describing a placeholder, so retries are spaced out                                                                         |
-| `leads_to`          | Another site it leads to that was dangerous, e.g. behind a short link                                                                       |
+| `leads_to`          | Another site it leads to that was refused, e.g. behind a short link                                                                         |
+| `adult_at`          | When a moderator blocked this one link as for adults                                                                                        |
+| `labelled_adult`    | Whether its own page says it's for adults                                                                                                   |
 | `mentions`          | Items this one points to (see below)                                                                                                        |
 
 **Posts about other things.** A reel saying "try this tool" is one item (the
@@ -78,27 +80,30 @@ the AI finds in your own words, such as a note, is in `save_mention`, on your
 save, and only you see it. Mentions from before the two were told apart have
 `from_page` off, and stay hidden until the page is read again.
 
-### `site_check`: dangerous sites (shared)
+### `site_check`: dangerous sites and sites for adults (shared)
 
-Whether a site was reported for malware or phishing, or blocked here. See
-[Dangerous links](architecture.md#dangerous-links).
+Whether a site was reported for malware or phishing, is for adults, or was blocked or
+allowed here. See [Dangerous links](architecture.md#dangerous-links).
 
-| Field                      | Notes                                |
-| -------------------------- | ------------------------------------ |
-| `host`                     | The site, without `www.`             |
-| `dangerous`                | What the service said                |
-| `checked_at`               | When. It's asked again after a day   |
-| `blocked_at`, `blocked_by` | When a moderator blocked it, and who |
+| Field                      | Notes                                     |
+| -------------------------- | ----------------------------------------- |
+| `host`                     | The site, without `www.`                  |
+| `dangerous`, `adult`       | What the services said                    |
+| `checked_at`               | When. It's asked again after a day        |
+| `blocked_at`, `blocked_by` | When a moderator blocked it, and who      |
+| `blocked_for`              | Why: `dangerous`, `adult` or `banned`     |
+| `allowed_at`               | When a moderator said it isn't for adults |
 
-### `report`: links reported as dangerous (private)
+### `report`: reported links (private)
 
 One per user and item. Moderators see how many people reported a public link,
 not who. See [Reports](architecture.md#reports).
 
-| Field                | Notes                                             |
-| -------------------- | ------------------------------------------------- |
-| `user_id`, `item_id` | Who reported what                                 |
-| `reviewed_at`        | When a moderator dismissed it or blocked the site |
+| Field                | Notes                                                      |
+| -------------------- | ---------------------------------------------------------- |
+| `user_id`, `item_id` | Who reported what                                          |
+| `reason`             | `dangerous` or `adult`                                     |
+| `reviewed_at`        | When a moderator dismissed it, or blocked the link or site |
 
 ### `save`: your copy (private)
 

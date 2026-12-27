@@ -86,6 +86,18 @@ export function ImportForm() {
               See your honey
             </Link>
           </p>
+          {result.refused > 0 && (
+            <p className="muted">
+              {result.refused} left out: they're for adults only, or on sites
+              that aren't allowed here.
+            </p>
+          )}
+          {result.unchecked > 0 && (
+            <p className="muted">
+              {result.unchecked} left out, as some sites couldn't be checked
+              just now. Import the same file again in a few minutes.
+            </p>
+          )}
           {result.postponed > 0 && (
             <p className="muted">
               {result.postponed} more are over today's limit. Import the same

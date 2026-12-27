@@ -4,6 +4,8 @@ import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { z } from "zod";
+import { REPORT_REASONS, type ReportReason } from "@/db/schema";
 import {
   aiStanding,
   findAccount,
@@ -48,9 +50,14 @@ import {
 } from "@/lib/projects";
 import { findsFor, type Related } from "@/lib/related";
 import {
-  blockSite,
+  allowSite,
+  banSite,
+  blockLink,
+  blockReportedSite,
   dismissReports,
   reportItem,
+  stopAllowing,
+  unblockLink,
   unblockSite,
   withdrawReport,
 } from "@/lib/reports";
@@ -143,7 +150,7 @@ export async function draftAction(
 ): Promise<FormState> {
   const user = await requireUser();
   try {
-    const { added, known, dangerous } = await addDrafts(user.id, form);
+    const { added, known, dangerous, refused } = await addDrafts(user.id, form);
     refresh();
     const message = !added
       ? "Already in your nectar."
@@ -154,7 +161,10 @@ export async function draftAction(
     const warning = dangerous.length
       ? ` Careful: ${dangerous.join(", ")} was reported for malware or phishing.`
       : "";
-    return { message: message + rest + warning, draft: true };
+    const left = refused.length
+      ? ` Left out, as they can't be saved here: ${refused.join(", ")}.`
+      : "";
+    return { message: message + rest + warning + left, draft: true };
   } catch (error) {
     return failed(error, form);
   }
@@ -441,11 +451,19 @@ export async function reviewCategoryAction(
   refresh();
 }
 
-/** Marks a link as dangerous for you and, if it's public, asks a moderator. */
-export async function reportAction(itemId: string): Promise<FormState> {
+const reasonSchema = z.enum(REPORT_REASONS);
+
+/** Reports a link: it changes what you see and, if it's public, asks a moderator. */
+export async function reportAction(
+  itemId: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
   const user = await requireUser();
   try {
-    await reportItem(user.id, itemId);
+    const reason = reasonSchema.safeParse(form.get("reason"));
+    if (!reason.success) throw new UserError("Choose what's wrong with it.");
+    await reportItem(user.id, itemId, reason.data);
     refresh();
     return {};
   } catch (error) {
@@ -459,19 +477,68 @@ export async function withdrawReportAction(itemId: string) {
   refresh();
 }
 
-/** Blocks a reported link's site for everyone, or leaves it as it is. */
-export async function reviewReportAction(itemId: string, block: boolean) {
+/** Blocks a reported link or its whole site for everyone, or leaves it as it is. */
+export async function reviewReportAction(
+  itemId: string,
+  reason: ReportReason,
+  verdict: "dismiss" | "block link" | "block site",
+) {
   const user = await requireUser();
   if (!isModerator(user)) notFound();
-  if (block) await blockSite(user.id, itemId);
-  else await dismissReports(itemId);
+  if (verdict === "block site")
+    await blockReportedSite(user.id, itemId, reason);
+  else if (verdict === "block link") await blockLink(itemId);
+  else await dismissReports(itemId, reason);
   refresh();
+}
+
+/** Blocks a site by name, whether or not anyone reported it. */
+export async function banSiteAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  if (!isModerator(user)) notFound();
+  try {
+    const blocked = await banSite(user.id, String(form.get("site") ?? ""));
+    refresh();
+    return { message: `Blocked ${blocked.join(", ")}.` };
+  } catch (error) {
+    return failed(error, form);
+  }
 }
 
 export async function unblockSiteAction(host: string) {
   const user = await requireUser();
   if (!isModerator(user)) notFound();
   await unblockSite(host);
+  refresh();
+}
+
+export async function unblockLinkAction(itemId: string) {
+  if (!isModerator(await requireUser())) notFound();
+  await unblockLink(itemId);
+  refresh();
+}
+
+/** Lets a site through that's wrongly on the list of sites for adults. */
+export async function allowSiteAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  if (!isModerator(await requireUser())) notFound();
+  try {
+    const host = await allowSite(String(form.get("site") ?? ""));
+    refresh();
+    return { message: `${host} is no longer treated as for adults.` };
+  } catch (error) {
+    return failed(error, form);
+  }
+}
+
+export async function stopAllowingAction(host: string) {
+  if (!isModerator(await requireUser())) notFound();
+  await stopAllowing(host);
   refresh();
 }
 

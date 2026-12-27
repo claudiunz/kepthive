@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { category, contribution, item, itemTopic, save } from "@/db/schema";
 import { topicsOf } from "./categories";
-import { notDangerous } from "./sites";
+import { notRefused } from "./sites";
 import { hubUrl } from "./sync";
 import { canonicalUrl } from "./urls";
 
@@ -94,7 +94,7 @@ export async function relatedTo(itemIds: string[]): Promise<Related[]> {
     db
       .select()
       .from(item)
-      .where(and(inArray(item.id, ids), notDangerous())),
+      .where(and(inArray(item.id, ids), notRefused())),
     topicsOf(ids),
   ]);
   return ranked.flatMap((r) => {

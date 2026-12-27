@@ -25,7 +25,8 @@ Kepthive is two things that help each other:
   five reviews, not five bookmarks.
 - **Download**: a jar, or all your honey, as one Markdown file.
 - **Careful with links**: a link on a site reported for malware or phishing
-  waits in your nectar with a warning, unopened, and can't be shared.
+  waits in your nectar with a warning, unopened, and can't be shared. On
+  kepthive.app, sites for adults can't be saved or shared at all.
 - **AI optional**: without it, saves are built from the page itself. With it,
   bring your own: Anthropic, OpenAI, Gemini, Vercel AI Gateway, or any
   OpenAI-compatible API (Ollama, OpenRouter, Cloudflare AI Gateway). Use one
@@ -281,9 +282,24 @@ without opening it. To use another service or turn this off, set
 `SITE_FILTER_URL` (see `.env.example`). How it works is in
 [docs/architecture.md](docs/architecture.md#dangerous-links).
 
-If you spot a bad link that isn't on the list, press **Report as dangerous**, at
-the bottom of its page, and confirm. You get the warning and can't share the
-link. If it's public, a moderator reviews it and can block the site for everyone.
+If you spot a bad link that isn't on the list, press **Report this link**, at the
+bottom of its page, and say what's wrong with it. You get a notice on it and can't
+share the link. If it's public, a moderator reviews it and can block it for everyone.
+
+### Sites for adults
+
+People from 16 can use kepthive.app, so links to sites for adults can't be saved or
+shared there. The same Cloudflare service knows many of them, but only as whole sites.
+A single page is refused when it labels itself as for adults. Many don't, such as posts
+on Reddit: report those, and a moderator can block the single link. When the list or a
+label is wrong about a site, a moderator can allow it at `/admin/reports`.
+
+Moderators can also block any site there by typing its name, such as `reddit.com`.
+Nothing on it can then be saved, shared or synced from another Kepthive.
+
+On your own Kepthive this is off. To turn it on, set `ADULT_FILTER_URL` (see
+`.env.example`). How it works is in
+[docs/architecture.md](docs/architecture.md#sites-for-adults).
 
 [families]: https://developers.cloudflare.com/1.1.1.1/setup/#1111-for-families
 
