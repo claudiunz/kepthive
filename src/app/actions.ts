@@ -695,7 +695,7 @@ export async function turnOffTwoFactorAction(
 ): Promise<TwoFactorState> {
   await requireUser();
   try {
-    await turnOff(form.get("password"));
+    await turnOff(form.get("password"), form.get("code"));
   } catch (error) {
     return failed(error);
   }
@@ -709,7 +709,10 @@ export async function newBackupCodesAction(
 ): Promise<TwoFactorState> {
   await requireUser();
   try {
-    const backupCodes = await newBackupCodes(form.get("password"));
+    const backupCodes = await newBackupCodes(
+      form.get("password"),
+      form.get("code"),
+    );
     refresh();
     return { backupCodes };
   } catch (error) {

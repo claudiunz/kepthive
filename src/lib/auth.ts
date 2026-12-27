@@ -32,6 +32,13 @@ export const auth = betterAuth({
   },
   // Wrong passwords are limited on every form and API that asks for one.
   hooks: { before: countGuess, after: forgetRightGuess },
+  // With the password alone, these turn two-factor sign-in off, or show what
+  // codes are made from. Our own forms ask for a code first (see two-factor.ts).
+  disabledPaths: [
+    "/two-factor/disable",
+    "/two-factor/generate-backup-codes",
+    "/two-factor/get-totp-uri",
+  ],
   // Cloudflare sets this header itself, so nobody can pretend to be elsewhere.
   // Other hosts pass on whatever is sent in it, so there it isn't used.
   ...(navigator.userAgent === "Cloudflare-Workers" && {

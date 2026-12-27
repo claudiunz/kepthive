@@ -212,13 +212,18 @@ test("a backup code works once", async () => {
 });
 
 test("new backup codes replace the old ones", async () => {
-  const { backupCodes: old } = await turnOn();
-  const wrong = await newBackupCodesAction({}, form({ password: "a-guess" }));
-  expect(wrong.backupCodes).toBeUndefined();
-  const { backupCodes = [] } = await newBackupCodesAction(
-    {},
-    form({ password: PASSWORD }),
-  );
+  const { secret, backupCodes: old } = await turnOn();
+  const ask = (password: string, code: string) =>
+    newBackupCodesAction({}, form({ password, code }));
+  for (const wrong of [
+    await ask("a-guess", appCode(secret)),
+    await ask(PASSWORD, ""),
+    await ask(PASSWORD, appCode(secret, 10)),
+  ]) {
+    expect(wrong.error).toBeTruthy();
+    expect(wrong.backupCodes).toBeUndefined();
+  }
+  const { backupCodes = [] } = await ask(PASSWORD, appCode(secret));
   expect(backupCodes).toHaveLength(10);
 
   newBrowser();
@@ -264,18 +269,54 @@ test("turning it on signs out other devices, not this one", async () => {
   expect(await getUser()).toBeNull();
 });
 
-test("turning it off needs the password, and then there's no code", async () => {
-  await turnOn();
-  const wrong = await turnOffTwoFactorAction({}, form({ password: "a-guess" }));
-  expect(wrong.error).toMatch(/password/i);
-  await expect(
-    turnOffTwoFactorAction({}, form({ password: PASSWORD })),
-  ).rejects.toThrow(SAVED);
+const turnOff = (password: string, code: string) =>
+  turnOffTwoFactorAction({}, form({ password, code }));
+
+test("turning it off needs the password and a code, and then there's none", async () => {
+  const { secret } = await turnOn();
+  expect((await turnOff("a-guess", appCode(secret))).error).toMatch(
+    /current password/,
+  );
+  for (const code of ["", "abc", appCode(secret, 10)])
+    expect((await turnOff(PASSWORD, code)).error).toMatch(/isn't right/);
+  expect(await db.$count(twoFactor)).toBe(1);
+
+  await expect(turnOff(PASSWORD, appCode(secret))).rejects.toThrow(SAVED);
   expect(await db.$count(twoFactor)).toBe(0);
 
   newBrowser();
   await expect(signIn()).rejects.toThrow("Redirected to /honey");
 });
+
+test("without the phone, a backup code turns it off", async () => {
+  const { backupCodes } = await turnOn();
+  // A wrong password doesn't use it up.
+  await turnOff("a-guess", backupCodes[0]);
+  expect(await codesLeft(anaId)).toBe(10);
+  await expect(turnOff(PASSWORD, backupCodes[0])).rejects.toThrow(SAVED);
+  expect(await db.$count(twoFactor)).toBe(0);
+});
+
+test.each(["disable", "generate-backup-codes", "get-totp-uri", "enable"])(
+  "the API's %s doesn't get around the code",
+  async (path) => {
+    await turnOn();
+    const before = await db.select().from(twoFactor);
+    const response = await auth.handler(
+      new Request(`https://kepthive.app/api/auth/two-factor/${path}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: cookieHeader(),
+          origin: "https://kepthive.app",
+        },
+        body: JSON.stringify({ password: PASSWORD, method: "totp" }),
+      }),
+    );
+    expect(response.ok).toBe(false);
+    expect(await db.select().from(twoFactor)).toEqual(before);
+  },
+);
 
 test("a new password doesn't turn it off", async () => {
   const { secret } = await turnOn();
