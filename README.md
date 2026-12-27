@@ -153,6 +153,53 @@ To deploy on every push to `main`, connect the repository in the worker's
   database, so a branch build would change production's schema before the
   pull request is merged. CI checks pull requests instead.
 
+#### Backups
+
+[`backup/`](backup) is a small worker of its own that copies the whole database every
+night to [R2][r2], Cloudflare's file storage. The free allowance of 10 GB is plenty. It
+has no web address, and the app can't reach the backups.
+
+To turn it on, put your Hyperdrive id in `backup/wrangler.jsonc`, then:
+
+```bash
+pnpm wrangler r2 bucket create kepthive-backups
+pnpm wrangler r2 bucket lifecycle add kepthive-backups expire --expire-days 6
+pnpm wrangler deploy --config backup/wrangler.jsonc
+```
+
+The second command deletes backups after 6 days. That can take R2 another day, so nothing is
+kept for more than about 7. To choose where in the world they're kept, add `--location` to the
+first.
+
+A backup has everything in it, such as private notes and email addresses. Keep the bucket
+private, and delete the copies you download.
+
+To restore one:
+
+1. Create an empty database, and run the migrations against it:
+
+   ```bash
+   DATABASE_URL="postgres://..." pnpm db:migrate
+   ```
+
+2. Download the backup of the day you want, and load it. It replaces everything in
+   the database's tables, or changes nothing if it fails:
+
+   ```bash
+   pnpm wrangler r2 object get kepthive-backups/2026-12-31.sql.gz --remote --file backup.sql.gz
+   gunzip -c backup.sql.gz | psql "postgres://..." -v ON_ERROR_STOP=1
+   ```
+
+3. Point the app at the new database:
+
+   ```bash
+   pnpm wrangler hyperdrive update <id> --connection-string="postgres://..."
+   ```
+
+   If pushes to `main` deploy the app, change `DATABASE_URL` in its build variables too.
+
+Try it once before you need it, with steps 1 and 2.
+
 #### Editing the AI prompts
 
 The wording of the AI prompts can be changed without a deploy. In the
@@ -179,6 +226,7 @@ pnpm wrangler kv key put --binding PROMPTS --local summary "Three short bullet p
 [opennext]: https://opennext.js.org/cloudflare
 [neon]: https://neon.com
 [hyperdrive]: https://developers.cloudflare.com/hyperdrive/
+[r2]: https://developers.cloudflare.com/r2/
 
 ## API
 
@@ -425,6 +473,7 @@ src/
     saves.ts      saving and reviewing tools
     tools.ts      public directory queries
 drizzle/          SQL migrations
+backup/           nightly database backup, for Cloudflare
 ```
 
 ## Development
