@@ -332,6 +332,7 @@ test("signing up with a taken email says how to get in", async () => {
       email: ANA,
       username: "the.real.ana",
       password: NEW_PASSWORD,
+      "repeat-password": NEW_PASSWORD,
     }),
   );
   expect(error).toMatch(/already has an account.*Forgot password/);

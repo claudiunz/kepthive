@@ -123,11 +123,22 @@ function AuthForm({
         type="password"
         required
         minLength={8}
-        placeholder="Password"
+        placeholder={signUp ? "Password, at least 8 characters" : "Password"}
         aria-label="Password"
         autoComplete={signUp ? "new-password" : "current-password"}
         className="input"
       />
+      {signUp && (
+        <input
+          name="repeat-password"
+          type="password"
+          required
+          placeholder="Repeat your password"
+          aria-label="Repeat your password"
+          autoComplete="new-password"
+          className="input"
+        />
+      )}
       {signUp && captchaKey && (
         <TurnstileWidget siteKey={captchaKey} resetKey={state} />
       )}
