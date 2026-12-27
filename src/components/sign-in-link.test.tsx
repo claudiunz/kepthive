@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { user } from "@/db/schema";
 import type { Related } from "@/lib/related";
 
-// Visitors see Follow and Save too, but theirs only open sign-up.
+// Visitors see Follow and Save too, but theirs only open sign-in.
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/hive/ana" }));
 vi.mock("@/app/actions", () => ({ followAction: () => {} }));
@@ -12,7 +12,7 @@ vi.mock("@/app/actions", () => ({ followAction: () => {} }));
 const { FollowButton } = await import("./follow-button");
 const { FindsList } = await import("./community-finds");
 
-const SIGN_UP = 'href="/sign-in?mode=sign-up&amp;next=%2Fhive%2Fana"';
+const SIGN_IN = 'href="/sign-in?next=%2Fhive%2Fana"';
 
 const [ana, bob] = await db
   .insert(user)
@@ -31,9 +31,9 @@ const followAna = async (viewerId?: string) =>
     await FollowButton({ type: "user", id: ana.id, viewerId }),
   );
 
-test("a visitor's Follow opens sign-up, and comes back to the page", async () => {
+test("a visitor's Follow opens sign-in, and comes back to the page", async () => {
   const html = await followAna();
-  expect(html).toContain(SIGN_UP);
+  expect(html).toContain(SIGN_IN);
   expect(html).not.toContain("<form");
 });
 
@@ -44,7 +44,7 @@ test("someone signed in follows right away, but never themselves", async () => {
   expect(await followAna(ana.id)).toBe('<p class="muted">0 followers</p>');
 });
 
-test("a visitor's Save on a find opens sign-up", () => {
+test("a visitor's Save on a find opens sign-in", () => {
   const find: Related = {
     url: "https://a.example/",
     title: "A",
@@ -58,7 +58,7 @@ test("a visitor's Save on a find opens sign-up", () => {
   };
   const list = (signedIn: boolean) =>
     renderToStaticMarkup(<FindsList items={[find]} signedIn={signedIn} />);
-  expect(list(false)).toContain(SIGN_UP);
+  expect(list(false)).toContain(SIGN_IN);
   expect(list(false)).not.toContain("<form");
   expect(list(true)).toContain("<form");
   expect(list(true)).not.toContain("/sign-in");

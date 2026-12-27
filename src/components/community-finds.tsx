@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { type FormState, findsAction, saveLinkAction } from "@/app/actions";
 import type { Related } from "@/lib/related";
-import { SignUpLink } from "./sign-up-link";
+import { SignInLink } from "./sign-in-link";
 import { Thumb } from "./thumb";
 
 /**
@@ -67,7 +67,7 @@ export function CommunityFinds({
   );
 }
 
-/** Finds from the hive, each with a Save button. A visitor's opens sign-up. */
+/** Finds from the hive, each with a Save button. A visitor's opens sign-in. */
 export function FindsList({
   items,
   projectId = null,
@@ -152,9 +152,9 @@ function Find({
           )}
         </form>
       ) : (
-        <SignUpLink className="button-outline shrink-0 self-center">
+        <SignInLink className="button-outline shrink-0 self-center">
           Save
-        </SignUpLink>
+        </SignInLink>
       )}
     </li>
   );

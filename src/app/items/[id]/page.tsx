@@ -15,7 +15,7 @@ import { Markdown } from "@/components/markdown";
 import { MentionPills } from "@/components/mention-pills";
 import { PillRow, PillRows } from "@/components/pill-rows";
 import { ReportButton } from "@/components/report-button";
-import { SignUpLink } from "@/components/sign-up-link";
+import { SignInLink } from "@/components/sign-in-link";
 import { SummariseButton } from "@/components/summarise-button";
 import { canUseAi } from "@/lib/ai";
 import { getUser } from "@/lib/auth";
@@ -181,7 +181,7 @@ async function ItemDetails({ params }: Pick<Props, "params">) {
             </form>
           )}
           {!user && !warned && (
-            <SignUpLink className="button justify-self-start">Save</SignUpLink>
+            <SignInLink className="button justify-self-start">Save</SignInLink>
           )}
           {saved && (
             <PillRows className={warned ? "col-span-full" : besideButton}>

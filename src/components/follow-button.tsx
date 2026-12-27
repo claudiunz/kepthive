@@ -1,7 +1,7 @@
 import { followAction } from "@/app/actions";
 import type { FollowTarget } from "@/db/schema";
 import { followState } from "@/lib/follows";
-import { SignUpLink } from "./sign-up-link";
+import { SignInLink } from "./sign-in-link";
 
 export async function FollowButton({
   type,
@@ -21,7 +21,7 @@ export async function FollowButton({
   if (!viewerId) {
     return (
       <div className="flex items-center gap-3">
-        <SignUpLink className="button">Follow</SignUpLink>
+        <SignInLink className="button">Follow</SignInLink>
         <span className="muted">{label}</span>
       </div>
     );
