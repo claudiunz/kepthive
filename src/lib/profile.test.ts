@@ -129,6 +129,8 @@ beforeEach(async () => {
     body: { name: "Ana", email: ANA, password: PASSWORD, username: "ana" },
   });
   anaId = made.id;
+  // The links to confirm these emails.
+  mail.after = [];
 });
 
 test("a new name and username, which moves the public page", async () => {

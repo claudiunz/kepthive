@@ -356,6 +356,8 @@ On your own Kepthive this is off. To turn it on, set `ADULT_FILTER_URL` (see
 **Forgot password?** on the sign-in page emails a link to set a new password. It
 works once, for an hour, and signs the account out everywhere. API keys and
 connected assistants keep working: remove those you don't recognise in Settings.
+Only if the account's email was never [confirmed](#confirming-an-email) are they
+removed, as someone else may have made them.
 
 To send the emails, set up a domain with one of these, then set `EMAIL_FROM` to an
 address on it and the keys below (see `.env.example`):
@@ -377,6 +379,17 @@ Kepthive's address, or nothing if no account has that email:
 ```bash
 docker compose exec db psql -U kepthive -qtc "insert into verification (id, identifier, value, expires_at) select gen_random_uuid(), 'reset-password:' || gen_random_uuid(), id, now() at time zone 'utc' + interval '1 hour' from \"user\" where email = 'you@example.com' returning replace(identifier, 'reset-password:', '/sign-in/reset?token=')"
 ```
+
+### Confirming an email
+
+Once emails are set up as above, a new account gets a link to confirm its email.
+Until that's used, the account is private: it can save, but not share, vote, follow,
+suggest a cell, create an API key, connect an assistant or turn on two-factor
+sign-in. This also goes for accounts from before. They keep what they have, and
+ask for a link at the top of any page. Without emails, nothing has to be confirmed.
+
+If someone else signed up with your email, use **Forgot password?**. The account is
+yours from then on, and they're signed out of it.
 
 ### Profile
 

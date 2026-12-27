@@ -85,6 +85,8 @@ beforeEach(async () => {
   await auth.api.signUpEmail({
     body: { name: "Ana", email: ANA, password: OLD, username: "ana" },
   });
+  // The link to confirm her email.
+  mail.after = [];
 });
 
 test("an emailed link sets a new password, and only once", async () => {

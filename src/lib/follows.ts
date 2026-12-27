@@ -8,6 +8,7 @@ import {
   follow,
   user,
 } from "@/db/schema";
+import { requireConfirmed } from "./email-confirmation";
 import { notify } from "./notifications";
 import { UserError } from "./utils";
 
@@ -55,6 +56,7 @@ export async function toggleFollow(userId: string, type: string, id: string) {
     .returning();
   if (deleted.length) return;
 
+  await requireConfirmed(userId);
   if (!(await targetExists(type, id))) throw new UserError("Not found.");
   await db.insert(follow).values({ userId, targetType: type, targetId: id });
   if (type === "user") {

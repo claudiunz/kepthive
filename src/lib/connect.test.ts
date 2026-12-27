@@ -236,6 +236,21 @@ beforeEach(async () => {
 });
 
 describe("connecting", () => {
+  test("needs a confirmed email, where emails are set up", async () => {
+    vi.stubEnv("EMAIL_FROM", "noreply@kepthive.app");
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    const page = await open(await newApp());
+    const refusal = await press("allow", page);
+    expect(refusal).toMatchObject({
+      error: expect.stringMatching(/Confirm your email first/),
+    });
+    expect(await listAssistants(anaId)).toEqual([]);
+
+    await db.update(user).set({ emailVerified: true });
+    expect(await press("allow", page)).toHaveProperty("to");
+    vi.stubEnv("EMAIL_FROM", "");
+  });
+
   test("an app finds out how from the MCP server's answer", async () => {
     const answer = (await tools()) as Response;
     expect(answer.status).toBe(401);

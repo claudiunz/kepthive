@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { Gloock, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ConfirmEmail } from "@/components/confirm-email";
 import { LogoMark } from "@/components/logo";
 import { NavLink } from "@/components/nav-link";
 import { getUser, isModerator } from "@/lib/auth";
+import { mustConfirm } from "@/lib/email-confirmation";
 import { legalPages } from "@/lib/legal";
 import { countReports } from "@/lib/reports";
 import { signOut } from "./actions";
@@ -76,6 +78,12 @@ async function Account() {
   );
 }
 
+/** Asks to confirm the email, on every page until it is. */
+async function Unconfirmed() {
+  const user = await getUser();
+  return user && mustConfirm(user) && <ConfirmEmail email={user.email} />;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const { terms, privacy } = legalPages();
   return (
@@ -103,6 +111,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           </div>
         </header>
+        <Suspense>
+          <Unconfirmed />
+        </Suspense>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-20 sm:px-6">
           {children}
         </main>
