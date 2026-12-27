@@ -6,6 +6,7 @@ import {
   deleteContribution,
   parseContribution,
 } from "./contributions";
+import { isConfirmed } from "./email-confirmation";
 import { hubUrl } from "./hub";
 import { checkShareable, reportedAmong } from "./reports";
 import { getSyncTarget, isHub, publishToHub, unpublishFromHub } from "./sync";
@@ -31,7 +32,8 @@ export type ShareOffer = { itemId: string; hub: string | null };
 
 /**
  * Whether to ask someone to share what they just saved. Not if they can't, as
- * they reported it or aren't connected to the hub, or if they shared it before.
+ * they didn't confirm their email, reported it or aren't connected to the hub, or
+ * if they shared it before.
  */
 export async function offerToShare(
   userId: string,
@@ -39,6 +41,7 @@ export async function offerToShare(
 ): Promise<ShareOffer | undefined> {
   const hub = hubUrl();
   if (hub && !(await getSyncTarget(userId))) return;
+  if (!(await isConfirmed(userId))) return;
   if ((await reportedAmong(userId, [itemId])).size) return;
   const [shared] = await db
     .select({ id: contribution.id })

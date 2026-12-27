@@ -22,6 +22,7 @@ import {
   siteCheck,
 } from "@/db/schema";
 import { readItem } from "./describing";
+import { requireConfirmed } from "./email-confirmation";
 import { isPublic, visibleTo } from "./feeds";
 import { isHub } from "./hub";
 import { use } from "./limits";
@@ -76,11 +77,15 @@ export async function reportedAmong(userId: string, itemIds: string[]) {
   return new Map(rows.map((r) => [r.itemId, r.reason]));
 }
 
-/** Throws if the item can't be shared: it's dangerous or for adults, or you said so. */
+/**
+ * Throws if you can't share the item: your email isn't confirmed, or the item is
+ * dangerous or for adults, or you said so.
+ */
 export async function checkShareable(
   userId: string,
   target: typeof item.$inferSelect,
 ) {
+  await requireConfirmed(userId);
   await refuseItem(target);
   await requireChecked(...hostsOf(target));
   // Not read yet, so see where it leads before everyone can open it.

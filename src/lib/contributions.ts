@@ -19,6 +19,7 @@ import {
   topicsOf,
 } from "./categories";
 import { linksIn } from "./drafts";
+import { requireConfirmed } from "./email-confirmation";
 import { MAX_PICK_NOTE } from "./labels";
 import { use } from "./limits";
 import { notify } from "./notifications";
@@ -199,6 +200,7 @@ export async function deleteContribution(userId: string, id: string) {
 
 /** Adds or removes your "this helped me" vote. */
 export async function toggleVote(userId: string, contributionId: string) {
+  await requireConfirmed(userId);
   const [added] = await db
     .insert(vote)
     .values({ userId, contributionId })

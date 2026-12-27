@@ -28,6 +28,12 @@ import {
   saveOrDraft,
 } from "@/lib/drafts";
 import { confirmEmail } from "@/lib/email-change";
+import {
+  confirmOwnEmail,
+  EmailNotConfirmed,
+  requireConfirmed,
+  sendConfirmLink,
+} from "@/lib/email-confirmation";
 import { toggleFollow } from "@/lib/follows";
 import {
   proposeInstructions,
@@ -421,15 +427,25 @@ export async function deleteContributionAction(id: string) {
   refresh();
 }
 
+/** For buttons that can't show an error: goes to the profile, about the email. */
+async function askToConfirm(task: Promise<void>) {
+  try {
+    await task;
+  } catch (error) {
+    if (error instanceof EmailNotConfirmed) redirect("/profile");
+    throw error;
+  }
+}
+
 export async function voteAction(contributionId: string) {
   const user = await requireUser();
-  await toggleVote(user.id, contributionId);
+  await askToConfirm(toggleVote(user.id, contributionId));
   refresh();
 }
 
 export async function followAction(type: string, id: string) {
   const user = await requireUser();
-  await toggleFollow(user.id, type, id);
+  await askToConfirm(toggleFollow(user.id, type, id));
   refresh();
 }
 
@@ -597,6 +613,9 @@ export async function authenticate(
     const state = failed(error, form);
     if (/username is already taken/i.test(state.error ?? ""))
       state.error = "That username is taken. If it's yours, sign in instead.";
+    if (/user already exists/i.test(state.error ?? ""))
+      state.error =
+        "That email already has an account here. If it's yours, sign in, or use “Forgot password?” to get in.";
     return state;
   }
   redirect(needsCode ? `/sign-in/code?next=${encodeURIComponent(next)}` : next);
@@ -772,6 +791,34 @@ export async function confirmEmailAction(
   return { message: "Your email is changed. Sign in with it from now on." };
 }
 
+/** Emails another link to confirm the email of whoever is signed in. */
+export async function sendConfirmLinkAction(): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await sendConfirmLink(user);
+  } catch (error) {
+    return failed(error);
+  }
+  return {
+    message: `We sent a link to ${user.email}. Not there in a few minutes? Check your spam folder.`,
+  };
+}
+
+/** Uses a link that confirms the email of whoever is signed in. */
+export async function confirmOwnEmailAction(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await confirmOwnEmail(user, String(form.get("token")));
+  } catch (error) {
+    return failed(error);
+  }
+  refresh();
+  return {};
+}
+
 export async function passwordAction(
   _: FormState,
   form: FormData,
@@ -817,6 +864,7 @@ export async function createApiKeyAction(
 ): Promise<FormState> {
   const user = await requireUser();
   try {
+    await requireConfirmed(user.id);
     await checkPassword(form.get("password"));
     const key = await createApiKey(
       user.id,

@@ -6,6 +6,7 @@ import { oauthClient, oauthConsent } from "@/db/schema";
 import { appName, appPlace } from "./apps";
 import { connectAssistant, tidyAssistants } from "./assistants";
 import { auth } from "./auth";
+import { requireConfirmed } from "./email-confirmation";
 import { canConnect } from "./oauth";
 import { checkPassword } from "./profile";
 import { UserError } from "./utils";
@@ -82,6 +83,7 @@ export async function approve(
   const { access, notes, password } = choice;
   if (access !== "save" && access !== "read")
     throw new UserError("Choose what it can do.");
+  await requireConfirmed(signedIn.user.id);
   if (signedIn.needsPassword) await checkPassword(password);
 
   await tidyAssistants();

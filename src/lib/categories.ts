@@ -16,6 +16,7 @@ import { category, item, itemTopic } from "@/db/schema";
 // Its own name, so queries that already join category can still use it.
 const topic = aliasedTable(category, "topic");
 
+import { requireConfirmed } from "./email-confirmation";
 import { notify } from "./notifications";
 import { fields, slugify, UserError } from "./utils";
 
@@ -152,6 +153,7 @@ const suggestionSchema = z.object({
 });
 
 export async function suggestCategory(userId: string, form: FormData) {
+  await requireConfirmed(userId);
   const parsed = suggestionSchema.safeParse(fields(form));
   if (!parsed.success) {
     throw new UserError("Add a name and a short description with examples.");

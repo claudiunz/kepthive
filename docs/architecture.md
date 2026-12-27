@@ -302,6 +302,28 @@ them through `src/lib/email.ts`, the only file that knows the email services.
 - **The email has no name or username in it**, as anyone can sign up with someone
   else's email and choose those.
 
+## Confirming an email
+
+Anyone can type someone else's email at sign-up, so until it's confirmed the account
+is private. `src/lib/email-confirmation.ts` makes and checks the links. It applies
+once emails are set up, to old accounts too.
+
+- **Nothing that others see**: sharing, voting, following and suggesting a cell are
+  refused in `src/lib`, so pages and the API are covered alike. Reports still
+  work, as only moderators see those.
+- **Nothing that outlives a new password**: API keys, connected assistants and
+  two-factor sign-in need a confirmed email. So "Forgot password?" gives the account
+  to the email's owner. The exception is one that already had two-factor sign-in
+  when this was added: it still asks for a code, and the README says how to turn
+  that off.
+- **That link confirms the email too**, and removes keys and assistants from before,
+  as they may be someone else's.
+- **A link only works for whoever is signed in to its account.** Otherwise the owner
+  of the email could confirm a stranger's account by opening it. That's why Better
+  Auth's own links aren't used.
+- **Links work once, for an hour**, at most 3 are sent an hour, and only a hash of
+  the token is stored.
+
 ## Changing account details
 
 The profile page (`src/lib/profile.ts`) changes a name, username, email or

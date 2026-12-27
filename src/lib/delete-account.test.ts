@@ -82,6 +82,10 @@ const signUp = async (name: string) => {
       password: PASSWORD,
     },
   });
+  await db
+    .update(schema.user)
+    .set({ emailVerified: true })
+    .where(eq(schema.user.id, made.user.id));
   return made.user.id;
 };
 
