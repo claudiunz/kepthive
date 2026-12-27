@@ -70,7 +70,7 @@ async function Account() {
       <button
         type="submit"
         aria-label="Fly out: sign out"
-        className="masthead-link"
+        className="button-outline py-2"
       >
         Fly out
       </button>
