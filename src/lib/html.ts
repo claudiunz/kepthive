@@ -26,17 +26,18 @@ export function titleOf(html: string) {
   return end < 0 ? undefined : rest.slice(0, end);
 }
 
-// Parts without text to read, and how each ends.
+// Parts without text to read, and how each ends, up to its ">". Browsers also end
+// them at "--!>" and "</script >".
 const ENDS = {
-  "!--": /-->/g,
-  script: /<\/script>/gi,
-  style: /<\/style>/gi,
-  noscript: /<\/noscript>/gi,
-  svg: /<\/svg>/gi,
-  nav: /<\/nav>/gi,
-  footer: /<\/footer>/gi,
-  header: /<\/header>/gi,
-  form: /<\/form>/gi,
+  "!--": /--!?>/g,
+  script: /<\/script\b/gi,
+  style: /<\/style\b/gi,
+  noscript: /<\/noscript\b/gi,
+  svg: /<\/svg\b/gi,
+  nav: /<\/nav\b/gi,
+  footer: /<\/footer\b/gi,
+  header: /<\/header\b/gi,
+  form: /<\/form\b/gi,
 };
 
 const COMMENTS = /<(!--)/g;
@@ -54,12 +55,13 @@ function without(html: string, parts: RegExp) {
     // A copy, as it remembers how far it got.
     const end = new RegExp(ENDS[name]);
     end.lastIndex = found.index + found[0].length;
-    if (!end.test(html)) {
+    const close = end.test(html) ? html.indexOf(">", end.lastIndex - 1) : -1;
+    if (close < 0) {
       endless.add(name);
       continue;
     }
     kept += `${html.slice(from, found.index)} `;
-    from = end.lastIndex;
+    from = close + 1;
   }
   return kept + html.slice(from);
 }

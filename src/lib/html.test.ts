@@ -18,6 +18,12 @@ test("a part that never ends doesn't hide the rest", () => {
   expect(titleOf("No title")).toBeUndefined();
 });
 
+test("a part ends where a browser ends it", () => {
+  expect(withoutComments("<!-- a --!>One<!-- b -->").trim()).toBe("One");
+  const html = `<script>a</script >One<style>b</style\n x>Two`;
+  expect(textOf(html).replace(/\s+/g, " ").trim()).toBe("One Two");
+});
+
 test("finds tags, but not in comments", () => {
   const html = `<!-- <meta name="a"> --><meta name="b" content="1 < 2"><META x>`;
   expect(tagsOf(withoutComments(html), /<meta\b/gi)).toEqual([
@@ -36,6 +42,7 @@ test.each([
   "<meta ",
   "<link ",
   "<nav><!--",
+  "<script></script",
 ])("a page of only %s is read at once", (part) => {
   const html = part.repeat(MB / part.length);
   const started = performance.now();
